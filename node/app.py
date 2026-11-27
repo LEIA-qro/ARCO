@@ -97,27 +97,33 @@ def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
 
     def reply(requester: str, body: dict) -> dict:
         pub = keys.peer(requester)
-        return crypto.seal(jws.sign(body).encode(), pub["x_pub"], pub["kem_ek"], node_id, requester)
+        return crypto.seal(jws.sign(body, node.keys.ed25519).encode(), pub["x_pub"], pub["kem_ek"],
+                           node_id, requester)
 
     @app.post("/v1/query")
     async def query(env: Envelope) -> dict:
         raw = env.model_dump(by_alias=True)
         req_hash = crypto.envelope_hash(raw)
+        sender = raw["from"]
+
+        def incident(reason: str, peer: str, iso: list[str]) -> HTTPException:
+            node.audit.append({"direction": "in", "decision": "incident", "reason": reason,
+                               "peer": peer, "req_hash": req_hash})
+            events.emit(node=node_id, kind="incident", peer=peer, reason=reason, iso=iso)
+            return HTTPException(400, reason)  # can't seal a reply to an unproven sender
+
+        if sender not in config.snapshot()["nodes"]:
+            raise incident("UNKNOWN_NODE", sender, ["A.8.20", "A.8.15"])
         try:
-            claims = jws.verify(crypto.open_(raw, node.keys.x25519, node.keys.mlkem768, node_id).decode())
+            token = crypto.open_(raw, node.keys.x25519, node.keys.mlkem768, node_id).decode()
+            # Checked with the sender's Ed25519 key from the signed registry, never from the token (C13).
+            claims = jws.verify(token, keys.peer(sender)["ed25519_vk"])
         except Exception:
-            node.audit.append({"direction": "in", "decision": "incident", "reason": "BAD_SIGNATURE",
-                               "peer": raw.get("from"), "req_hash": req_hash})
-            events.emit(node=node_id, kind="incident", peer=raw.get("from"), reason="BAD_SIGNATURE",
-                        iso=["A.5.24", "A.8.15"])
-            raise HTTPException(400, "BAD_SIGNATURE")  # can't seal a reply to an unproven sender
+            raise incident("BAD_SIGNATURE", sender, ["A.5.24", "A.8.15"]) from None
 
         requester = claims.get("iss")
-        if requester not in config.snapshot()["nodes"] or requester != raw["from"]:
-            node.audit.append({"direction": "in", "decision": "incident", "reason": "UNKNOWN_NODE",
-                               "peer": str(requester), "req_hash": req_hash})
-            events.emit(node=node_id, kind="incident", reason="UNKNOWN_NODE", iso=["A.8.20", "A.8.15"])
-            raise HTTPException(400, "UNKNOWN_NODE")
+        if requester != sender:
+            raise incident("UNKNOWN_NODE", str(requester), ["A.8.20", "A.8.15"])
 
         tx_id = claims.get("jti") if isinstance(claims.get("jti"), str) else new_id()
         log = {"tx_id": tx_id, "direction": "in", "peer": requester, "req_hash": req_hash,
