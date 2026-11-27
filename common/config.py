@@ -11,8 +11,13 @@ CONFIG = json.loads((ROOT / "config" / "nodes.json").read_text(encoding="utf-8")
 NODE_IDS = tuple(CONFIG["nodes"])
 HUB_URL = CONFIG["hub"]
 DATA_DIR = Path(os.environ.get("ARCO_DATA_DIR", ROOT / "data"))
-GLOBAL_CONFIG = Path(os.environ.get("ARCO_GLOBAL_CONFIG", ROOT / "config/global_config.yaml"))
-TRUST_ROOTS = Path(os.environ.get("ARCO_TRUST_ROOTS", ROOT / "config/trust_roots.json"))
+# python -m data.keys writes this machine's node keys plus a registry signed for them here.
+# When it exists it replaces the shipped demo registry, whose node private keys aren't in Git.
+LOCAL_AUTHORITY = DATA_DIR / "authority"
+_local = all((LOCAL_AUTHORITY / name).exists() for name in ("global_config.yaml", "trust_roots.json"))
+_base = LOCAL_AUTHORITY if _local else ROOT / "config"
+GLOBAL_CONFIG = Path(os.environ.get("ARCO_GLOBAL_CONFIG", _base / "global_config.yaml"))
+TRUST_ROOTS = Path(os.environ.get("ARCO_TRUST_ROOTS", _base / "trust_roots.json"))
 REGISTRY_URL = CONFIG["registry"]
 active_registry: ContextVar[ConfigStore | None] = ContextVar("arco_registry", default=None)
 

@@ -124,6 +124,8 @@ def verify_document(doc: dict, roots: dict, at: int | None = None, *, check_time
         for node in cfg.nodes.values():
             if len(ub64(node.ed25519_vk)) != 32 or len(ub64(node.x_pub)) != 32:
                 raise ConfigError("CONFIG_BAD_FORMAT")
+            if node.kem_ek is not None and len(ub64(node.kem_ek)) != 1184:  # ML-KEM-768 ek
+                raise ConfigError("CONFIG_BAD_FORMAT")
         required = {"policy_id", "requester", "custodian", "purpose_code", "legal_basis",
                     "predicates", "subject_fields", "roles", "requires_folio", "rate_limit"}
         ids = set()

@@ -21,6 +21,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from common import config
+from data import keys as node_keys
 from pki import make_ca
 
 ROOT = Path(__file__).resolve().parent
@@ -61,6 +62,8 @@ def main() -> None:
         sys.exit("Puertos ocupados por otro programa: " + ", ".join(taken)
                  + "\nCierra ese programa o cambia el puerto en config/nodes.json.")
 
+    if node_keys.ensure():  # node keys + local signed registry (#11); seed reads its policies
+        print(f"Llaves de nodo y registro firmado nuevos en {config.DATA_DIR}")
     if not (config.DATA_DIR / "registro_civil" / "legacy.db").exists():
         subprocess.run([sys.executable, "data/seed.py"], cwd=ROOT, check=True)
     make_ca.ensure()  # mTLS material for the peer ports (issue #20); skip if already there
