@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO, cuatro derechos (isotipo)">
+<title>ARCO, cuatro derechos (isotipo)</title>
+<g transform="translate(-3.03 -19.86) scale(1.05)">
+<path fill="currentColor" d="M20 123A5 5 0 0 1 25 118L58 118A5 5 0 0 1 63 123L63 143L44 143L44 161L25 161A5 5 0 0 1 20 156Z"/>
+<path fill="currentColor" opacity="0.78" d="M67 123A5 5 0 0 1 72 118L110 118L110 156A5 5 0 0 1 105 161L86 161L86 143L67 143Z"/>
+<path fill="currentColor" opacity="0.78" d="M20 170A5 5 0 0 1 25 165L44 165L44 185L63 185L63 203A5 5 0 0 1 58 208L25 208A5 5 0 0 1 20 203Z"/>
+<path fill="currentColor" d="M86 165L105 165A5 5 0 0 1 110 170L110 203A5 5 0 0 1 105 208L72 208A5 5 0 0 1 67 203L67 185L86 185Z"/>
+<rect x="55" y="154" width="20" height="20" fill="currentColor"/>
+<path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter" d="M102 118A52 52 0 0 1 206 118V208"/>
+<circle cx="154" cy="192" r="16" fill="var(--accent, currentColor)"/>
+</g>
+</svg>

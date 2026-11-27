@@ -1,0 +1,112 @@
+# Stack de la web de ARCO
+
+Estándar para todo lo que se ve: la UI del producto, la página de inicio y el pitch.
+Sustituye la parte de frontend del blueprint (§3 decía "plain HTML/JS"); el backend sigue siendo el del blueprint (Python + FastAPI).
+
+## Decisiones
+
+| Qué | Elección | Por qué |
+|---|---|---|
+| Framework | **Next.js 16.4** (App Router) + **React 19.3** + TypeScript 5.9 | Actual, tipado, y exporta a sitio estático. |
+| Salida | **Estática** (`output: "export"` → `web/out/`) | La demo corre sin internet. `out/` son archivos planos que sirve el hub, Caddy o un USB. No hay servidor Node en la demo. |
+| Estilos | **Tailwind CSS 4.3** (config en CSS, sin `tailwind.config`) | Tokens como variables CSS; un solo archivo de tema. |
+| Componentes | **shadcn 4.23** sobre **Base UI 1.9**, estilo `base-nova` | El código de cada componente vive en el repo (`src/components/ui`) y se puede editar. Base UI es el default actual de shadcn. |
+| Animación | **motion 14.14** (`motion/react`) | Una sola librería para la UI, la página de inicio y el pitch. |
+| Iconos | lucide-react | El que usa shadcn. |
+| Gráficas | recharts (vía el componente `chart` de shadcn) | Ya integrado con los tokens de color. |
+| Fuentes | **Geist Sans** y **Geist Mono**, del paquete `geist` | Se empaquetan en el build. No se usa `next/font/google` (descarga durante el build y el wifi falla). |
+| QR | qrcode.react | Para el control remoto del pitch desde el celular. |
+
+Versiones exactas en `package.json` y `package-lock.json`. El lockfile ya incluye los binarios de Tailwind para Linux ARM64.
+
+## Comandos
+
+```bash
+cd web
+npm ci            # instalar (necesita red una vez; después se copia node_modules o se usa la caché de npm)
+npm run dev       # desarrollo en http://localhost:3000
+npm run build     # genera web/out/
+npm run preview   # sirve web/out/ para probar el resultado final
+npm run typecheck
+```
+
+Agregar un componente de shadcn:
+
+```bash
+npx shadcn@4.23.1 add <nombre>
+```
+
+Ya instalados: button, card, badge, table, input, select, dialog, sheet, tabs, sonner, chart, progress, separator, tooltip.
+
+## Estructura
+
+```
+web/
+  src/app/              rutas (layout.tsx, page.tsx, globals.css, icon.svg)
+  src/components/ui/    componentes de shadcn (se editan aquí)
+  src/components/brand/ logo.tsx: <ArcoLockup/> y <ArcoGlyph/>
+  src/components/motion/ primitivas de animación
+  src/lib/motion.ts     tokens de movimiento
+  src/lib/utils.ts      cn()
+  public/brand/         SVG finales de la marca
+```
+
+Rutas previstas (todavía no existen): `/` inicio, `/panel` UI del producto, `/pitch` showcase, `/pitch/presentador` vista de presentador, `/pitch/control` control desde el celular.
+
+## Reglas
+
+**Color.** Todos los colores salen de `src/app/globals.css`. No escribir hex en los componentes.
+- `bg-background`, `text-foreground`, `bg-card`, `text-muted-foreground`, `border-border`: neutros.
+- `bg-primary` / `text-brand`: marino `#242B57`, el color que compartimos con las webs del estado.
+- `text-brand-2`: azul medio, enlaces y apoyo.
+- `bg-signal` / `text-signal-ink`: ámbar, el acento propio. Sobre fondo claro el texto usa `signal-ink`; el ámbar puro nunca va como texto sobre blanco.
+- `text-ok` / `text-blocked`: consulta permitida y consulta bloqueada. Solo para estado, no como decoración.
+- Tema oscuro con la clase `.dark` en `<html>`. Sigue al sistema; `?tema=claro` o `?tema=oscuro` lo fuerza (para el proyector).
+- Origen de la paleta y contrastes medidos: `doc/brand/PALETA.md`.
+
+**Tipografía.** Geist Sans para todo; Geist Mono (`font-mono`) para folios, hashes, horas y cifras de bitácora. Números en columnas con la clase `tabular`.
+
+**Componentes.** Primero shadcn; si no existe, se compone con los que hay. Base UI usa la prop `render` donde Radix usaba `asChild`: muchos ejemplos de internet son de Radix y hay que adaptarlos.
+
+**Movimiento.** Los valores salen de `src/lib/motion.ts`:
+- `ease.out` para entradas, `ease.inOut` para cambios de estado, `ease.in` para salidas.
+- `dur.fast` 0.18 s (hover, foco), `dur.base` 0.35 s (paneles), `dur.slow` 0.7 s (entradas de sección), `dur.scene` 1.1 s (cambios de escena del pitch).
+- `spring.soft` y `spring.snappy` para lo que se arrastra o rebota.
+- `ACTION_GAP` 0.7 s entre acciones de una demo guiada.
+- Primitivas listas: `<Reveal>`, `<RevealGroup>` + `<RevealItem>` (aparecer al entrar en pantalla), `<KineticText>` (texto palabra por palabra), `<CountUp>` (cifras que suben).
+- Todo respeta `prefers-reduced-motion`. El contenido debe leerse completo aunque no corra ninguna animación.
+
+**Sin red.** Nada se carga de un CDN en tiempo de ejecución: ni fuentes, ni scripts, ni imágenes. Si una librería trae assets remotos, se copian a `public/`.
+
+**Datos.** La web es solo frontend. Los datos llegan del hub (FastAPI): peticiones `fetch` a `/api/...` y un stream SSE. Como el sitio es estático, no hay route handlers de Next.
+
+## Cómo lo sirve el hub
+
+`npm run build` deja el sitio en `web/out/`. El hub lo monta como archivos estáticos:
+
+```python
+from fastapi.staticfiles import StaticFiles
+app.mount("/", StaticFiles(directory="web/out", html=True), name="web")
+```
+
+Así la UI y la API quedan en el mismo origen (`127.0.0.1:8080`) y no hace falta CORS. `web/out/` no se sube al repo: se genera en la laptop de la demo o se copia por USB.
+
+## Pitch (diseño acordado, sin implementar)
+
+El pitch es una sección de la misma web, no un PowerPoint. Detalle de la investigación en `doc/pitch-research.md`.
+
+- **Lienzo fijo de 1920×1080** escalado a la pantalla con `transform: scale()`.
+- **Escenas y beats.** Cada escena declara `{ id, title, beats: [{ dur, delay?, hold? }], notes }` y dibuja a partir del progreso `p[i]` (0 a 1) de cada beat. La tecla solo cambia de beat; el progreso avanza solo y se revierte al ir hacia atrás.
+- **Controles:** → / espacio / PageDown avanza (clicker), ← retrocede, `F` pantalla completa, `N` notas, `O` vista general, `.` pantalla negra, `A` reproducir solo. La posición vive en el hash (`#escena-3`).
+- **Vista de presentador** en otra ventana, con notas y cuenta atrás de 3:00, sincronizada por `BroadcastChannel` (no usa red).
+- **Control desde el celular:** opcional, por SSE del hub. Si falla el wifi, el pitch sigue funcionando con teclado.
+- **Respaldo:** un modo `?headless` para grabar el video con un navegador automatizado.
+
+## Diseño
+
+Se usa Impeccable (plugin de Claude Code) para las superficies nuevas. Flujo corto: `init` (escribe `PRODUCT.md`, con `buildPath: "code"`), elegir dirección una sola vez, construir, y después `critique` y `polish`.
+
+## Pendiente
+
+- La infraestructura de AWS que se probó al inicio (`infra/`, sin subir al repo) desplegaba un prototipo anterior con base de datos y blockchain. No corresponde a este stack ni al blueprint; hay que rehacerla o descartarla.
+- No se ha probado el sitio servido desde el hub, porque el hub todavía no existe.

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO, cuatro derechos">
+<title>ARCO, cuatro derechos</title>
+<g transform="translate(1.5 21.58) scale(0.74)">
+<path fill="currentColor" d="M20 123A5 5 0 0 1 25 118L58 118A5 5 0 0 1 63 123L63 143L44 143L44 161L25 161A5 5 0 0 1 20 156Z"/>
+<path fill="currentColor" opacity="0.78" d="M67 123A5 5 0 0 1 72 118L110 118L110 156A5 5 0 0 1 105 161L86 161L86 143L67 143Z"/>
+<path fill="currentColor" opacity="0.78" d="M20 170A5 5 0 0 1 25 165L44 165L44 185L63 185L63 203A5 5 0 0 1 58 208L25 208A5 5 0 0 1 20 203Z"/>
+<path fill="currentColor" d="M86 165L105 165A5 5 0 0 1 110 170L110 203A5 5 0 0 1 105 208L72 208A5 5 0 0 1 67 203L67 185L86 185Z"/>
+<rect x="55" y="154" width="20" height="20" fill="currentColor"/>
+<path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter" d="M102 118A52 52 0 0 1 206 118V208"/>
+<circle cx="154" cy="192" r="16" fill="var(--accent, currentColor)"/>
+</g>
+<path fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" d="M210.36 175.5V132.62A14.62 14.62 0 0 1 239.6 132.62V175.5M210.36 151.18H239.6M271.8 175.5V118H287.06A11.42 11.42 0 0 1 287.06 140.84H271.8M285.11 140.84L300.43 175.5M374.21 125.47A25.5 25.5 0 1 0 374.21 161.53M406.2 143.5a25.5 25.5 0 1 0 51 0a25.5 25.5 0 1 0 -51 0"/>
+</svg>

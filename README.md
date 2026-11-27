@@ -3,6 +3,8 @@
 *Verificar sin copiar.* Conector de verificación de mínima divulgación entre dependencias del Gobierno del Estado de Querétaro. Equipo Overfitters, Hackathon Querétaro Digital 2026.
 
 - [BLUEPRINT.md](BLUEPRINT.md): arquitectura, red-team, mapeo ISO 27001 / LPDPPSO Qro, plan del MVP y pitch
+- [web/STACK.md](web/STACK.md): stack de la UI, la página de inicio y el pitch (Next.js, shadcn, Tailwind, motion)
+- [doc/brand/](doc/brand/): marca ARCO (logo, glifo, paleta)
 - [CONTRIBUTING.md](CONTRIBUTING.md): flujo de ramas y PRs
 
 ## Equipo
