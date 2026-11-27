@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO, timbre de anillos con vano">
+  <title>ARCO, timbre de anillos con vano</title>
+  <g transform="translate(16 24) scale(0.8)">
+    <mask id="j5-h" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
+      <rect width="240" height="240" fill="#fff"/>
+      <path fill="#000" d="M108 240V120a12 12 0 0 1 24 0V240Z"/>
+    </mask>
+    <g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="butt">
+      <path d="M108 223.31A104 104 0 1 1 132 223.31"/>
+      <path d="M108 195.05A76 76 0 1 1 132 195.05"/>
+    </g>
+    <circle cx="120" cy="120" r="54" fill="var(--accent, currentColor)" mask="url(#j5-h)"/>
+  </g>
+  <g transform="translate(236 93.76) scale(0.82)">
+    <g fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="butt" stroke-linejoin="miter">
+      <path d="M7 64V30a21 21 0 0 1 42 0v34M7 42h42"/>
+      <path d="M77 64V7h19a17.5 17.5 0 0 1 0 35H77M98 42l20 22"/>
+      <path d="M185.68 14.32A25 25 0 1 0 185.68 49.68"/>
+      <circle cx="236" cy="32" r="25"/>
+    </g>
+  </g>
+</svg>

@@ -31,3 +31,10 @@ evidencia_*.zip
 Thumbs.db
 .vscode/
 .idea/
+
+# Web (Next.js)
+node_modules/
+web/.next/
+web/out/
+*.tsbuildinfo
+next-env.d.ts

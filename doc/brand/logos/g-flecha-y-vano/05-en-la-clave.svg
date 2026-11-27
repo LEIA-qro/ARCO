@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO - en la clave">
+<title>ARCO - en la clave</title>
+<g transform="translate(19.1 21.6) scale(0.82)"><path fill="currentColor" d="M86 26H218V214H188V140A36 36 0 0 0 116 140V214H86V79H152V53H86Z"/>
+<g fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M16 66H146"/><path stroke-linecap="butt" d="M144 66H152"/><path d="M20 54L30 66L20 78"/><path d="M36 54L46 66L36 78"/></g></g>
+<g transform="translate(229.9 148)"><g fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="butt" stroke-linejoin="miter"><path d="M5 0V-32A19 19 0 0 1 43 -32V0"/><path d="M5 -22.4H43"/><path d="M64 0V-51H76.66A12.34 12.34 0 0 1 76.66 -26.32H64"/><path d="M78.66 -26.32L95 0"/><path d="M155.39 -45.09A23 23 0 1 0 155.39 -10.91"/><circle cx="203" cy="-28" r="23"/></g></g>
+</svg>

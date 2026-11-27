@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO, timbre de cuadrantes (isotipo)">
+  <title>ARCO, timbre de cuadrantes (isotipo)</title>
+    <mask id="j4-i" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
+      <rect width="240" height="240" fill="#fff"/>
+      <path d="M30 120H210M120 30V90" stroke="#000" stroke-width="10"/>
+      <path fill="#000" d="M82 214V126a38 38 0 0 1 76 0v88Z"/>
+    </mask>
+    <circle cx="120" cy="120" r="105" fill="none" stroke="currentColor" stroke-width="14"/>
+    <g fill="currentColor" mask="url(#j4-i)">
+      <path d="M120 120H35A85 85 0 0 1 120 35Z"/>
+      <path d="M120 120V35A85 85 0 0 1 205 120Z" opacity="0.78"/>
+      <path d="M120 120H205A85 85 0 0 1 120 205Z"/>
+      <path d="M120 120V205A85 85 0 0 1 35 120Z" opacity="0.78"/>
+    </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO, federado">
+  <title>ARCO, federado</title>
+  <g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round">
+    <path d="M120.00,45.40 A150,150 0 0 1 195.00,175.30"/>
+    <path d="M195.00,175.30 A150,150 0 0 1 45.00,175.30"/>
+    <path d="M45.00,175.30 A150,150 0 0 1 120.00,45.40"/>
+  </g>
+  <g fill="currentColor">
+    <circle cx="120.00" cy="45.40" r="24"/>
+    <circle cx="45.00" cy="175.30" r="24"/>
+    <circle cx="195.00" cy="175.30" r="24"/>
+  </g>
+</svg>

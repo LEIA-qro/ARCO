@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO">
+<title>ARCO</title>
+<path d="M54 214V116A66 66 0 0 1 186 116V214" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M62 116L120 176L178 116" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="butt" stroke-linejoin="round"/>
+<path d="M120 176V80" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M120 64L137 90H103Z" fill="currentColor"/>
+</svg>

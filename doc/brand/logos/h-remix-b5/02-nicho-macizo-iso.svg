@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO, nicho macizo (isotipo)">
+<title>ARCO, nicho macizo (isotipo)</title>
+<g transform="translate(-0.36 -12.6) scale(1.02)">
+<path fill="currentColor" fill-rule="evenodd" d="M18 116H112V208H18Z M40 194V150A25 25 0 0 1 90 150V194Z"/>
+<rect x="54" y="164" width="22" height="22" fill="currentColor"/>
+<path fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter" d="M101 116A53 53 0 0 1 207 116V208"/>
+<circle cx="154" cy="190" r="18" fill="var(--accent, currentColor)"/>
+</g>
+</svg>

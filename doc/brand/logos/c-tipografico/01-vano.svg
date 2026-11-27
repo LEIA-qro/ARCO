@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO">
+<title>ARCO</title>
+<g transform="translate(24 14.2) scale(0.88)">
+<g transform="translate(0 0)"><path fill="currentColor" d="M0 180 L48 60 H76 L124 180 H86 V150 A24 24 0 0 0 38 150 V180 Z"/></g>
+<g transform="translate(140 0)"><path fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter" d="M11.0 180 V71.0 H44 A30 30 0 0 1 44 131.0 H11.0"/><polygon fill="currentColor" points="34,128 58,128 88,180 64,180"/></g>
+<g transform="translate(244 0)"><path fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter" d="M99.9 85.87 A51 51 0 1 0 99.9 154.13"/></g>
+<g transform="translate(366 0)"><circle fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter" cx="62" cy="120" r="51"/></g>
+</g>
+</svg>
