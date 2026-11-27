@@ -15,7 +15,9 @@ from common.util import new_id, now
 from registry.trust import ConfigError, ConfigStore
 
 from . import policy, predicates
+from .alerts import ALERT_CODES, emit_alert
 from .client import query_custodian
+from .ratelimit import OfficerRateLimiter
 
 
 class Node:
@@ -24,6 +26,7 @@ class Node:
         self.audit = AuditLog(node_id)
         self.hmac_key = node_key(node_id)
         self.seen_jti: dict[str, int] = {}  # anti-replay cache
+        self.rate_limiter = OfficerRateLimiter()
         self.registry = ConfigStore(config.GLOBAL_CONFIG, config.TRUST_ROOTS,
                                     config.node_dir(node_id) / "global_config.cache.yaml")
 
@@ -108,9 +111,11 @@ def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
                "officer_ref": claims.get("officer_ref")}
 
         def deny(code: str) -> dict:
-            node.audit.append({**log, "decision": "deny", "reason": code})
+            node.audit.append({**log, "decision": "deny", "reason": code,
+                               "alert": code in ALERT_CODES})
             events.emit(node=node_id, kind="deny", peer=requester, purpose_code=log["purpose_code"],
                         decision="deny", reason=code, tx_id=tx_id, iso=["A.5.15", "A.8.15"])
+            emit_alert(node_id, code, tx_id=tx_id, peer=requester, purpose_code=log["purpose_code"])
             body = Deny(iss=node_id, aud=requester, jti=new_id(), in_reply_to=tx_id,
                         req_hash=req_hash, iat=now(), code=code, tx_id=tx_id)
             return reply(requester, body.model_dump())
@@ -166,6 +171,36 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
     app = FastAPI(title=f"ARCO local · {node_id}", lifespan=lifespan)
     _bind_registry(app, node)
 
+    def officer_ref() -> str:
+        # The current skeleton has no sessions (#16). A server-owned demo identity
+        # prevents callers bypassing the quota by sending a different officer_ref.
+        # Replace this resolver with the authenticated session when #16 lands.
+        return f"{node_id}:op:demo"
+
+    def local_denial(code: str, officer: str, purpose: str, *, retry_after: int | None = None):
+        tx_id = new_id()
+        known = {p["purpose_code"] for p in config.policies()}
+        safe_purpose = purpose if purpose in known else None
+        node.audit.append({"tx_id": tx_id, "direction": "local", "scope": "local",
+                           "officer_ref": officer, "purpose_code": safe_purpose,
+                           "decision": "deny", "reason": code, "alert": code in ALERT_CODES})
+        events.emit(node=node_id, kind="deny", purpose_code=safe_purpose, decision="deny",
+                    reason=code, tx_id=tx_id, iso=["A.5.15", "A.8.15"])
+        emit_alert(node_id, code, tx_id=tx_id, purpose_code=safe_purpose)
+        headers = {"X-ARCO-Tx-Id": tx_id}
+        if retry_after is not None:
+            headers["Retry-After"] = str(retry_after)
+        raise HTTPException(429 if code == "RATE_LIMIT" else 403, code, headers=headers)
+
+    def charge_query(body: VerifyRequest) -> str:
+        officer = officer_ref()
+        limits = [p["rate_limit"]["per_officer_per_hour"] for p in config.policies()
+                  if p["requester"] == node_id and p["purpose_code"] == body.purpose_code]
+        retry = node.rate_limiter.consume(officer, min(limits, default=30))
+        if retry:
+            local_denial("RATE_LIMIT", officer, body.purpose_code, retry_after=retry)
+        return officer
+
     @app.post("/api/registry/refresh")
     async def refresh_registry() -> dict:
         if not await node.refresh_registry():
@@ -174,10 +209,11 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
 
     @app.post("/api/verify")
     async def verify_applicant(body: VerifyRequest) -> dict:
+        officer = charge_query(body)
         pols = [p for p in config.policies()
                 if p["requester"] == node_id and p["purpose_code"] == body.purpose_code]
         if not pols:
-            raise HTTPException(403, "POLICY_NO_PURPOSE")
+            local_denial("POLICY_NO_PURPOSE", officer, body.purpose_code)
         events.emit(node=node_id, kind="verify", purpose_code=body.purpose_code, iso=["A.5.15"])
         results = {}
         for pol in pols:
@@ -188,19 +224,20 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
             results[pol["custodian"]] = await query_custodian(
                 me=node_id, custodian=pol["custodian"], purpose_code=body.purpose_code,
                 policy_id=pol["policy_id"], predicates=pol["predicates"], subject=subject,
-                folio=body.folio, officer_ref=body.officer_ref, audit=node.audit, hmac_key=node.hmac_key)
+                folio=body.folio, officer_ref=officer, audit=node.audit, hmac_key=node.hmac_key)
         return {"folio": body.folio, "results": results}
 
     @app.post("/api/demo/unauthorized")
     async def demo_unauthorized(body: VerifyRequest) -> dict:
         """Demo mode: a tampered client asks Finanzas about predial with no policy.
         Skips the local policy check on purpose, so the custodian denies and both sides log it."""
+        officer = charge_query(body)
         events.emit(node=node_id, kind="attack", peer="finanzas", reason="unauthorized_purpose",
                     iso=["A.5.15"])
         return await query_custodian(
             me=node_id, custodian="finanzas", purpose_code=body.purpose_code,
             policy_id="POL-SEJUVE-FIN-NONE", predicates=[{"name": "adeudo_predial", "params": {}}],
-            subject={"curp": body.curp}, folio=body.folio, officer_ref=body.officer_ref,
+            subject={"curp": body.curp}, folio=body.folio, officer_ref=officer,
             audit=node.audit, hmac_key=node.hmac_key)
 
     @app.get("/api/audit")
