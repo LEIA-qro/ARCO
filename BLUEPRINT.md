@@ -3,7 +3,7 @@
 **Project:** **ARCO** (Arquitectura de Resguardo y Consulta Oficial): minimal-disclosure verification, a federated connector between Querétaro state agencies.
 **Tagline:** *Verificar sin copiar.*
 **On the name:** "ARCO" is also the standard acronym for the *derechos ARCO* (Acceso, Rectificación, Cancelación, Oposición; LPDPPSO Qro Arts. 37–51). In this document, **ARCO** is the project and the rights are always written **derechos ARCO**. The pitch uses the overlap on purpose (§5).
-**Status:** v3.2. Includes Neon's review (C1–C7), Perea's red-team after verification (C8–C19), four design fixes from the plan audit (C20–C23) and the follow-ups from verifying them (C24–C26). Verification notes: [red-team-perea-verdict.md](red-team-perea-verdict.md).
+**Status:** v3.2. Includes Neon's review (C1–C7), Perea's red-team after verification (C8–C19), four design fixes from the plan audit (C20–C23), the follow-ups from verifying them (C24–C26) and the STI mentor session of 2026-11-27 15:00 (C27–C34; transcript in `doc/mentoria_2026-11-27_150057.md`). Verification notes: [red-team-perea-verdict.md](red-team-perea-verdict.md).
 
 ---
 
@@ -37,6 +37,14 @@
 | C24 | CEA doesn't serve San Juan del Río: the state water law gives that municipality its own operator (JAPAM). No CEA predicate covers the state's second-largest city | Stated as a coverage limit next to Registro Civil's (#11). San Juan del Río residents fall back to document review; a JAPAM node is the production path (§1) |
 | C25 | The witness (C21) only protects what a checkpoint has already covered; entries after the last witnessed head can still be rewritten unnoticed | Stated as an explicit window in §2.Q5. Checkpoints after every deny and before every verify/export (C18) keep it short |
 | C26 | The prepared Q&A answer on CEA in the Perea verdict still mentioned the typed address | Answer updated to C22's predicate in `red-team-perea-verdict.md`, marked as superseded |
+| C27 | Mentor: the real blocker in government is that agencies won't share because "if it leaks, they blame whoever shared". The pitch argued savings and leaks, not that fear | New Q&A row #18 and pitch lines: the custodian never hands over the data, co-signs the policy, and gets **signed proof** of exactly what it answered, to whom and under which article. That proof is its legal backing after an incident (§1, §5) |
+| C28 | Mentor: "si dices que ya lo probaste, ¿dónde están las evidencias?" The attack scripts left no evidence | The attack runner writes `pentest_report.html` + `.json` into `evidencia.zip`: attack, time, expected result, observed result, log entry that recorded it (§3, §4, Must) |
+| C29 | Mentor: brute force, dictionary and enumeration/IDOR are the most common attacks, and CURPs are structured enough to enumerate | Officer login: 5 failed attempts → 5-minute lockout, logged. Query API: per-officer rate limit moves to Must. **No existence oracle**: the custodian answers the same `false` for "no such person" and "predicate false". **No sequential IDs**: folios, `tx_id` and evidence IDs are random, and every local-API object read checks the officer's authorization (§1 row 19) |
+| C30 | Mentor: sanitize inputs, no special characters | Pydantic models with `extra="forbid"` and strict patterns for CURP, `cuenta_cea` and folio, enforced before any crypto or DB call; SQL stays parameterized (§1 row 19, Must) |
+| C31 | Mentor: security headers on by default | Middleware on the hub and local APIs: `Content-Security-Policy: default-src 'self'`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on API responses; `Strict-Transport-Security` on TLS listeners (Must, ~10 lines) |
+| C32 | Mentor recommends CAPTCHA | Not on the internal officer login: MFA + lockout is the stronger control there, and the offline demo can't load a third-party CAPTCHA. In production it goes on the **public citizen tracker**, self-hosted so no citizen data reaches a third party (§1 row 19) |
+| C33 | Mentor: "aterricen qué dato van a pedir y a quién", don't try to cover every trámite (SAT example) | Explicit **predicate catalog** in §2.Q3: three predicates, one custodian each, nothing else. The citizen tracker is pitched as the readable alternative to a privacy notice nobody reads (the mentor's "términos y condiciones" point) |
+| C34 | In the mentor session the team said "CFE", described "a node that distributes the requests" and "changing the whole database". All three contradict the design | Words to avoid on stage (§5): state agencies only; no central node in the data path (the registry is a directory, queries go node to node); ARCO sits on top of the existing databases |
 
 ---
 
@@ -63,6 +71,9 @@ Train every answer to fit in 20 seconds, using the pattern *"Correcto, en la dem
 | 15 | **"Legacy DB integration is where breaches happen."** | A connector with SQL access is attack surface | Read-only user on a **column-restricted view**. Named, parameterized predicates. No SQL passthrough. |
 | 16 | **"Custodian offline means the trámite stops."** | P2P availability | Fallback to the current manual process, idempotent requests (by `jti`), SLA monitoring. Never worse than today. |
 | 17 | **"A 3-person IT team can't run a VM, mTLS and an HSM per agency."** | Real operational load | STI deploys and operates standardized nodes in the State Data Center. The agency exposes one read-only SQL view, and its DPO holds a policy-signing key. Honest limit: STI admins with root on a node VM are a trusted party, as they are today; 2-of-3 signing stops them from changing policies alone, and the external witness of log checkpoints (C21) stops them from rewriting history unnoticed. Confirm with the STI mentors where agency systems run today. |
+| 18 | **"¿Por qué la CEA le compartiría datos a SEJUVE? Si hay una fuga, la culpan a ella."** | The blocker the STI mentor named (C27): agencies are closed because whoever shares gets the blame | The CEA **doesn't share data**: it answers sí/no and keeps custody. It co-signs the policy that allows the question, so nothing is asked without its consent, and every answer is signed evidence of what it handed over, to whom and under which article (64 fr. II). If SEJUVE leaks, the CEA can prove it only ever sent a boolean. ARCO turns sharing from a liability into a documented, defensible act. |
+| 19 | **"¿Qué pasa con fuerza bruta o enumeración de CURPs?"** | Mentor's top attacks; CURPs are structured | Officer login: MFA + 5 failed attempts → 5-minute lockout. Queries: per-officer rate limit, one folio = one citizen, deterministic alerts. The custodian returns the same `false` whether the person doesn't exist or the predicate is false, so there's no existence oracle. No sequential IDs anywhere; each object read checks authorization (IDOR). Strict input validation, security headers. CAPTCHA goes on the public citizen tracker in production, not on an internal MFA login (C29–C32). *"¿Quieren verlo?"* → run `enumerate.py`. |
+| 20 | **"Dicen que lo probaron. ¿Dónde está la evidencia?"** | The mentor's exact question | Open `pentest_report.html` from `evidencia.zip`: every attack with its time, expected and observed result, and the log entry that recorded it (C28). |
 
 ---
 
@@ -140,6 +151,16 @@ You **can't** technically stop a receiver from copying what it receives (DRM doe
 - Production: OPA or Cedar. Demo: a Python dict loaded from the signed YAML.
 - Policy rows **and** the `nodes:` block (public keys `x_pub`, `kem_ek`, `ed25519_vk`) live in **one** signed document; any change needs 2-of-3 (C12). Otherwise compromising the registry could swap in an attacker's `kem_ek`.
 - Demo: a pre-signed `global_config.yaml` plus a `bad_policy_1sig.yaml` that the nodes reject live. No interactive signing UI.
+
+**Predicate catalog (C33, closed list).** ARCO answers these questions and nothing else:
+
+| Predicate | Custodian | Input (inside the envelope) | Output | Requester / purpose | Legal basis |
+|---|---|---|---|---|---|
+| `edad_en_rango(min=18, max=29)` | Registro Civil | `curp` | boolean | SEJUVE / SEJUVE-JUVENTUDES-2026 | Arts. 16 fr. II, 64 fr. II |
+| `cuenta_activa_en_municipio(municipios=[…])` | CEA | `cuenta_cea` | boolean | SEJUVE / SEJUVE-JUVENTUDES-2026 | Arts. 16 fr. II, 64 fr. II |
+| `adeudo_predial` | Finanzas | `curp` | none: **no policy exists**, always denied | (demo of the insider attack) | none (Arts. 12, 19) |
+
+A new question means a new signed policy row, never a free-form query.
 
 ### Q4. Transport and E2EE crypto
 
@@ -390,8 +411,8 @@ One generic node codebase configured by env vars (`NODE_ID`, `PEER_PORT`, `LOCAL
 
 ### Priorities (MoSCoW, frozen)
 
-- **Must:** 4 nodes + registry · mTLS on peer ports · signed + sealed envelope with `subject_commit` (C20, ~10 lines in `jws.py`) · policy deny · hash chain + verifier **with `tx_id` reconciliation** · hub + visualizer · officer screen through the hub · 2 attacks (Finanzas predial request blocked; log tampering detected) · `evidencia.zip`
-- **Should** (only after the 3-minute flow runs **twice in a row without failing**): `expedientes_activos` folio binding · hybrid ML-KEM · TOTP + roles (not enrolled on stage) · on-demand signed checkpoints + witness file (C21) · citizen tracker · replay + revoked-node attacks · rate limit
+- **Must:** 4 nodes + registry · mTLS on peer ports · signed + sealed envelope with `subject_commit` (C20, ~10 lines in `jws.py`) · policy deny · hash chain + verifier **with `tx_id` reconciliation** · hub + visualizer · officer screen through the hub · 2 attacks (Finanzas predial request blocked; log tampering detected) · `evidencia.zip` with `pentest_report` (C28) · per-officer rate limit (C29) · strict input validation + security headers (C30, C31) · random IDs and no existence oracle (C29, design rules, zero extra code)
+- **Should** (only after the 3-minute flow runs **twice in a row without failing**): `expedientes_activos` folio binding · hybrid ML-KEM · TOTP + roles + login lockout (not enrolled on stage) · on-demand signed checkpoints + witness file (C21) · citizen tracker · replay + revoked-node + enumeration attacks
 - **Could:** static blast-radius table · median/MAD anomaly stats
 - **Won't:** write operations, citizen wallet/VC, real IdP, live Docker, blockchain, ML-DSA, Wireshark on stage, second laptop, interactive 2-of-3 signing UI, checkpoint daemon
 
@@ -433,6 +454,9 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 | **A.8.20 / A.8.22** Network security / segregation | mTLS on the peer API; local API on 127.0.0.1; peer allowlist | Rejected-handshake log |
 | **A.8.24** Use of cryptography | Documented suite, `alg` field | Crypto profile |
 | **A.8.33** Test information | **Synthetic data only** | Seed script + statement |
+| **A.8.26** Application security requirements | Security headers, no sequential IDs, no existence oracle | Header config + design rules |
+| **A.8.28** Secure coding | Strict input validation before crypto/DB; parameterized SQL | Pydantic models |
+| **A.8.29** Security testing in development and acceptance | Scripted attacks run against the demo, results recorded | `pentest_report.html` / `.json` |
 | **A.5.28** Collection of evidence | Signed evidence pack | The zip |
 
 ### LGPDPPSO principles → code
@@ -457,7 +481,7 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 > Source: the text published by the Querétaro Legislature's library (original publication 26/01/2018 in *La Sombra de Arteaga*, last reform 30/09/2021). Only the printed gazette is official, and the state law may not yet be harmonized with the new General Law (DOF 20/03/2025). Confirm with the STI mentors before the pitch.
 
 ### "Paquete de Evidencia" button
-`evidencia_2026-11-28.zip`: `audit_log.jsonl` · `chain_verification.json` (signed) · `reconciliation.json` · `checkpoints.json` · `policy_snapshot.yaml` (with signatures) · `access_review.csv` · `soa_extract.html` (control → status → evidence link) · `incidentes.json` (the Art. 33 bitácora de vulneraciones). Printable HTML, no PDF generation.
+`evidencia_2026-11-28.zip`: `audit_log.jsonl` · `chain_verification.json` (signed) · `reconciliation.json` · `checkpoints.json` · `policy_snapshot.yaml` (with signatures) · `access_review.csv` · `soa_extract.html` (control → status → evidence link) · `incidentes.json` (the Art. 33 bitácora de vulneraciones) · `pentest_report.html` + `.json` (C28). Printable HTML, no PDF generation.
 
 **Show `soa_extract.html` to the auditor mentors tonight** (Luis Madero, Gustavo Rangel or Alberto Uribe) and ask what evidence a state auditor would add.
 
@@ -471,7 +495,7 @@ Time it. If it runs long, cut the crypto sentence. If the PQ spike failed, **rem
 > "Para inscribirnos a este hackathon, los cinco subimos INE, CURP y comprobante de domicilio en un PDF. Una pregunta: ¿cuántas copias de su INE tiene hoy el gobierno del estado? Nadie lo sabe. Y cada copia es una fuga esperando ocurrir."
 
 **[0:25–0:50] Problem**
-> "Cada trámite pide los mismos documentos. Viajan por correo, se quedan en carpetas de cuatro dependencias. Si una cae, caen todas. Y ante la Ley de Protección de Datos del estado, la responsable es la dependencia, con equipos de TI de tres personas."
+> "Cada trámite pide los mismos documentos. Viajan por correo, se quedan en carpetas de cuatro dependencias. Si una cae, caen todas. Y ante la Ley de Protección de Datos del estado, la responsable es la dependencia, con equipos de TI de tres personas. Por eso hoy ninguna dependencia quiere compartir con otra: si hay una fuga, la culpa es de quien compartió."
 
 **[0:50–1:10] Solution**
 > "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial. La idea es verificar sin copiar. Cuando SEJUVE necesita saber si un joven tiene entre 18 y 29 años y vive en Querétaro, no pide documentos: le pregunta a la dependencia que ya tiene el dato, con un fundamento legal registrado, y recibe solo una respuesta: 'sí', firmada criptográficamente. El dato nunca sale de su dueño."
@@ -482,7 +506,7 @@ Time it. If it runs long, cut the crypto sentence. If the PQ spike failed, **rem
 > ¿Y si alguien borra ese registro? *[click]* La cadena se rompe, la bitácora de la otra dependencia no coincide, y lo detectamos."
 
 **[2:10–2:35] Compliance + tech**
-> "Cada consulta genera evidencia de operación para ISO 27001 (control de acceso, bitácoras, criptografía) y aplica en código los principios de finalidad y proporcionalidad de la ley estatal. Lo que pide un auditor se exporta con un botón. Usamos cifrado híbrido post-cuántico, sin blockchain, sin nube, y el directorio central nunca ve un solo dato personal."
+> "Cada consulta genera evidencia de operación para ISO 27001 (control de acceso, bitácoras, criptografía) y aplica en código los principios de finalidad y proporcionalidad de la ley estatal. Si hay un incidente, cada dependencia puede demostrar qué entregó, a quién y con qué fundamento, y lo exporta con un botón. Usamos cifrado híbrido post-cuántico, sin blockchain, sin nube, y el directorio central nunca ve un solo dato personal."
 
 **[2:35–3:00] Viability + close**
 > "Es software libre: una máquina virtual por dependencia, en el centro de datos del estado, encima de sus bases actuales, sin reescribir nada. Proponemos un piloto de 90 días: SEJUVE y Registro Civil, un programa. Y cada ciudadano puede ver quién consultó sus datos y para qué: sus derechos ARCO se ejercen ante una sola fuente, sin perseguir copias. Menos copias, menos fugas, menos carga para TI. ARCO: verificar sin copiar. Somos Overfitters."
@@ -491,6 +515,15 @@ Time it. If it runs long, cut the crypto sentence. If the PQ spike failed, **rem
 > "Sí, es a propósito. Hoy un ciudadano no puede ejercer sus derechos ARCO sobre copias que no sabe que existen. Con ARCO el dato vive en una sola fuente y hay una bitácora de quién lo consultó."
 
 Never say "ARCO garantiza los derechos ARCO". It supports Acceso and Rectificación directly; Cancelación and Oposición are still handled by each agency's own process.
+
+### Words to avoid on stage (C34)
+| Don't say | Say |
+|---|---|
+| "CFE", "INE", any federal agency | Only state agencies: SEJUVE, Registro Civil, CEA, Finanzas |
+| "un nodo central que distribuye las solicitudes" | "Las consultas van directo de dependencia a dependencia; el directorio solo publica llaves y políticas" |
+| "cambiar la base de datos" | "Se monta encima de las bases que ya existen, con una vista de solo lectura" |
+| "cumple ISO 27001" | "genera evidencia de operación para controles del Anexo A" |
+| "inalterable" | "cualquier alteración se detecta" |
 
 ### Demo rules
 - One-button demo mode. Nobody types on stage.
