@@ -389,11 +389,11 @@ One generic node codebase configured by env vars (`NODE_ID`, `PEER_PORT`, `LOCAL
 
 | Person | Owns | First deliverable (T+1h) |
 |---|---|---|
-| **CS / SW** | Hub (SSE + proxy + event endpoint), UI, officer screen, "Hoy vs. Conector" tab, one-click demo mode | Static mock of the screen + hub emitting fake events |
-| **Robotics / Systems** | PKI, mTLS, dual listener, `run_all.ps1`, rate limiter, **attack scripts** (incl. revoked node and `bad_policy_1sig.yaml`), docker-compose, backup laptop + video | CA + certs + two nodes talking over mTLS |
-| **DS1: crypto** | `crypto.py`, `jws.py`, kyber-py test, PQ spike, unit tests | **`crypto.py` stub** (identity functions) for DS2 in the first hour; PQ go/no-go by T+1h |
-| **DS2: protocol** | `peer_app.py`/`local_app.py`, `policy.py`, predicates, synthetic DBs, pseudonyms, `expedientes_activos`, registry with 2-of-3 signatures over nodes + policies | **JSON schemas frozen in the repo** + walking skeleton SEJUVE→RC over plain HTTP |
-| **DS3: audit + compliance + pitch** | `audit.py`, `verify.py` with reconciliation, evidence export, deterministic alert rules (rate limit, unauthorized purpose, folio mismatch), static blast-radius table, ISO/legal mapping, pitch, Q&A drills | Hash chain + verifier on a fake log; **current state law PDF downloaded** |
+| **CS / SW (ITC): Alondra Landín** | Hub (SSE + proxy + event endpoint), UI, officer screen, "Hoy vs. Conector" tab, one-click demo mode | Static mock of the screen + hub emitting fake events |
+| **Robotics / Systems: Diego Pasaye** | PKI, mTLS, dual listener, `run_all.ps1`, rate limiter, **attack scripts** (incl. revoked node and `bad_policy_1sig.yaml`), docker-compose, backup laptop + video | CA + certs + two nodes talking over mTLS |
+| **DS1, crypto: Santiago Saldaña** | `crypto.py`, `jws.py`, kyber-py test, PQ spike, unit tests | **`crypto.py` stub** (identity functions) for DS2 in the first hour; PQ go/no-go by T+1h |
+| **DS2, protocol: Felipe Pacheco** | `peer_app.py`/`local_app.py`, `policy.py`, predicates, synthetic DBs, pseudonyms, `expedientes_activos`, registry with 2-of-3 signatures over nodes + policies | **JSON schemas frozen in the repo** + walking skeleton SEJUVE→RC over plain HTTP |
+| **DS3, audit + compliance + pitch: Diego Perea** | `audit.py`, `verify.py` with reconciliation, evidence export, deterministic alert rules (rate limit, unauthorized purpose, folio mismatch), static blast-radius table, ISO/legal mapping, pitch, Q&A drills | Hash chain + verifier on a fake log; **current state law PDF downloaded** |
 
 **Integration rule:** the schemas in §2.Q6 are frozen at T+1h. Everyone codes against them.
 
@@ -534,11 +534,11 @@ Never say "ARCO garantiza los derechos ARCO". It supports Acceso and Rectificaci
 ### Q&A owners
 | Topic | Owner |
 |---|---|
-| Crypto / PQ / keys | DS1 |
-| Network / mTLS / attacks / deployment | Robotics |
-| Policy / legal / pseudonyms | DS2 |
-| ISO / evidence / anomalies | DS3 |
-| Architecture / scope / cost | CS |
+| Crypto / PQ / keys | DS1, Santiago |
+| Network / mTLS / attacks / deployment | Robotics, Diego Pasaye |
+| Policy / legal / pseudonyms | DS2, Felipe |
+| ISO / evidence / anomalies | DS3, Diego Perea |
+| Architecture / scope / cost | CS, Alondra |
 
 ---
 
@@ -546,7 +546,7 @@ Never say "ARCO garantiza los derechos ARCO". It supports Acceso and Rectificaci
 
 - [ ] `python --version` on all 5 laptops → 3.12
 - [ ] Wheelhouse + vendored JS on a USB stick
-- [ ] Roles assigned (DS1, DS2, DS3, CS, Robotics)
+- [x] Roles assigned: DS1 Santiago, DS2 Felipe, DS3 Diego Perea, CS Alondra, Robotics Diego Pasaye
 - [ ] DS2: JSON schemas frozen in the repo
 - [ ] DS1: `crypto.py` stub delivered + kyber-py go/no-go
 - [ ] Robotics: CA + 2 nodes over mTLS
