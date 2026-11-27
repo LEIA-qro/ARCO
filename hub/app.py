@@ -1,6 +1,6 @@
 """Demo hub: serves the UI, relays node events as one SSE stream, proxies the officer API (C1, C2).
 
-Run: python -m uvicorn hub.app:app --host 127.0.0.1 --port 8080
+Run: python -m uvicorn hub.app:app --host 127.0.0.1 --port 8787
 TODO(Diego Pasaye): security headers middleware (C31).
 TODO(Felipe): everything under ui/.
 """
