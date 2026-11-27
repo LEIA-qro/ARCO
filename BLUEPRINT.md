@@ -15,7 +15,7 @@
 | C3 | The wheelhouse only works for one exact Python version and OS | Everyone uses **Python 3.12 on Windows** (check now with `python --version`). Anyone on another version or OS installs directly while the Wi-Fi still works. |
 | C4 | The tamper demo is weak without an anchor ("root just recomputes the chain") | Minimal **two-sided reconciliation on `tx_id`** moves to **Must** (about 45 min, it's a join in the verifier). Periodic checkpoints stay Should. |
 | C5 | kyber-py's `encaps` return order has changed between versions | Run the 5-line test in §2.Q4 before writing any crypto code |
-| C6 | The pitch claims post-quantum | If the PQ spike fails at T+2h, **remove the PQ sentence from the pitch**. The pitch must match what ships. |
+| C6 | The pitch claims post-quantum | If the PQ spike fails at T+1h, **remove the PQ sentence from the pitch**. The pitch must match what ships. |
 | C7 | Node → hub events could take down the verification flow | Events are **fire-and-forget** (timeout around 200 ms, errors swallowed). If the dashboard dies, verification keeps working. |
 | C8 | `req_hash` was undefined. If it were SHA-256 of the plaintext request, the CURP could be brute-forced from the exported log (Perea) | `req_hash = SHA-256(envelope bytes as sent)`. Both sides hold the identical bytes, so reconciliation still works, and the hash reveals nothing (§2.Q5) |
 | C9 | The response's `sub` was a requester-side pseudonym the custodian can't compute (Perea) | `sub` removed from the assertion. Binding is `in_reply_to` + `req_hash`; the requester attaches its own pseudonym locally (§2.Q6) |
