@@ -45,6 +45,7 @@
 | C32 | Mentor recommends CAPTCHA | Not on the internal officer login: MFA + lockout is the stronger control there, and the offline demo can't load a third-party CAPTCHA. In production it goes on the **public citizen tracker**, self-hosted so no citizen data reaches a third party (§1 row 19) |
 | C33 | Mentor: "aterricen qué dato van a pedir y a quién", don't try to cover every trámite (SAT example) | Explicit **predicate catalog** in §2.Q3: three predicates, one custodian each, nothing else. The citizen tracker is pitched as the readable alternative to a privacy notice nobody reads (the mentor's "términos y condiciones" point) |
 | C34 | In the mentor session the team said "CFE", described "a node that distributes the requests" and "changing the whole database". All three contradict the design | Words to avoid on stage (§5): state agencies only; no central node in the data path (the registry is a directory, queries go node to node); ARCO sits on top of the existing databases |
+| C35 | The team wants the most important parts in Rust | Only the **crypto core** moves to Rust (`arco_core`, PyO3): envelope, JWS, `subject_commit`, `envelope_hash`, optionally chain verification. Nodes, hub, UI and storage stay in Python/JS. The Python implementation is built first and stays as the fallback, with interop tests between both. Gates at 18:00 (toolchain + PyO3 import on Windows) and 01:00 (interop passes), otherwise the demo runs on Python and the pitch doesn't mention Rust (WORKPLAN.md, #29) |
 
 ---
 
@@ -74,6 +75,7 @@ Train every answer to fit in 20 seconds, using the pattern *"Correcto, en la dem
 | 18 | **"¿Por qué la CEA le compartiría datos a SEJUVE? Si hay una fuga, la culpan a ella."** | The blocker the STI mentor named (C27): agencies are closed because whoever shares gets the blame | The CEA **doesn't share data**: it answers sí/no and keeps custody. It co-signs the policy that allows the question, so nothing is asked without its consent, and every answer is signed evidence of what it handed over, to whom and under which article (64 fr. II). If SEJUVE leaks, the CEA can prove it only ever sent a boolean. ARCO turns sharing from a liability into a documented, defensible act. |
 | 19 | **"¿Qué pasa con fuerza bruta o enumeración de CURPs?"** | Mentor's top attacks; CURPs are structured | Officer login: MFA + 5 failed attempts → 5-minute lockout. Queries: per-officer rate limit, one folio = one citizen, deterministic alerts. The custodian returns the same `false` whether the person doesn't exist or the predicate is false, so there's no existence oracle. No sequential IDs anywhere; each object read checks authorization (IDOR). Strict input validation, security headers. CAPTCHA goes on the public citizen tracker in production, not on an internal MFA login (C29–C32). *"¿Quieren verlo?"* → run `enumerate.py`. |
 | 20 | **"Dicen que lo probaron. ¿Dónde está la evidencia?"** | The mentor's exact question | Open `pentest_report.html` from `evidencia.zip`: every attack with its time, expected and observed result, and the log entry that recorded it (C28). |
+| 21 | **"¿Por qué Rust? ¿Y por qué no todo en Rust?"** | Only if `arco_core` ships (C35) | The code that touches keys and plaintext is in Rust: memory safety and constant-time RustCrypto implementations, which matters most there. Everything that only moves metadata stays in Python, where the team is fastest and the code is easiest for a 3-person IT team to maintain. The two implementations share one wire format and are tested against each other. Honest limit: the RustCrypto crates have no formal certification (FIPS 140-3); production would use a validated module or an HSM. |
 
 ---
 
@@ -332,7 +334,7 @@ Codes: `POLICY_NO_PURPOSE`, `PREDICATE_NOT_ALLOWED`, `SUBJECT_FIELDS_NOT_ALLOWED
 ## 3. The 18-hour MVP
 
 ### Stack (offline)
-**Python 3.12 on everyone's laptop** · FastAPI + uvicorn · httpx · cryptography · PyJWT · pydantic · pyotp + qrcode · Faker (es_MX) · kyber-py · SQLite · frontend: plain HTML/JS + **Cytoscape.js or vis-network, vendored locally** · SSE served **only by the hub**.
+**Python 3.12 on everyone's laptop** · crypto core in **Rust** (`arco_core`, PyO3 + maturin; Python fallback, C35) · FastAPI + uvicorn · httpx · cryptography · PyJWT · pydantic · pyotp + qrcode · Faker (es_MX) · kyber-py · SQLite · frontend: plain HTML/JS + **Cytoscape.js or vis-network, vendored locally** · SSE served **only by the hub**.
 
 **Right now (C3):**
 1. `python --version` on all 5 laptops, and standardize on 3.12.

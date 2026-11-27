@@ -17,13 +17,33 @@ pytest -q
 
 El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finanzas → hub → UI. Cada quien reemplaza su pieza sin bloquear a los demás. **No cambien las firmas de las funciones stub ni `common/schemas.py` sin avisar.**
 
+## Rust: solo el núcleo criptográfico
+
+**Sí va Rust, pero solo donde suma:** el núcleo criptográfico (`arco_core`, [#29](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/29)). Ahí da seguridad de memoria e implementaciones de tiempo constante; `kyber-py` es Python puro y no lo es. Python lo llama con PyO3 y las **mismas firmas de función**, así que nadie más tiene que cambiar su código.
+
+| En Rust (`arco_core/`) | Sigue en Python / JS |
+|---|---|
+| `seal` / `open_`: X25519 + ML-KEM-768 + HKDF + AES-256-GCM | Nodos, predicados, políticas, rechazos |
+| `sign` / `verify`: JWS EdDSA | Hub, SSE, proxy |
+| `subject_commit`, `envelope_hash` | UI |
+| *Should:* `verify_chain` de la bitácora | Bitácora en SQLite, `verify.py`, evidencia |
+
+**Por qué no todo en Rust:** quedan unas 15 horas hasta el freeze, el equipo es más fuerte en Python y el esqueleto en Python ya funciona. Reescribir los servidores web en Rust (axum + rustls + serde) duplicaría la lógica y es la forma más segura de llegar sin demo. Además `cargo` baja dependencias de crates.io y el Wi-Fi del recinto no es confiable.
+
+**Reglas:**
+1. **Python primero.** #11 y #12 (≈1 h con `cryptography`) se hacen antes que Rust: son la referencia de los tests de interoperabilidad y el respaldo.
+2. **Compuerta a las 18:00:** si Rust + un módulo PyO3 no importan en Windows a esa hora, se corta Rust.
+3. **Compuerta a la 01:00 (M2):** si los tests de interoperabilidad Rust ↔ Python no pasan, la demo usa Python.
+4. `common/crypto.py` y `common/jws.py` intentan `import arco_core` y, si no está, usan Python. Por eso solo Santiago necesita instalar Rust: los demás pueden instalar la wheel o usar el respaldo.
+5. **El pitch dice "núcleo criptográfico en Rust" solo si llega a la demo**, igual que lo post-cuántico (C6).
+
 ## Qué es real y qué es stub
 
 | Pieza | Archivo | Estado | Dueño |
 |---|---|---|---|
 | Contratos (schemas, validación estricta) | `common/schemas.py` | ✅ real, **congelado** | Alondra |
-| Cifrado del sobre | `common/crypto.py` | 🟡 stub (sin cifrado, `alg: STUB-NONE`) | Santiago |
-| Firmas JWS | `common/jws.py` `sign`/`verify` | 🟡 stub (sin firma) | Santiago |
+| Cifrado del sobre | `common/crypto.py` | 🟡 stub (sin cifrado, `alg: STUB-NONE`) → Python (#11) → Rust (#29) | Santiago |
+| Firmas JWS | `common/jws.py` `sign`/`verify` | 🟡 stub (sin firma) → Python (#12) → Rust (#29) | Santiago |
 | Chequeos de claims + `subject_commit` | `common/jws.py` | ✅ real (C13, C20) | Santiago |
 | `req_hash` sobre el sobre | `common/crypto.py` | ✅ real (C8) | Santiago |
 | Políticas | `config/policies.json` | 🟡 JSON sin firmar | Alondra |
@@ -38,8 +58,10 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 ## Tareas
 
 ### Santiago, DS1 (crypto)
-- [ ] **17:00 go/no-go ML-KEM.** [#11](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/11) Cifrado real del sobre
-- [ ] [#12](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/12) Firmas EdDSA reales
+- [ ] **Ya:** instalar `rustup` y `maturin` mientras hay Wi-Fi (corre en segundo plano mientras programas lo de Python)
+- [ ] **17:00 go/no-go ML-KEM.** [#11](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/11) Cifrado real del sobre en Python
+- [ ] [#12](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/12) Firmas EdDSA reales en Python
+- [ ] **18:00 compuerta Rust.** [#29](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/29) `arco_core` en Rust con PyO3, interoperable con Python
 
 ### Alondra, protocolo (ITC)
 - [ ] [#13](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/13) Registro + `global_config` firmado 2-de-3
@@ -67,8 +89,9 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 | Hora | Meta |
 |---|---|
 | **17:00** | Go/no-go de ML-KEM (Santiago). Cada quien con su primer PR abierto |
-| **21:00** | **M1:** cifrado + firmas reales, mTLS, bitácora firmada, UI v1 con el mapa |
-| **01:00** | **M2:** todo el Must: 2-de-3, rate limit, verify + conciliación, evidencia.zip, ataques, cabeceras. La demo de 3 minutos corre dos veces seguidas sin fallar |
+| **18:00** | Compuerta Rust: un módulo PyO3 importa en Windows, o se corta Rust |
+| **21:00** | **M1:** cifrado + firmas reales **en Python**, mTLS, bitácora firmada, UI v1 con el mapa |
+| **01:00** | **M2:** todo el Must: 2-de-3, rate limit, verify + conciliación, evidencia.zip, ataques, cabeceras. La demo de 3 minutos corre dos veces seguidas sin fallar. `arco_core` en Rust pasa interoperabilidad, o la demo queda en Python |
 | 01:00–05:00 | Turnos de sueño (3–4 h cada quien; Perea duerme 5 h por el pitch). Should solo si M2 está verde |
 | 05:00–08:00 | Pulir, grabar el video de respaldo |
 | **08:00** | **Feature freeze.** Solo ramas `fix/` |
