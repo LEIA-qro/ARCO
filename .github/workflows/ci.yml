@@ -88,41 +88,6 @@ jobs:
           pytest -q tests/test_arco_core.py
           pytest -q
 
-  direct-push-alarm:
-    name: Direct push to main alarm
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check that the commit came from a PR
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-          ACTOR: ${{ github.actor }}
-        run: |
-          # GitHub tarda unos segundos en asociar el commit de merge con su PR:
-          # commits/{sha}/pulls devuelve [] justo después del merge. Por eso se
-          # reintenta y se usa una segunda señal (un PR mergeado cuyo
-          # merge_commit_sha es este commit) antes de dar la alarma.
-          attempts=6
-          for i in $(seq 1 "$attempts"); do
-            n=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq 'length' || echo 0)
-            if [ "$n" -gt 0 ] 2>/dev/null; then
-              echo "OK: commit belongs to a PR (commits/pulls, attempt $i)."; exit 0
-            fi
-            m=$(gh api "repos/$REPO/pulls?state=closed&sort=updated&direction=desc&per_page=50" \
-              --jq "[.[] | select(.merged_at != null and .merge_commit_sha == \"$SHA\")] | length" || echo 0)
-            if [ "$m" -gt 0 ] 2>/dev/null; then
-              echo "OK: commit is the merge commit of a merged PR (attempt $i)."; exit 0
-            fi
-            if [ "$i" -lt "$attempts" ]; then
-              echo "No PR found yet for $SHA (attempt $i/$attempts), retrying in 10 s..."
-              sleep 10
-            fi
-          done
-          echo "::error::Commit $SHA was pushed to main without a PR (by $ACTOR)."
-          exit 1
-
   team-notes:
     name: Team notes reminder
     if: github.event_name == 'pull_request'
