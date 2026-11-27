@@ -21,7 +21,9 @@ pip install -r requirements.txt
 ```powershell
 python run_all.py
 ```
-Abre http://127.0.0.1:8787. Tests:
+Abre http://127.0.0.1:8787. La interfaz (`web/out/`) la compila el CI en cada merge a `main` y `run_all.py` la baja sola de la rama `web-build` si no la tienes; no hace falta Node. Para bajar la versión más nueva: `python run_all.py --web`. Felipe, que compila localmente, no se ve afectado: si `web/out/` existe, se usa la suya.
+
+Tests:
 ```powershell
 pytest -q
 ```
