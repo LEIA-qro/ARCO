@@ -1,17 +1,23 @@
 """One generic node: a peer API (other nodes) and a local API (officer UI, via the hub)."""
 from datetime import date
+from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from common import config, crypto, events, jws
+from common import config, crypto, events, jws, keys
 from common.audit import AuditLog
 from common.pseudonym import node_key, pseudonym
 from common.schemas import Assertion, Deny, Envelope, QueryRequest, VerifyRequest
 from common.util import new_id, now
+from registry.trust import ConfigError, ConfigStore
 
 from . import policy, predicates
+from .alerts import ALERT_CODES, emit_alert
 from .client import query_custodian
+from .ratelimit import OfficerRateLimiter
 
 
 class Node:
@@ -20,6 +26,40 @@ class Node:
         self.audit = AuditLog(node_id)
         self.hmac_key = node_key(node_id)
         self.seen_jti: dict[str, int] = {}  # anti-replay cache
+        self.rate_limiter = OfficerRateLimiter()
+        self.registry = ConfigStore(config.GLOBAL_CONFIG, config.TRUST_ROOTS,
+                                    config.node_dir(node_id) / "global_config.cache.yaml")
+        self.keys = keys.load(node_id)
+        self._check_published_keys()
+
+    def _check_published_keys(self) -> None:
+        """Fail at startup, not on the first query, if data/<node>/ doesn't match the registry."""
+        try:
+            published = self.registry.snapshot()["nodes"].get(self.id) or {}
+        except ConfigError:
+            return  # an expired registry already blocks every request with a logged incident
+        mine = self.keys.public()
+        if {k: published.get(k) for k in mine} != mine:
+            raise keys.MissingKeys(f"Las llaves de {self.id} no coinciden con el registro firmado "
+                                   f"({config.GLOBAL_CONFIG}). Corre: python -m data.keys --force")
+
+    async def refresh_registry(self) -> bool:
+        try:
+            async with httpx.AsyncClient(timeout=2) as client:
+                resp = await client.get(config.REGISTRY_URL + "/global_config.yaml")
+                resp.raise_for_status()
+            self.registry.install(resp.content)
+            return True
+        except httpx.HTTPError:
+            code = "CONFIG_UNAVAILABLE"
+        except ConfigError as exc:
+            code = exc.code
+        # An invalid update never replaces a still valid cached configuration.
+        self.audit.append({"direction": "in", "decision": "incident", "reason": code,
+                           "peer": "registry"})
+        events.emit(node=self.id, kind="incident", peer="registry", reason=code,
+                    iso=["A.5.15", "A.8.15"])
+        return False
 
     def remember(self, jti: str, exp: int) -> bool:
         t = now()
@@ -30,32 +70,60 @@ class Node:
         return True
 
 
+def _bind_registry(app: FastAPI, node: Node) -> None:
+    @app.middleware("http")
+    async def verified_configuration(request, call_next):
+        token = config.active_registry.set(node.registry)
+        try:
+            if request.url.path != "/api/registry/refresh":
+                snapshot = node.registry.snapshot()  # expired config cannot authorize queries
+                if node.id not in snapshot["nodes"]:
+                    raise ConfigError("CONFIG_NODE_REVOKED")
+            return await call_next(request)
+        except ConfigError as exc:
+            node.audit.append({"direction": "in", "decision": "incident", "reason": exc.code,
+                               "peer": "registry"})
+            events.emit(node=node.id, kind="incident", peer="registry", reason=exc.code,
+                        iso=["A.5.15", "A.8.15"])
+            return JSONResponse({"detail": exc.code}, status_code=503)
+        finally:
+            config.active_registry.reset(token)
+
+
 def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
     node = node or Node(node_id)
     app = FastAPI(title=f"ARCO peer · {node_id}")
+    _bind_registry(app, node)
 
     def reply(requester: str, body: dict) -> dict:
-        return crypto.seal(jws.sign(body).encode(), None, None, node_id, requester)
+        pub = keys.peer(requester)
+        return crypto.seal(jws.sign(body, node.keys.ed25519).encode(), pub["x_pub"], pub["kem_ek"],
+                           node_id, requester)
 
     @app.post("/v1/query")
     async def query(env: Envelope) -> dict:
         raw = env.model_dump(by_alias=True)
         req_hash = crypto.envelope_hash(raw)
+        sender = raw["from"]
+
+        def incident(reason: str, peer: str, iso: list[str]) -> HTTPException:
+            node.audit.append({"direction": "in", "decision": "incident", "reason": reason,
+                               "peer": peer, "req_hash": req_hash})
+            events.emit(node=node_id, kind="incident", peer=peer, reason=reason, iso=iso)
+            return HTTPException(400, reason)  # can't seal a reply to an unproven sender
+
+        if sender not in config.snapshot()["nodes"]:
+            raise incident("UNKNOWN_NODE", sender, ["A.8.20", "A.8.15"])
         try:
-            claims = jws.verify(crypto.open_(raw, None, None, node_id).decode())
+            token = crypto.open_(raw, node.keys.x25519, node.keys.mlkem768, node_id).decode()
+            # Checked with the sender's Ed25519 key from the signed registry, never from the token (C13).
+            claims = jws.verify(token, keys.peer(sender)["ed25519_vk"])
         except Exception:
-            node.audit.append({"direction": "in", "decision": "incident", "reason": "BAD_SIGNATURE",
-                               "peer": raw.get("from"), "req_hash": req_hash})
-            events.emit(node=node_id, kind="incident", peer=raw.get("from"), reason="BAD_SIGNATURE",
-                        iso=["A.5.24", "A.8.15"])
-            raise HTTPException(400, "BAD_SIGNATURE")  # can't seal a reply to an unproven sender
+            raise incident("BAD_SIGNATURE", sender, ["A.5.24", "A.8.15"]) from None
 
         requester = claims.get("iss")
-        if requester not in config.NODE_IDS or requester != raw["from"]:
-            node.audit.append({"direction": "in", "decision": "incident", "reason": "UNKNOWN_NODE",
-                               "peer": str(requester), "req_hash": req_hash})
-            events.emit(node=node_id, kind="incident", reason="UNKNOWN_NODE", iso=["A.8.20", "A.8.15"])
-            raise HTTPException(400, "UNKNOWN_NODE")
+        if requester != sender:
+            raise incident("UNKNOWN_NODE", str(requester), ["A.8.20", "A.8.15"])
 
         tx_id = claims.get("jti") if isinstance(claims.get("jti"), str) else new_id()
         log = {"tx_id": tx_id, "direction": "in", "peer": requester, "req_hash": req_hash,
@@ -63,9 +131,11 @@ def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
                "officer_ref": claims.get("officer_ref")}
 
         def deny(code: str) -> dict:
-            node.audit.append({**log, "decision": "deny", "reason": code})
+            node.audit.append({**log, "decision": "deny", "reason": code,
+                               "alert": code in ALERT_CODES})
             events.emit(node=node_id, kind="deny", peer=requester, purpose_code=log["purpose_code"],
                         decision="deny", reason=code, tx_id=tx_id, iso=["A.5.15", "A.8.15"])
+            emit_alert(node_id, code, tx_id=tx_id, peer=requester, purpose_code=log["purpose_code"])
             body = Deny(iss=node_id, aud=requester, jti=new_id(), in_reply_to=tx_id,
                         req_hash=req_hash, iat=now(), code=code, tx_id=tx_id)
             return reply(requester, body.model_dump())
@@ -112,14 +182,58 @@ def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
 
 def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
     node = node or Node(node_id)
-    app = FastAPI(title=f"ARCO local · {node_id}")
+
+    @asynccontextmanager
+    async def lifespan(app):
+        await node.refresh_registry()
+        yield
+
+    app = FastAPI(title=f"ARCO local · {node_id}", lifespan=lifespan)
+    _bind_registry(app, node)
+
+    def officer_ref() -> str:
+        # The current skeleton has no sessions (#16). A server-owned demo identity
+        # prevents callers bypassing the quota by sending a different officer_ref.
+        # Replace this resolver with the authenticated session when #16 lands.
+        return f"{node_id}:op:demo"
+
+    def local_denial(code: str, officer: str, purpose: str, *, retry_after: int | None = None):
+        tx_id = new_id()
+        known = {p["purpose_code"] for p in config.policies()}
+        safe_purpose = purpose if purpose in known else None
+        node.audit.append({"tx_id": tx_id, "direction": "local", "scope": "local",
+                           "officer_ref": officer, "purpose_code": safe_purpose,
+                           "decision": "deny", "reason": code, "alert": code in ALERT_CODES})
+        events.emit(node=node_id, kind="deny", purpose_code=safe_purpose, decision="deny",
+                    reason=code, tx_id=tx_id, iso=["A.5.15", "A.8.15"])
+        emit_alert(node_id, code, tx_id=tx_id, purpose_code=safe_purpose)
+        headers = {"X-ARCO-Tx-Id": tx_id}
+        if retry_after is not None:
+            headers["Retry-After"] = str(retry_after)
+        raise HTTPException(429 if code == "RATE_LIMIT" else 403, code, headers=headers)
+
+    def charge_query(body: VerifyRequest) -> str:
+        officer = officer_ref()
+        limits = [p["rate_limit"]["per_officer_per_hour"] for p in config.policies()
+                  if p["requester"] == node_id and p["purpose_code"] == body.purpose_code]
+        retry = node.rate_limiter.consume(officer, min(limits, default=30))
+        if retry:
+            local_denial("RATE_LIMIT", officer, body.purpose_code, retry_after=retry)
+        return officer
+
+    @app.post("/api/registry/refresh")
+    async def refresh_registry() -> dict:
+        if not await node.refresh_registry():
+            raise HTTPException(503, "CONFIG_UPDATE_REJECTED")
+        return {"version": node.registry.snapshot()["version"]}
 
     @app.post("/api/verify")
     async def verify_applicant(body: VerifyRequest) -> dict:
-        pols = [p for p in config.POLICIES
+        officer = charge_query(body)
+        pols = [p for p in config.policies()
                 if p["requester"] == node_id and p["purpose_code"] == body.purpose_code]
         if not pols:
-            raise HTTPException(403, "POLICY_NO_PURPOSE")
+            local_denial("POLICY_NO_PURPOSE", officer, body.purpose_code)
         events.emit(node=node_id, kind="verify", purpose_code=body.purpose_code, iso=["A.5.15"])
         results = {}
         for pol in pols:
@@ -130,20 +244,22 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
             results[pol["custodian"]] = await query_custodian(
                 me=node_id, custodian=pol["custodian"], purpose_code=body.purpose_code,
                 policy_id=pol["policy_id"], predicates=pol["predicates"], subject=subject,
-                folio=body.folio, officer_ref=body.officer_ref, audit=node.audit, hmac_key=node.hmac_key)
+                folio=body.folio, officer_ref=officer, audit=node.audit, hmac_key=node.hmac_key,
+                my_keys=node.keys)
         return {"folio": body.folio, "results": results}
 
     @app.post("/api/demo/unauthorized")
     async def demo_unauthorized(body: VerifyRequest) -> dict:
         """Demo mode: a tampered client asks Finanzas about predial with no policy.
         Skips the local policy check on purpose, so the custodian denies and both sides log it."""
+        officer = charge_query(body)
         events.emit(node=node_id, kind="attack", peer="finanzas", reason="unauthorized_purpose",
                     iso=["A.5.15"])
         return await query_custodian(
             me=node_id, custodian="finanzas", purpose_code=body.purpose_code,
             policy_id="POL-SEJUVE-FIN-NONE", predicates=[{"name": "adeudo_predial", "params": {}}],
-            subject={"curp": body.curp}, folio=body.folio, officer_ref=body.officer_ref,
-            audit=node.audit, hmac_key=node.hmac_key)
+            subject={"curp": body.curp}, folio=body.folio, officer_ref=officer,
+            audit=node.audit, hmac_key=node.hmac_key, my_keys=node.keys)
 
     @app.get("/api/audit")
     async def audit_entries() -> list[dict]:

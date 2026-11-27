@@ -21,6 +21,8 @@ pki/out/
 *.db-shm
 *.db-wal
 *.db-journal
+*.cache.yaml
+data/authority/
 
 # Offline install cache and generated evidence
 wheelhouse/
@@ -36,9 +38,5 @@ Thumbs.db
 node_modules/
 web/.next/
 web/out/
-web/.out-new-*/
-web/.out-old-*/
-arco-web.zip
-arco-web.zip.tmp
 *.tsbuildinfo
 next-env.d.ts

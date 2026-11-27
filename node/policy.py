@@ -1,15 +1,11 @@
-"""Deny-by-default policy check. The custodian is authoritative (BLUEPRINT §2.Q3).
-
-TODO(Alondra): load policies from the signed global_config and verify 2-of-3 signatures (C12);
-folio binding via expedientes_activos (C15); per-officer rate limit (C29).
-"""
+"""Deny-by-default checks using the current verified global configuration."""
 from common import config
 from common.schemas import QueryRequest
 from common.util import canon
 
 
 def find(requester: str, custodian: str, purpose_code: str) -> dict | None:
-    for pol in config.POLICIES:
+    for pol in config.policies():
         if (pol["requester"], pol["custodian"], pol["purpose_code"]) == (requester, custodian, purpose_code):
             return pol
     return None
