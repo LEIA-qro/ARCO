@@ -17,8 +17,8 @@ import { SelectorRol } from "./selector-rol";
 import { ROLES, destino, type RoleId } from "./roles";
 import { AuthError, authErrorCode, createSimAcceso, guardarSesion, type AuthConfig, type Sesion } from "./servicio";
 import { T, type ErrorPantalla } from "./textos";
+import { BOTON_PRIMARIO } from "./estilos";
 
-const BUILD = process.env.NEXT_PUBLIC_ARCO_BUILD ?? "local";
 
 export function PantallaAcceso() {
   const router = useRouter();
@@ -140,7 +140,7 @@ export function PantallaAcceso() {
                   </TabsTrigger>
                   <TabsTrigger value="demo" className="h-10 flex-none gap-2 px-0 text-sm">
                     {T.demoTab}
-                    <span className="rounded-sm bg-signal px-1.5 py-px font-mono text-[0.65rem] font-semibold tracking-wide text-brand uppercase">ficticio</span>
+                    <span className="size-2 rounded-full bg-signal" aria-hidden="true" />
                   </TabsTrigger>
                 </TabsList>
               )}
@@ -151,21 +151,18 @@ export function PantallaAcceso() {
 
               <TabsContent value="demo">
                 <div className="flex flex-col gap-4">
-                  <div className="flex items-center gap-2.5 rounded-md bg-signal px-3 py-1.5 font-mono text-xs font-semibold tracking-wide text-brand uppercase">
+                  <div className="flex items-center gap-2.5 rounded-md bg-signal px-3 py-1.5 text-sm font-semibold text-brand">
                     <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
                     Modo demo · datos ficticios
                   </div>
-                  <header>
-                    <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.025em] text-foreground">{T.demoTitulo}</h1>
-                    <p className="mt-1.5 text-sm text-pretty text-muted-foreground">{T.demoTexto}</p>
-                  </header>
+                  <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.025em] text-foreground">{T.demoTitulo}</h1>
                   {errorDemo === "DEMO_NO_DISPONIBLE" ? (
                     <RegionError error={errorDemo} />
                   ) : (
                     <>
                       <SelectorRol valor={rol} onCambio={setRol} onEntrar={entrarDemo} enviando={entrandoRol} />
                       <RegionError error={errorDemo} onAccion={() => entrarDemo(rol)} className="empty:-mt-4" />
-                      <Button ref={entrarRef} size="lg" className="h-11 w-full text-[0.95rem]" onClick={() => entrarDemo(rol)} disabled={!!entrandoRol} aria-busy={!!entrandoRol}>
+                      <Button ref={entrarRef} size="lg" className={BOTON_PRIMARIO} onClick={() => entrarDemo(rol)} disabled={!!entrandoRol} aria-busy={!!entrandoRol}>
                         {entrandoRol && <Spinner aria-hidden="true" />}
                         {entrandoRol ? T.entrando : `${T.entrar} como ${ROLES[rol].nombre}`}
                       </Button>
@@ -177,9 +174,8 @@ export function PantallaAcceso() {
           </div>
         </div>
 
-        <footer className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-border pt-4">
+        <footer className="min-h-5">
           <EstadoHub key={String(r.hubCaido)} servicio={servicio} />
-          <span className="font-mono text-xs text-muted-foreground">web {BUILD} · 27-nov</span>
         </footer>
       </motion.div>
     </main>

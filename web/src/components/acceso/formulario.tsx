@@ -18,6 +18,7 @@ import { CampoContrasena } from "./campo-contrasena";
 import type { EstadoForzado } from "./revision";
 import { authErrorCode, type AccesoServicio, type Sesion, type Validacion } from "./servicio";
 import { T, type ErrorPantalla } from "./textos";
+import { BOTON_PRIMARIO } from "./estilos";
 
 type Paso = "credenciales" | "codigo";
 type Campo = "usuario" | "contrasena" | "codigo";
@@ -207,7 +208,6 @@ export function FormularioAcceso({
 
   return (
     <div>
-      <Compas paso={s.paso} />
       <AnimatePresence mode="wait" initial={false}>
         {s.paso === "credenciales" ? (
           <motion.form
@@ -221,12 +221,11 @@ export function FormularioAcceso({
               e.preventDefault();
               continuar();
             }}
-            className="mt-7 flex flex-col gap-5"
+            className="flex flex-col gap-5"
             aria-busy={s.enviando}
           >
             <header>
               <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.025em] text-foreground">{T.titulo}</h1>
-              <p className="mt-1.5 text-sm text-muted-foreground">{T.subtitulo}</p>
             </header>
 
             <Field data-invalid={s.vacios.usuario || undefined}>
@@ -272,12 +271,11 @@ export function FormularioAcceso({
 
             <RegionError error={s.error} onAccion={accion} className="empty:-mt-5" />
 
-            <Button type="submit" size="lg" className="h-11 w-full text-[0.95rem]" disabled={bloqueado || s.enviando} aria-busy={s.enviando}>
+            <Button type="submit" size="lg" className={BOTON_PRIMARIO} disabled={bloqueado || s.enviando} aria-busy={s.enviando}>
               {s.enviando && <Spinner />}
               {T.continuar}
             </Button>
 
-            <p className="text-sm leading-snug text-muted-foreground">{T.sinAcceso}</p>
           </motion.form>
         ) : (
           <motion.form
@@ -291,11 +289,11 @@ export function FormularioAcceso({
               e.preventDefault();
               entrar();
             }}
-            className="mt-7 flex flex-col gap-5"
+            className="flex flex-col gap-5"
             aria-busy={s.enviando}
           >
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/60 py-1.5 pr-1.5 pl-3">
-              <span className="min-w-0 truncate font-mono text-sm text-foreground">{s.usuario}</span>
+              <span className="min-w-0 truncate text-sm font-medium text-foreground">{s.usuario}</span>
               <Button type="button" variant="ghost" size="sm" onClick={() => dispatch({ type: "volver" })} disabled={s.enviando}>
                 {T.cambiar}
               </Button>
@@ -334,7 +332,7 @@ export function FormularioAcceso({
                           key={j}
                           index={inicio + j}
                           aria-invalid={s.vacios.codigo || s.error === "CREDENCIALES" || s.error === "CODIGO" || undefined}
-                          className="h-14 w-12 bg-background font-mono text-2xl font-medium tabular first:rounded-l-lg last:rounded-r-lg"
+                          className="h-14 w-12 bg-background text-2xl font-medium tabular first:rounded-l-lg last:rounded-r-lg"
                         />
                       ))}
                     </InputOTPGroup>
@@ -346,7 +344,7 @@ export function FormularioAcceso({
 
             <RegionError error={s.error} onAccion={accion} className="empty:-mt-5" />
 
-            <Button type="submit" size="lg" className="h-11 w-full text-[0.95rem]" disabled={bloqueado || s.enviando} aria-busy={s.enviando}>
+            <Button type="submit" size="lg" className={BOTON_PRIMARIO} disabled={bloqueado || s.enviando} aria-busy={s.enviando}>
               {s.enviando && <Spinner aria-hidden="true" />}
               {s.enviando ? T.verificando : T.entrar}
             </Button>
@@ -357,25 +355,3 @@ export function FormularioAcceso({
   );
 }
 
-/** El formulario también se lee como compás: dos tiempos sobre una línea, de izquierda a derecha. */
-function Compas({ paso }: { paso: Paso }) {
-  const pasos: { id: Paso; n: string; texto: string }[] = [
-    { id: "credenciales", n: "01", texto: "Credenciales" },
-    { id: "codigo", n: "02", texto: "Código" },
-  ];
-  const i = paso === "credenciales" ? 0 : 1;
-  return (
-    <ol className="flex items-center gap-3 font-mono text-xs" aria-label="Pasos de acceso">
-      {pasos.map((p, k) => (
-        <li key={p.id} className="flex items-center gap-3" aria-current={k === i ? "step" : undefined}>
-          {k > 0 && <span aria-hidden="true" className={cn("h-px w-10 transition-colors", i >= k ? "bg-foreground" : "bg-border")} />}
-          <span className={cn("flex items-center gap-2 transition-colors", k === i ? "text-foreground" : k < i ? "text-muted-foreground" : "text-muted-foreground/70")}>
-            <span className={cn("size-2 rounded-full border-[1.5px]", k === i ? "border-foreground bg-foreground" : k < i ? "border-ok bg-ok" : "border-muted-foreground/60")} aria-hidden="true" />
-            <span className="tabular">{p.n}</span>
-            <span>{p.texto}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}

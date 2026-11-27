@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { cn } from "cn";
 import type { AccesoServicio } from "./servicio";
 import { T } from "./textos";
 
@@ -36,14 +35,13 @@ export function EstadoHub({ servicio }: { servicio: AccesoServicio }) {
     };
   }, [servicio]);
 
+  // solo se dice algo cuando hay un problema; "disponible" es lo normal y no necesita texto
+  if (estado !== "sin_conexion") return <p role="status" className="sr-only">{estado === "ok" ? T.hubOk : T.hubComprobando}</p>;
   return (
     <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-      <span
-        aria-hidden="true"
-        className={cn("size-2 rounded-full", estado === "ok" ? "bg-ok" : estado === "sin_conexion" ? "bg-muted-foreground" : "border border-muted-foreground")}
-      />
-      <span className={cn(estado === "ok" && "text-foreground")}>{estado === "ok" ? T.hubOk : estado === "sin_conexion" ? T.hubNo : T.hubComprobando}</span>
-      {estado === "sin_conexion" && <span className="font-mono text-xs">{T.hubDireccion}</span>}
+      <span aria-hidden="true" className="size-2 rounded-full bg-muted-foreground" />
+      <span>{T.hubNo}</span>
+      <span className="font-mono text-xs">{T.hubDireccion}</span>
     </p>
   );
 }

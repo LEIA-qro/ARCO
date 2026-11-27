@@ -3,14 +3,12 @@ import type { AuthErrorCode } from "./servicio";
 
 export const T = {
   titulo: "Entrar a ARCO",
-  subtitulo: "Acceso para personal autorizado de las dependencias.",
   usuario: "Usuario",
   contrasena: "Contraseña",
   mostrar: "Mostrar contraseña",
   ocultar: "Ocultar contraseña",
   mayus: "Bloq Mayús está activado.",
   continuar: "Continuar",
-  sinAcceso: "¿Sin acceso? Pide a la administración de tu dependencia que restablezca tu cuenta.",
 
   codigoTitulo: "Código de verificación",
   codigoTexto: "Escribe los 6 dígitos que muestra tu aplicación de autenticación.",
@@ -25,7 +23,6 @@ export const T = {
   demoTab: "Modo demo",
   accesoTab: "Acceso",
   demoTitulo: "Entrar como",
-  demoTexto: "Sesiones preparadas para la presentación, con datos ficticios. No se usan contraseñas ni códigos.",
   entrando: "Entrando…",
 
   expirada: "Tu sesión terminó. Vuelve a entrar para continuar.",
