@@ -24,7 +24,7 @@ Sale del CSS real de las webs del Gobierno del Estado de Querétaro (27-nov-2026
 | Texto | `#232223` / `#242B57` | más de 12 |
 | Texto secundario | `#4A5869` | 7.3 sobre blanco |
 | Fondos claros | `#FFFFFF` · `#F3F4F5` · `#E4EEF6` | |
-| Fondo oscuro | `#14182F` | texto blanco 17.5 |
+| Fondo oscuro | `#0A0A0B` (tarjetas `#131315`) | texto claro 18.0. Negro neutro a propósito: el marino oscuro de fondo se ve genérico. |
 | Bordes | `#AAB3BE` · `#C4C6C6` | solo decorativos |
 
 **Evitar:** el guinda `#9D2449` (se lee como gobierno federal) y el rosa `#B63B83` (parecería una página oficial del estado).

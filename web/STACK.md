@@ -82,22 +82,28 @@ Rutas previstas (todavía no existen): `/` inicio, `/panel` UI del producto, `/p
 
 ## Cómo lo sirve el hub
 
-`npm run build` deja el sitio en `web/out/` y `hub/app.py` lo monta como archivos estáticos en `/`. La UI y la API quedan en el mismo origen (`127.0.0.1:8080`), sin CORS.
+`npm run build` deja el sitio en `web/out/` y `hub/app.py` lo monta como archivos estáticos en `/`. La UI y la API quedan en el mismo origen (`127.0.0.1:8787`), sin CORS.
 
 ```bash
 cd web && npm ci && npm run build && cd ..
-python run_all.py        # http://127.0.0.1:8080
+python run_all.py        # http://127.0.0.1:8787
 ```
 
 - Si `web/out/` no existe, el hub arranca igual y en `/` muestra las instrucciones para compilar. La API y `/events` siguen funcionando.
 - `web/out/` no se sube al repo. Quien no tenga Node puede recibir la carpeta `web/out/` ya compilada por USB.
 - Después de cambiar algo en `web/` hay que volver a compilar y reiniciar el hub. Para desarrollar con recarga en vivo se usa `npm run dev` (ver abajo).
 
-**Desarrollo con recarga en vivo.** `npm run dev` corre en el puerto 3000 y el hub en el 8080, así que las llamadas a `/api/...` y `/events` no llegan solas al hub. Pendiente: agregar un proxy de desarrollo (`rewrites` de Next solo en dev) o apuntar el cliente a `http://127.0.0.1:8080` con CORS abierto en el hub.
+**Desarrollo con recarga en vivo.** `npm run dev` corre en el puerto 3000 y el hub en el 8787, así que las llamadas a `/api/...` y `/events` no llegan solas al hub. Pendiente: agregar un proxy de desarrollo (`rewrites` de Next solo en dev) o apuntar el cliente a `http://127.0.0.1:8787` con CORS abierto en el hub.
 
 ## Pitch (diseño acordado, sin implementar)
 
 El pitch es una sección de la misma web, no un PowerPoint. Detalle de la investigación en `doc/pitch-research.md`.
+
+**Quién hace qué.**
+- **Diego Perea (DS3):** la analítica y la búsqueda de las cifras con las que abre el pitch (costos, incidentes, datos verificables y sus fuentes), y los ensayos y el Q&A.
+- **Felipe (UI):** la presentación en sí: el motor, las escenas, lo visual y la animación, dentro de `web/`.
+
+Cada cifra que aparezca en una escena lleva su fuente visible y sale de lo que entregue Perea; la web no inventa números.
 
 - **Lienzo fijo de 1920×1080** escalado a la pantalla con `transform: scale()`.
 - **Escenas y beats.** Cada escena declara `{ id, title, beats: [{ dur, delay?, hold? }], notes }` y dibuja a partir del progreso `p[i]` (0 a 1) de cada beat. La tecla solo cambia de beat; el progreso avanza solo y se revierte al ir hacia atrás.
@@ -105,6 +111,18 @@ El pitch es una sección de la misma web, no un PowerPoint. Detalle de la invest
 - **Vista de presentador** en otra ventana, con notas y cuenta atrás de 3:00, sincronizada por `BroadcastChannel` (no usa red).
 - **Control desde el celular:** opcional, por SSE del hub. Si falla el wifi, el pitch sigue funcionando con teclado.
 - **Respaldo:** un modo `?headless` para grabar el video con un navegador automatizado.
+
+## Superficies
+
+Tres superficies, un solo sistema (mismos tokens de color, tipografía, movimiento y marca):
+
+| Superficie | Trabajo | Con qué se hace |
+|---|---|---|
+| **Inicio** (`/`) | Mostrar qué es ARCO y llevar al pitch y al panel | Visual y estética propia: tipografía grande, SVG, motion. shadcn casi no se usa aquí. |
+| **Pitch** (`/pitch`) | Contar la historia en 3 minutos, controlado en vivo | El motor de beats sobre un lienzo de 1920×1080. |
+| **Panel** (`/panel`) | Operar y demostrar que funciona | shadcn completo. La excepción es el mapa de red, que es SVG con motion hecho a mano. |
+
+El nivel de ambición es alto en las tres: no se elige la ruta fácil por ahorrar trabajo.
 
 ## Diseño
 
