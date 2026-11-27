@@ -208,9 +208,10 @@ def verify_checkpoints(
             continue
 
         payload = {"node": node_id, "seq": seq, "head_hash": head_hash, "ts": ts}
+        if not isinstance(sig, str):
+            issues.append({"line": lineno, "node": node_id, "seq": seq, "code": "BAD_CHECKPOINT_SIG"})
+            continue
         try:
-            if not isinstance(sig, str):
-                raise ValueError("missing sig")
             vk.verify(bytes.fromhex(sig), canon(payload))
         except (ValueError, InvalidSignature):
             issues.append({"line": lineno, "node": node_id, "seq": seq, "code": "BAD_CHECKPOINT_SIG"})

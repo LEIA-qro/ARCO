@@ -4,6 +4,7 @@ Never log result values or CURPs.
 """
 import hashlib
 import json
+import os
 import sqlite3
 import threading
 from pathlib import Path
@@ -39,6 +40,8 @@ def load_or_create_signing_key(node_id: str) -> Ed25519PrivateKey:
                 encryption_algorithm=serialization.NoEncryption(),
             )
         )
+        if os.name == "posix":
+            os.chmod(sk_path, 0o600)
     if not pk_path.exists():
         pk_path.write_bytes(
             sk.public_key().public_bytes(

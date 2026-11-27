@@ -195,3 +195,21 @@ def test_cli_exit_codes(arco_env, capsys):
     assert code == 0
     out = json.loads(capsys.readouterr().out)
     assert out["ok"] is True
+
+
+def test_empty_db_and_concurrent_wal_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    log = AuditLog("sejuve")
+    assert log.checkpoint() is None  # empty log emits no checkpoint
+    res_empty, entries_empty = verify.verify_node_log("sejuve", tmp_path / "sejuve" / "audit.db", vk=log.vk)
+    assert res_empty["status"] == "OK"
+    assert res_empty["entries"] == 0
+    assert entries_empty == []
+
+    # Verify while AuditLog connection is still open (WAL mode, C19)
+    log.append({"tx_id": "d" * 32, "direction": "out", "peer": "cea", "decision": "sent", "req_hash": "h1"})
+    res_open, entries_open = verify.verify_node_log("sejuve", tmp_path / "sejuve" / "audit.db", vk=log.vk)
+    assert res_open["status"] == "OK"
+    assert len(entries_open) == 1
+    log.close()
+
