@@ -65,6 +65,29 @@ jobs:
           if [ $code -eq 5 ]; then echo "No tests collected yet."; exit 0; fi
           exit $code
 
+  rust-core:
+    name: arco_core (cargo test + Rust/Python interop)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: cargo test (Rust against the Python vectors)
+        working-directory: arco_core
+        run: cargo test --locked
+
+      - name: Build the wheel and run the interop tests
+        run: |
+          python -m pip install --upgrade pip
+          pip install maturin pytest -r requirements.txt
+          maturin build --release --locked -m arco_core/Cargo.toml -o dist
+          pip install dist/*.whl
+          python -c "from common import native; print(native.BACKEND); assert native.core"
+          pytest -q tests/test_arco_core.py
+          pytest -q
+
   direct-push-alarm:
     name: Direct push to main alarm
     if: github.event_name == 'push'
