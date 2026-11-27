@@ -17,6 +17,7 @@ from registry.trust import ConfigError, ConfigStore
 from . import policy, predicates
 from .alerts import ALERT_CODES, emit_alert
 from .client import query_custodian
+from .expedientes import Expedientes, FolioError
 from .ratelimit import OfficerRateLimiter
 
 
@@ -31,6 +32,7 @@ class Node:
                                     config.node_dir(node_id) / "global_config.cache.yaml")
         self.keys = keys.load(node_id)
         self._check_published_keys()
+        self.expedientes = Expedientes(node_id)
 
     def _check_published_keys(self) -> None:
         """Fail at startup, not on the first query, if data/<node>/ doesn't match the registry."""
@@ -221,6 +223,15 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
             local_denial("RATE_LIMIT", officer, body.purpose_code, retry_after=retry)
         return officer
 
+    def bind_folio(body: VerifyRequest, officer: str) -> None:
+        if not any(p["requester"] == node_id and p["purpose_code"] == body.purpose_code
+                   for p in config.policies()):
+            local_denial("POLICY_NO_PURPOSE", officer, body.purpose_code)
+        try:
+            node.expedientes.bind(body.folio, body.purpose_code, pseudonym(node.hmac_key, body.curp))
+        except FolioError as exc:
+            local_denial(exc.code, officer, body.purpose_code)
+
     @app.post("/api/registry/refresh")
     async def refresh_registry() -> dict:
         if not await node.refresh_registry():
@@ -234,6 +245,7 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
                 if p["requester"] == node_id and p["purpose_code"] == body.purpose_code]
         if not pols:
             local_denial("POLICY_NO_PURPOSE", officer, body.purpose_code)
+        bind_folio(body, officer)
         events.emit(node=node_id, kind="verify", purpose_code=body.purpose_code, iso=["A.5.15"])
         results = {}
         for pol in pols:
@@ -253,6 +265,7 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
         """Demo mode: a tampered client asks Finanzas about predial with no policy.
         Skips the local policy check on purpose, so the custodian denies and both sides log it."""
         officer = charge_query(body)
+        bind_folio(body, officer)
         events.emit(node=node_id, kind="attack", peer="finanzas", reason="unauthorized_purpose",
                     iso=["A.5.15"])
         return await query_custodian(
