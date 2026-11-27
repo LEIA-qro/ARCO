@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Secrets and data guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Block forbidden files
+        run: |
+          bad=$(git ls-files | grep -Ei '\.(key|p12|pfx|db|sqlite|sqlite3)$|(^|/)\.env($|\.)|(^|/)wheelhouse/|(^|/)evidencia_.*\.zip$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::These files must not be committed:"; echo "$bad"; exit 1
+          fi
+
+      - name: Block private key material
+        run: |
+          hits=$(git grep -lE 'BEGIN ([A-Z]+ )?PRIVATE KEY' -- . ':!.github/workflows/ci.yml' || true)
+          if [ -n "$hits" ]; then
+            echo "::error::Private key material found in:"; echo "$hits"; exit 1
+          fi
+
+  lint-test:
+    name: Lint and tests (Python 3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff pytest
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Ruff (errors only)
+        run: |
+          if git ls-files '*.py' | grep -q .; then
+            ruff check --select E9,F63,F7,F82,F401,F811 .
+          else
+            echo "No Python files yet."
+          fi
+
+      - name: Pytest
+        run: |
+          set +e
+          pytest -q
+          code=$?
+          if [ $code -eq 5 ]; then echo "No tests collected yet."; exit 0; fi
+          exit $code
+
+  direct-push-alarm:
+    name: Direct push to main alarm
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the commit came from a PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq 'length')
+          if [ "$n" = "0" ]; then
+            echo "::error::Commit ${{ github.sha }} was pushed to main without a PR (by ${{ github.actor }})."
+            exit 1
+          fi
+          echo "OK: commit belongs to a PR."
