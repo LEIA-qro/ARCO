@@ -50,6 +50,7 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 - [ ] [#17](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/17) Bitácora firmada + `verify.py` con conciliación
 - [ ] [#18](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/18) `evidencia.zip`
 - [ ] [#19](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/19) Pitch cronometrado y ensayos
+- [ ] Analítica y cifras con las que abre el pitch (con fuente). La presentación en sí la arma Felipe dentro de la web
 
 ### Diego Pasaye, robótica / sistemas
 - [ ] [#20](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/20) PKI + mTLS
@@ -58,6 +59,7 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 - [ ] *Should:* [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo + laptop de repuesto
 
 ### Felipe, UI
+- [ ] Página de inicio y **presentación del pitch dentro de la web** (motor, escenas y animación). Las cifras y el análisis con que abre el pitch los entrega Diego Perea; ver `web/STACK.md`
 - [ ] [#24](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/24) Visualizador de red
 - [ ] [#25](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/25) Pantalla del funcionario + Modo demo
 - [ ] *Should:* [#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26) Rastreador ciudadano
