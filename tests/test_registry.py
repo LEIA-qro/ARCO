@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 from common import config
+from common import keys as node_keys_mod
 from registry.app import create_app
 from registry.sign_config import demo_bundle, sign_payload
 from registry.trust import ConfigError, ConfigStore, parse_document, verify_document
@@ -17,7 +18,9 @@ def bundle(tmp_path, monkeypatch):
     payload = parse_document(config.GLOBAL_CONFIG.read_bytes())["config"]
     nodes = {name: {k: ports[k] for k in ("peer_port", "local_port")}
              for name, ports in payload["nodes"].items()}
-    doc, roots, keys, _ = demo_bundle(nodes, payload["policies"])
+    doc, roots, keys, node_keys = demo_bundle(nodes, payload["policies"])
+    for name, node_key in node_keys.items():
+        node_keys_mod.save(tmp_path / name, node_key)
     source, anchors = tmp_path / "global.yaml", tmp_path / "roots.json"
     source.write_text(yaml.safe_dump(doc))
     anchors.write_text(json.dumps(roots))

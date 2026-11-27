@@ -8,8 +8,8 @@ from pathlib import Path
 import yaml
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 
+from common import keys as node_keys_mod
 from common.util import b64, canon, now
 from .trust import DOMAIN, parse_document
 
@@ -31,12 +31,10 @@ def demo_bundle(nodes: dict, policies: list[dict], *, version: int = 1, ttl: int
                ("sti", "dpo_sejuve", "dpo_registro_civil", "dpo_cea")}
     roots = {"signers": {name: public(key) for name, key in signers.items()}, "quorums": [
         ["sti", "dpo_sejuve", "dpo_registro_civil"], ["sti", "dpo_sejuve", "dpo_cea"]]}
-    node_keys = {name: {"ed25519": Ed25519PrivateKey.generate(), "x25519": X25519PrivateKey.generate()}
-                 for name in nodes}
+    # Node keys in the format nodes load from data/<node>/ (common/keys.py), ML-KEM included.
+    node_keys = {name: node_keys_mod.generate() for name in nodes}
     payload = {"version": version, "issued_at": now(), "expires_at": now() + ttl,
-               "nodes": {name: {**ports, "ed25519_vk": public(node_keys[name]["ed25519"]),
-                                "x_pub": public(node_keys[name]["x25519"]), "kem_ek": None}
-                         for name, ports in nodes.items()},
+               "nodes": {name: {**ports, **node_keys[name].public()} for name, ports in nodes.items()},
                "policies": policies}
     return sign_payload(payload, {k: signers[k] for k in ("sti", "dpo_sejuve")}), roots, signers, node_keys
 

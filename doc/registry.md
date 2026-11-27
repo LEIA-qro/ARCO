@@ -21,7 +21,8 @@ Este endpoint es para administración de la demo local; el control de roles corr
 ## Demostración de una firma
 
 Arranca otro registro de prueba en el puerto configurado para el registro (detén el
-original antes), con `ARCO_GLOBAL_CONFIG=config/bad_policy_1sig.yaml`:
+original antes), con `ARCO_GLOBAL_CONFIG=data/authority/bad_policy_1sig.yaml` (si la máquina
+no tiene `data/authority/`, usa `config/bad_policy_1sig.yaml`):
 
 ```sh
 python -m uvicorn registry.app:app --host 127.0.0.1 --port 8000
@@ -37,6 +38,15 @@ curl http://127.0.0.1:8001/api/audit
 El refresh devuelve 503 y el incidente `CONFIG_QUORUM` queda en su bitácora. La
 configuración válida anterior sigue en uso hasta vencer. El hub recibe metadatos
 del incidente, sin llaves ni contenido de solicitudes.
+
+## Llaves de nodo y registro local (#11)
+
+Las llaves privadas de los nodos del documento incluido no están en Git, así que cada máquina
+genera las suyas: `python -m data.keys` (lo corre `run_all.py` si faltan) escribe
+`data/<nodo>/{ed25519,x25519,mlkem768}.key` y un registro firmado 2-de-3 para esas llaves en
+`data/authority/`. Si esa carpeta existe, `common/config.py` y el registro la usan en lugar de
+`config/`. Puertos y políticas se copian de `config/global_config.yaml`. Las llaves de los
+firmantes se descartan; para renovar, `python -m data.keys --force`.
 
 ## Renovar el entorno de demostración
 
