@@ -1,26 +1,47 @@
 """Start the whole demo: hub + 4 nodes. Ctrl+C stops everything.
 
     python run_all.py
-    then open http://127.0.0.1:8080
+    then open the URL it prints (http://127.0.0.1:8787 by default)
+
+Ports live in config/nodes.json. If one is taken, change it there.
 """
+import socket
 import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 from common import config
 
 ROOT = Path(__file__).resolve().parent
+HUB_PORT = urlparse(config.HUB_URL).port
+
+
+def port_taken(port: int) -> bool:
+    """True if anything already accepts connections on the port (also catches 0.0.0.0 listeners)."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.3)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
 def main() -> None:
+    ports = {"hub": HUB_PORT}
+    for node_id, cfg in config.CONFIG["nodes"].items():
+        ports[f"{node_id} peer"] = cfg["peer_port"]
+        ports[f"{node_id} local"] = cfg["local_port"]
+    taken = [f"{name} :{port}" for name, port in ports.items() if port_taken(port)]
+    if taken:
+        sys.exit("Puertos ocupados por otro programa: " + ", ".join(taken)
+                 + "\nCierra ese programa o cambia el puerto en config/nodes.json.")
+
     if not (config.DATA_DIR / "registro_civil" / "legacy.db").exists():
         subprocess.run([sys.executable, "data/seed.py"], cwd=ROOT, check=True)
     commands = [[sys.executable, "-m", "uvicorn", "hub.app:app", "--host", "127.0.0.1",
-                 "--port", "8080", "--log-level", "warning"]]
+                 "--port", str(HUB_PORT), "--log-level", "warning"]]
     commands += [[sys.executable, "-m", "node.main", node_id] for node_id in config.NODE_IDS]
     procs = [subprocess.Popen(cmd, cwd=ROOT) for cmd in commands]
-    print("ARCO corriendo en http://127.0.0.1:8080  (Ctrl+C para detener)")
+    print(f"ARCO corriendo en {config.HUB_URL}  (Ctrl+C para detener)")
     try:
         while True:
             time.sleep(1)

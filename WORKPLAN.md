@@ -10,7 +10,7 @@ pip install -r requirements.txt
 ```powershell
 python run_all.py
 ```
-Abre http://127.0.0.1:8080. Tests:
+Abre http://127.0.0.1:8787. Tests:
 ```powershell
 pytest -q
 ```

@@ -11,7 +11,7 @@
 
 | # | Problem | Fix |
 |---|---|---|
-| C1 | The browser can't open SSE to nodes on `https://localhost:900x`: the CA is self-signed and the nodes require a client certificate | A **hub** at `http://127.0.0.1:8080` receives metadata events from the nodes (`POST /internal/event`) and serves **one** SSE stream to the browser |
+| C1 | The browser can't open SSE to nodes on `https://localhost:900x`: the CA is self-signed and the nodes require a client certificate | A **hub** at `http://127.0.0.1:8787` receives metadata events from the nodes (`POST /internal/event`) and serves **one** SSE stream to the browser |
 | C2 | The officer UI has the same problem: it can't reach a node that requires client certs | **Each node has two listeners**: a peer API (mTLS, for other nodes) and a local API (`127.0.0.1`, plain HTTP, for the officer UI only). The hub proxies `/api/officer/*` to SEJUVE's local API. The browser talks to one origin: no CORS, no certificate prompts. |
 | C3 | The wheelhouse only works for one exact Python version and OS | Everyone uses **Python 3.12 on Windows** (check now with `python --version`). Anyone on another version or OS installs directly while the Wi-Fi still works. |
 | C4 | The tamper demo is weak without an anchor ("root just recomputes the chain") | Minimal **two-sided reconciliation on `tx_id`** moves to **Must** (about 45 min, it's a join in the verifier). Periodic checkpoints stay Should. |
@@ -353,7 +353,7 @@ Codes: `POLICY_NO_PURPOSE`, `PREDICATE_NOT_ALLOWED`, `SUBJECT_FIELDS_NOT_ALLOWED
 ### Topology (C1 + C2)
 
 ```
-Browser ──http──> Hub 127.0.0.1:8080   (dashboard + officer UI + attack buttons + 1 SSE stream)
+Browser ──http──> Hub 127.0.0.1:8787   (dashboard + officer UI + attack buttons + 1 SSE stream)
                     └─ /api/officer/* ──proxy──> SEJUVE local API 127.0.0.1:8001
 Nodes ──POST metadata (fire-and-forget, ~200 ms timeout)──> Hub /internal/event
 Peer API  :9001 SEJUVE · :9002 Registro Civil · :9003 CEA · :9004 Finanzas   ←── mTLS between nodes only
@@ -368,7 +368,7 @@ conector/
   registry/ app.py (:8000)  sign_config.py  global_config.yaml
   node/     peer_app.py  local_app.py  main.py (dual listener)  policy.py
             predicates/{registro_civil,cea,finanzas}.py
-  hub/      app.py (:8080: UI static + SSE + /internal/event + officer proxy + attack triggers)
+  hub/      app.py (:8787: UI static + SSE + /internal/event + officer proxy + attack triggers)
   ui/       index.html  app.js  vendor/
   pki/      make_ca.py → ca + 1 cert per node
   data/     seed.py (synthetic, Faker es_MX)
