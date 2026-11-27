@@ -1,0 +1,152 @@
+"""One generic node: a peer API (other nodes) and a local API (officer UI, via the hub)."""
+from datetime import date
+
+from fastapi import FastAPI, HTTPException
+from pydantic import ValidationError
+
+from common import config, crypto, events, jws
+from common.audit import AuditLog
+from common.pseudonym import node_key, pseudonym
+from common.schemas import Assertion, Deny, Envelope, QueryRequest, VerifyRequest
+from common.util import new_id, now
+
+from . import policy, predicates
+from .client import query_custodian
+
+
+class Node:
+    def __init__(self, node_id: str):
+        self.id = node_id
+        self.audit = AuditLog(node_id)
+        self.hmac_key = node_key(node_id)
+        self.seen_jti: dict[str, int] = {}  # anti-replay cache
+
+    def remember(self, jti: str, exp: int) -> bool:
+        t = now()
+        self.seen_jti = {k: v for k, v in self.seen_jti.items() if v > t}
+        if jti in self.seen_jti:
+            return False
+        self.seen_jti[jti] = exp
+        return True
+
+
+def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
+    node = node or Node(node_id)
+    app = FastAPI(title=f"ARCO peer · {node_id}")
+
+    def reply(requester: str, body: dict) -> dict:
+        return crypto.seal(jws.sign(body).encode(), None, None, node_id, requester)
+
+    @app.post("/v1/query")
+    async def query(env: Envelope) -> dict:
+        raw = env.model_dump(by_alias=True)
+        req_hash = crypto.envelope_hash(raw)
+        try:
+            claims = jws.verify(crypto.open_(raw, None, None, node_id).decode())
+        except Exception:
+            node.audit.append({"direction": "in", "decision": "incident", "reason": "BAD_SIGNATURE",
+                               "peer": raw.get("from"), "req_hash": req_hash})
+            events.emit(node=node_id, kind="incident", peer=raw.get("from"), reason="BAD_SIGNATURE",
+                        iso=["A.5.24", "A.8.15"])
+            raise HTTPException(400, "BAD_SIGNATURE")  # can't seal a reply to an unproven sender
+
+        requester = claims.get("iss")
+        if requester not in config.NODE_IDS or requester != raw["from"]:
+            node.audit.append({"direction": "in", "decision": "incident", "reason": "UNKNOWN_NODE",
+                               "peer": str(requester), "req_hash": req_hash})
+            events.emit(node=node_id, kind="incident", reason="UNKNOWN_NODE", iso=["A.8.20", "A.8.15"])
+            raise HTTPException(400, "UNKNOWN_NODE")
+
+        tx_id = claims.get("jti") if isinstance(claims.get("jti"), str) else new_id()
+        log = {"tx_id": tx_id, "direction": "in", "peer": requester, "req_hash": req_hash,
+               "purpose_code": claims.get("purpose_code"), "policy_id": claims.get("policy_id"),
+               "officer_ref": claims.get("officer_ref")}
+
+        def deny(code: str) -> dict:
+            node.audit.append({**log, "decision": "deny", "reason": code})
+            events.emit(node=node_id, kind="deny", peer=requester, purpose_code=log["purpose_code"],
+                        decision="deny", reason=code, tx_id=tx_id, iso=["A.5.15", "A.8.15"])
+            body = Deny(iss=node_id, aud=requester, jti=new_id(), in_reply_to=tx_id,
+                        req_hash=req_hash, iat=now(), code=code, tx_id=tx_id)
+            return reply(requester, body.model_dump())
+
+        try:
+            req = QueryRequest.model_validate(claims)
+        except ValidationError:
+            return deny("BAD_CLAIMS")
+        try:
+            jws.check_request(claims, raw, node_id)
+        except jws.ClaimError as err:
+            return deny(err.code)
+        if not node.remember(req.jti, req.exp):
+            return deny("REPLAY")
+        pol, code = policy.authorize(req, node_id)
+        if code:
+            return deny(code)
+
+        subject = req.subject.model_dump(exclude_none=True)
+        log["subject_pseudonym"] = pseudonym(node.hmac_key, next(iter(subject.values())))
+        log["predicates"] = [p.name for p in req.predicates]
+        today = date.today()
+        db = predicates.open_readonly(node_id)
+        try:
+            result = {predicates.result_key(p.name, p.params):
+                      predicates.CATALOG[node_id][p.name](db, subject, p.params, today)
+                      for p in req.predicates}
+        finally:
+            db.close()
+
+        t = now()
+        assertion = Assertion(iss=node_id, aud=requester, jti=new_id(), in_reply_to=req.jti,
+                              req_hash=req_hash, subject_commit=req.subject_commit, iat=t, exp=t + 600,
+                              purpose_code=req.purpose_code, result=result,
+                              source=f"{node_id}:legacy", data_as_of=today.isoformat())
+        body = assertion.model_dump()
+        node.audit.append({**log, "decision": "allow", "assertion_hash": crypto.envelope_hash(body)})
+        events.emit(node=node_id, kind="query_in", peer=requester, purpose_code=req.purpose_code,
+                    decision="allow", tx_id=tx_id, iso=["A.5.14", "A.5.34", "A.8.15"])
+        return reply(requester, body)
+
+    return app
+
+
+def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
+    node = node or Node(node_id)
+    app = FastAPI(title=f"ARCO local · {node_id}")
+
+    @app.post("/api/verify")
+    async def verify_applicant(body: VerifyRequest) -> dict:
+        pols = [p for p in config.POLICIES
+                if p["requester"] == node_id and p["purpose_code"] == body.purpose_code]
+        if not pols:
+            raise HTTPException(403, "POLICY_NO_PURPOSE")
+        events.emit(node=node_id, kind="verify", purpose_code=body.purpose_code, iso=["A.5.15"])
+        results = {}
+        for pol in pols:
+            subject = {f: getattr(body, f) for f in pol["subject_fields"]}
+            if any(v is None for v in subject.values()):
+                results[pol["custodian"]] = {"status": "skipped", "reason": "missing input"}
+                continue
+            results[pol["custodian"]] = await query_custodian(
+                me=node_id, custodian=pol["custodian"], purpose_code=body.purpose_code,
+                policy_id=pol["policy_id"], predicates=pol["predicates"], subject=subject,
+                folio=body.folio, officer_ref=body.officer_ref, audit=node.audit, hmac_key=node.hmac_key)
+        return {"folio": body.folio, "results": results}
+
+    @app.post("/api/demo/unauthorized")
+    async def demo_unauthorized(body: VerifyRequest) -> dict:
+        """Demo mode: a tampered client asks Finanzas about predial with no policy.
+        Skips the local policy check on purpose, so the custodian denies and both sides log it."""
+        events.emit(node=node_id, kind="attack", peer="finanzas", reason="unauthorized_purpose",
+                    iso=["A.5.15"])
+        return await query_custodian(
+            me=node_id, custodian="finanzas", purpose_code=body.purpose_code,
+            policy_id="POL-SEJUVE-FIN-NONE", predicates=[{"name": "adeudo_predial", "params": {}}],
+            subject={"curp": body.curp}, folio=body.folio, officer_ref=body.officer_ref,
+            audit=node.audit, hmac_key=node.hmac_key)
+
+    @app.get("/api/audit")
+    async def audit_entries() -> list[dict]:
+        return node.audit.entries()  # pseudonyms and metadata only
+
+    return app

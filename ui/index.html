@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARCO</title>
+<!-- Placeholder UI so the skeleton is testable end to end. Felipe owns the real design. -->
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 24px; background: #fff; color: #111; }
+  .tag { display: inline-block; padding: 2px 8px; border: 1px solid #999; border-radius: 4px; font-size: 12px; }
+  button { margin: 4px 8px 4px 0; padding: 8px 12px; }
+  pre { background: #f4f4f4; padding: 12px; overflow-x: auto; }
+  li { font-family: ui-monospace, monospace; font-size: 13px; }
+  .deny, .incident { color: #b00020; } .allow, .query_in { color: #006b3c; }
+</style>
+</head>
+<body>
+<h1>ARCO <span class="tag">Modo demo · Vista de demostración: solo metadatos</span></h1>
+
+<p>
+  <button data-curp="XXAA050312HQTXXXA1" data-cuenta="100200300">Solicitante elegible</button>
+  <button data-curp="XXAB900101MQTXXXA2" data-cuenta="100200301">Fuera de rango de edad</button>
+  <button data-curp="XXAC060606HQTXXXA3" data-cuenta="100200999">No encontrado</button>
+  <button id="attack">Ataque: SEJUVE pregunta predial a Finanzas</button>
+</p>
+<pre id="out">Resultado…</pre>
+<h2>Eventos</h2>
+<ul id="events"></ul>
+
+<script>
+const folio = () => "SEJ-2026-" + [...crypto.getRandomValues(new Uint8Array(6))]
+  .map(b => b.toString(16).padStart(2, "0")).join("");
+async function call(path, body) {
+  const r = await fetch("/api/officer/" + path, { method: "POST",
+    headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  document.getElementById("out").textContent = JSON.stringify(await r.json(), null, 2);
+}
+document.querySelectorAll("button[data-curp]").forEach(b => b.onclick = () =>
+  call("verify", { folio: folio(), curp: b.dataset.curp, cuenta_cea: b.dataset.cuenta }));
+document.getElementById("attack").onclick = () =>
+  call("demo/unauthorized", { folio: folio(), curp: "XXAA050312HQTXXXA1" });
+new EventSource("/events").onmessage = e => {
+  const ev = JSON.parse(e.data), li = document.createElement("li");
+  li.className = ev.decision || ev.kind;
+  li.textContent = `${new Date(ev.ts * 1000).toLocaleTimeString()} · ${ev.node} · ${ev.kind}` +
+    (ev.peer ? ` → ${ev.peer}` : "") + (ev.reason ? ` · ${ev.reason}` : "") +
+    (ev.iso.length ? ` · ${ev.iso.join(" ")}` : "");
+  document.getElementById("events").prepend(li);
+};
+</script>
+</body>
+</html>

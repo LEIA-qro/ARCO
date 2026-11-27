@@ -1,0 +1,29 @@
+[
+  {
+    "policy_id": "POL-SEJUVE-RC-001",
+    "requester": "sejuve",
+    "custodian": "registro_civil",
+    "purpose_code": "SEJUVE-JUVENTUDES-2026",
+    "legal_basis": "LPDPPSO-Qro arts. 16 fr. II, 63, 64 fr. II; Reglas de Operación Programa __; Convenio SEJUVE-RC __ (art. 60)",
+    "predicates": [{"name": "edad_en_rango", "params": {"min": 18, "max": 29}}],
+    "subject_fields": ["curp"],
+    "roles": ["operador_tramite"],
+    "requires_folio": true
+  },
+  {
+    "policy_id": "POL-SEJUVE-CEA-001",
+    "requester": "sejuve",
+    "custodian": "cea",
+    "purpose_code": "SEJUVE-JUVENTUDES-2026",
+    "legal_basis": "LPDPPSO-Qro arts. 16 fr. II, 63, 64 fr. II; Reglas de Operación Programa __; Convenio SEJUVE-CEA __ (art. 60)",
+    "predicates": [{"name": "cuenta_activa_en_municipio", "params": {"municipios": [
+      "Amealco de Bonfil", "Arroyo Seco", "Cadereyta de Montes", "Colón", "Corregidora",
+      "El Marqués", "Ezequiel Montes", "Huimilpan", "Jalpan de Serra", "Landa de Matamoros",
+      "Pedro Escobedo", "Peñamiller", "Pinal de Amoles", "Querétaro", "San Joaquín",
+      "Tequisquiapan", "Tolimán"
+    ]}}],
+    "subject_fields": ["cuenta_cea"],
+    "roles": ["operador_tramite"],
+    "requires_folio": true
+  }
+]
