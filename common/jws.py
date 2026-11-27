@@ -1,16 +1,22 @@
-"""Signatures (STUB) and claim checks (real).
+"""EdDSA JWS (compact, RFC 7515/8037) and claim checks (C13, C20).
 
-TODO(Santiago, DS1): replace sign/verify with EdDSA JWS (PyJWT, Ed25519 keys from the signed
-config), keeping the signatures. check_request and subject_commit are already real (C13, C20).
+sign/verify take raw Ed25519 keys: a 32-byte seed and a 32-byte public key. The verifier picks the
+key from the signed registry by the envelope's sender, never from the token. The header is fixed
+and the payload is canon(claims), so a token is byte-for-byte reproducible (Ed25519 is deterministic)
+and the Rust core (#29) has to produce exactly the same string.
 """
 import hashlib
 import hmac
 import json
 import os
 
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
 from .util import b64, canon, now, ub64
 
-STUB_PREFIX = "STUB-UNSIGNED."
+HEADER = {"alg": "EdDSA", "typ": "JWT"}
+HEADER_B64 = b64(canon(HEADER))
 MAX_REQUEST_TTL = 60
 CLOCK_SKEW = 30
 
@@ -22,13 +28,27 @@ class ClaimError(Exception):
 
 
 def sign(claims: dict, sk=None) -> str:
-    return STUB_PREFIX + b64(canon(claims))
+    if sk is None:
+        raise ValueError("sign() needs the node's Ed25519 seed")
+    signing_input = HEADER_B64 + "." + b64(canon(claims))
+    sig = Ed25519PrivateKey.from_private_bytes(sk).sign(signing_input.encode())
+    return signing_input + "." + b64(sig)
 
 
 def verify(token: str, vk=None) -> dict:
-    if not token.startswith(STUB_PREFIX):
-        raise ClaimError("BAD_SIGNATURE")
-    return json.loads(ub64(token[len(STUB_PREFIX):]))
+    """Returns the claims, or raises ClaimError("BAD_SIGNATURE") for anything that isn't a valid token."""
+    try:
+        header, payload, sig = token.split(".")
+        # Only our exact header: no alg=none, no HS256 with the public key, no embedded jwk/kid.
+        if header != HEADER_B64 or vk is None:
+            raise ValueError
+        Ed25519PublicKey.from_public_bytes(vk).verify(ub64(sig), f"{header}.{payload}".encode())
+        claims = json.loads(ub64(payload))
+        if not isinstance(claims, dict):
+            raise ValueError
+        return claims
+    except (ValueError, TypeError, InvalidSignature):  # binascii.Error and JSONDecodeError are ValueErrors
+        raise ClaimError("BAD_SIGNATURE") from None
 
 
 def new_salt() -> str:
