@@ -19,8 +19,8 @@
 - [ ] Sin llaves privadas, `.env`, bases SQLite ni wheelhouse en el diff
 - [ ] Solo datos sintéticos (A.8.33): ningún CURP, nombre o domicilio real
 - [ ] Nada de PII en logs ni en eventos al hub (solo seudónimos y metadatos)
-- [ ] Si toqué `common/schemas.py`: lo aprobó DS2 y avisé al equipo
-- [ ] Si toqué crypto (`common/crypto.py`, `common/jws.py`): lo revisó DS1
+- [ ] Si toqué `common/schemas.py`: avisé a DS2 y al equipo
+- [ ] Si toqué crypto (`common/crypto.py`, `common/jws.py`): avisé a DS1
 - [ ] Si cambia lo que se ve en la demo o el pitch: avisé a DS3
 
 ## Control ISO / principio legal que toca (si aplica)
