@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from common import config, crypto, events, jws, keys
+from common import config, crypto, events, headers, jws, keys
 from common.audit import AuditLog
 from common.pseudonym import node_key, pseudonym
 from common.schemas import Assertion, Deny, Envelope, QueryRequest, VerifyRequest
@@ -93,6 +93,7 @@ def _bind_registry(app: FastAPI, node: Node) -> None:
 def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
     node = node or Node(node_id)
     app = FastAPI(title=f"ARCO peer · {node_id}")
+    headers.add_security_headers(app, hsts=True, api_prefixes=("/v1", "/api"))  # mTLS listener (node/main.py)
     _bind_registry(app, node)
 
     def reply(requester: str, body: dict) -> dict:
@@ -183,6 +184,7 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
         yield
 
     app = FastAPI(title=f"ARCO local · {node_id}", lifespan=lifespan)
+    headers.add_security_headers(app)  # plain HTTP on 127.0.0.1: no HSTS here
     _bind_registry(app, node)
 
     def officer_ref() -> str:

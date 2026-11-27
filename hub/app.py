@@ -1,7 +1,7 @@
 """Demo hub: serves the UI, relays node events as one SSE stream, proxies the officer API (C1, C2).
 
 Run: python -m uvicorn hub.app:app --host 127.0.0.1 --port 8787
-TODO(Diego Pasaye): security headers middleware (C31).
+Security headers middleware: common/headers.py (C31, issue #21).
 The UI is the static build of web/ (see web/STACK.md): run `npm run build` in web/ first.
 """
 import asyncio
@@ -13,10 +13,11 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from common import config
+from common import config, headers
 from common.schemas import HubEvent
 
 app = FastAPI(title="ARCO hub")
+headers.add_security_headers(app, csp=headers.hub_csp)
 _history: deque = deque(maxlen=500)
 _subscribers: set[asyncio.Queue] = set()
 
