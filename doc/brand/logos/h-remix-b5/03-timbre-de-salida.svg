@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO, timbre de salida">
+<title>ARCO, timbre de salida</title>
+<path fill="none" stroke="currentColor" stroke-width="12" stroke-linejoin="miter" d="M20 108A16 16 0 0 1 36 92L356 92L356 208L36 208A16 16 0 0 1 20 192Z"/>
+<rect x="36" y="108" width="304" height="84" rx="6" fill="none" stroke="currentColor" stroke-width="6"/>
+<rect x="58" y="132" width="36" height="36" fill="currentColor"/>
+<path d="M118 124V176" fill="none" stroke="currentColor" stroke-width="6"/>
+<path fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="butt" stroke-linejoin="miter" d="M143 172V139.84A10.84 10.84 0 0 1 164.68 139.84V172M143 153.76H164.68M189.08 172V129H200.4A8.44 8.44 0 0 1 200.4 145.88H189.08M198.9 145.88L210.34 172M265.68 134.56A19 19 0 1 0 265.68 161.44M289.88 148a19 19 0 1 0 38 0a19 19 0 1 0 -38 0"/>
+<path fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="butt" stroke-linejoin="miter" d="M356 92A47 47 0 0 1 450 92V214"/>
+<circle cx="403" cy="199" r="15" fill="var(--accent, currentColor)"/>
+</svg>

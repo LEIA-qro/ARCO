@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO">
+  <title>ARCO</title>
+    <mask id="arco-glifo-m" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
+      <rect width="240" height="240" fill="#fff"/>
+      <rect x="62" y="80" width="116" height="12" fill="#000"/>
+      <path fill="#000" d="M61 168V124a16 16 0 0 1 32 0v44ZM104 168V124a16 16 0 0 1 32 0v44ZM147 168V124a16 16 0 0 1 32 0v44Z"/>
+    </mask>
+    <circle cx="120" cy="120" r="105" fill="none" stroke="currentColor" stroke-width="14"/>
+    <circle cx="120" cy="120" r="85" fill="currentColor" mask="url(#arco-glifo-m)"/>
+</svg>

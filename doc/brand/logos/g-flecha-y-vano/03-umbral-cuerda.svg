@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO - umbral cuerda">
+<title>ARCO - umbral cuerda</title>
+<g transform="translate(19.1 21.6) scale(0.82)"><path fill="none" stroke="currentColor" stroke-width="18" d="M38 172V132A82 82 0 0 1 202 132V172"/>
+<path fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round" d="M38 172L120 206L202 172"/>
+<g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M120 206V70"/><path d="M105 82L120 66L135 82"/></g>
+<circle fill="currentColor" cx="120" cy="206" r="9"/></g>
+<g transform="translate(229.9 148)"><g fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="butt" stroke-linejoin="miter"><path d="M5 0V-32A19 19 0 0 1 43 -32V0"/><path d="M5 -22.4H43"/><path d="M64 0V-51H76.66A12.34 12.34 0 0 1 76.66 -26.32H64"/><path d="M78.66 -26.32L95 0"/><path d="M155.39 -45.09A23 23 0 1 0 155.39 -10.91"/><circle cx="203" cy="-28" r="23"/></g></g>
+</svg>

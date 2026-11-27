@@ -2,7 +2,7 @@
 
 Run: python -m uvicorn hub.app:app --host 127.0.0.1 --port 8787
 TODO(Diego Pasaye): security headers middleware (C31).
-TODO(Felipe): everything under ui/.
+The UI is the static build of web/ (see web/STACK.md): run `npm run build` in web/ first.
 """
 import asyncio
 import json
@@ -10,7 +10,7 @@ from collections import deque
 
 import httpx
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from common import config
@@ -62,4 +62,18 @@ async def officer_proxy(path: str, request: Request) -> Response:
                     media_type=upstream.headers.get("content-type"))
 
 
-app.mount("/", StaticFiles(directory=config.ROOT / "ui", html=True), name="ui")
+WEB_OUT = config.ROOT / "web" / "out"
+
+if WEB_OUT.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_OUT, html=True), name="web")
+else:
+    @app.get("/", response_class=HTMLResponse)
+    async def web_not_built() -> HTMLResponse:
+        return HTMLResponse(
+            "<!doctype html><meta charset=utf-8><title>ARCO</title>"
+            "<body style='font:16px system-ui;margin:40px'><h1>La web no está compilada</h1>"
+            "<p>El hub está corriendo, pero falta generar la interfaz:</p>"
+            "<pre>cd web\nnpm ci\nnpm run build</pre>"
+            "<p>Después reinicia el hub. La API y <code>/events</code> ya funcionan.</p>",
+            status_code=503,
+        )

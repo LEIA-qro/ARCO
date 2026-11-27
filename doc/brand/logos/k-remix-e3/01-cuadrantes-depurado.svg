@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO — Cuadrantes depurado">
+  <title>ARCO — Cuadrantes depurado</title>
+  <g transform="translate(22.02 40) scale(0.8)"><path fill="currentColor" d="M0 18A18 18 0 0 1 18 0H94V64.5A36 36 0 0 0 64.5 94H0ZM200 18A18 18 0 0 0 182 0H106V64.5A36 36 0 0 1 135.5 94H200ZM0 106H64V200H18A18 18 0 0 1 0 182ZM200 106H136V200H182A18 18 0 0 0 200 182Z"/></g>
+  <g fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter"><path d="M218.52 150V115A18.5 18.5 0 0 1 255.52 115V150M218.52 127.2H255.52M280.52 150V96.5H299.97A13.55 13.55 0 0 1 299.97 123.6H280.52M379.48 104.28A23.5 23.5 0 1 0 379.48 135.72M404.48 120a23.5 23.5 0 1 0 47 0a23.5 23.5 0 1 0 -47 0"/></g><path fill="currentColor" d="M297.97 117.1H313.57L320.02 150H304.42Z"/>
+</svg>

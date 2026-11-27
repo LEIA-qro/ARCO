@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO, doble rosca (isotipo)">
+<title>ARCO, doble rosca (isotipo)</title>
+<g transform="translate(-1.43 -11.63) scale(0.97)">
+<rect x="28" y="136" width="64" height="64" fill="none" stroke="currentColor" stroke-width="16"/>
+<rect x="50" y="158" width="20" height="20" fill="currentColor"/>
+<path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter" d="M92 136A65 65 0 0 1 222 136V208"/>
+<path fill="none" stroke="currentColor" stroke-width="12" stroke-linejoin="miter" d="M124 208V150A33 33 0 0 1 190 150V208"/>
+<circle cx="157" cy="194" r="14" fill="var(--accent, currentColor)"/>
+</g>
+</svg>

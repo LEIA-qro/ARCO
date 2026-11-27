@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO — Cuadrantes en anillo (isotipo)">
+  <title>ARCO — Cuadrantes en anillo (isotipo)</title>
+  <g transform="translate(20 20)"><mask id="k3-05-i" maskUnits="userSpaceOnUse" x="-10" y="-10" width="220" height="220"><rect x="-10" y="-10" width="220" height="220" fill="#fff"/><path d="M94 0H106V100H94ZM0 94H200V106H0ZM82 100H118V200H82Z" fill="#000"/></mask><g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="butt"><path d="M14 100a86 86 0 1 0 172 0a86 86 0 1 0 -172 0" mask="url(#k3-05-i)"/><path d="M82 153.03A56 56 0 1 1 118 153.03"/></g><path fill="var(--accent, currentColor)" d="M82 130V102A18 18 0 0 1 118 102V130Z"/></g>
+</svg>

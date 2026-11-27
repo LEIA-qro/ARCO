@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-labelledby="t">
+  <title id="t">ARCO — Bóveda</title>
+  <g transform="translate(8 22) scale(0.82)" fill="none" stroke="currentColor">
+    <path d="M58 204V122a62 62 0 0 1 124 0v82" stroke-width="24"/>
+    <path d="M30 208h180" stroke-width="16"/>
+    <circle cx="120" cy="150" r="21" fill="currentColor" stroke="none"/>
+  </g>
+  <g transform="translate(216 88) scale(1.06)" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M5 60V27a17 17 0 0 1 34 0v33M5 41h34"/>
+    <path d="M61 60V5h19a14 14 0 0 1 0 28H61M78 33l17 27"/>
+    <path d="M161.15 13.93A25 25 0 1 0 161.15 46.07"/>
+    <circle cx="208" cy="30" r="25"/>
+  </g>
+</svg>

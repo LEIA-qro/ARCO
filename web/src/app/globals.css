@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-geist-sans);
+    --font-sans: var(--font-geist-sans);
+    --font-mono: var(--font-geist-mono);
+    --color-brand: var(--brand);
+    --color-brand-2: var(--brand-2);
+    --color-brand-3: var(--brand-3);
+    --color-signal: var(--signal);
+    --color-signal-ink: var(--signal-ink);
+    --color-ok: var(--ok);
+    --color-blocked: var(--blocked);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Marca ARCO. Fuente: doc/brand/PALETA.md (colores reales de las webs del Gobierno de Querétaro). */
+:root {
+    --brand: #242B57;      /* marino institucional: el color en común con el estado */
+    --brand-2: #266FB6;    /* azul medio: enlaces y apoyo */
+    --brand-3: #5B95C5;    /* azul claro */
+    --signal: #F2A93B;     /* ámbar: acento propio. Nunca como texto sobre blanco */
+    --signal-ink: #9A5B00; /* ámbar para texto sobre fondo claro */
+    --ok: #1F7A5C;         /* respuesta firmada / permitido */
+    --blocked: #B3261E;    /* consulta bloqueada */
+
+    --background: #FFFFFF;
+    --foreground: #1A1E36;
+    --card: #FFFFFF;
+    --card-foreground: #1A1E36;
+    --popover: #FFFFFF;
+    --popover-foreground: #1A1E36;
+    --primary: #242B57;
+    --primary-foreground: #FFFFFF;
+    --secondary: #E4EEF6;
+    --secondary-foreground: #242B57;
+    --muted: #F3F4F5;
+    --muted-foreground: #4A5869;
+    --accent: #E4EEF6;
+    --accent-foreground: #242B57;
+    --destructive: #B3261E;
+    --border: #D5DAE1;
+    --input: #C4CAD3;
+    --ring: #266FB6;
+    --chart-1: #242B57;
+    --chart-2: #266FB6;
+    --chart-3: #5B95C5;
+    --chart-4: #F2A93B;
+    --chart-5: #3A8C88;
+    --radius: 0.5rem;
+    --sidebar: #F3F4F5;
+    --sidebar-foreground: #1A1E36;
+    --sidebar-primary: #242B57;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #E4EEF6;
+    --sidebar-accent-foreground: #242B57;
+    --sidebar-border: #D5DAE1;
+    --sidebar-ring: #266FB6;
+}
+
+.dark {
+    --signal-ink: #F2A93B;
+    --ok: #4CC9A0;
+    --blocked: #FF8A80;
+
+    --background: #14182F;
+    --foreground: #F3F4F5;
+    --card: #1C2140;
+    --card-foreground: #F3F4F5;
+    --popover: #1C2140;
+    --popover-foreground: #F3F4F5;
+    --primary: #E4EEF6;
+    --primary-foreground: #14182F;
+    --secondary: #262C52;
+    --secondary-foreground: #F3F4F5;
+    --muted: #20264A;
+    --muted-foreground: #AAB3BE;
+    --accent: #262C52;
+    --accent-foreground: #F3F4F5;
+    --destructive: #FF8A80;
+    --border: rgb(255 255 255 / 12%);
+    --input: rgb(255 255 255 / 18%);
+    --ring: #5B95C5;
+    --chart-1: #E4EEF6;
+    --chart-2: #5B95C5;
+    --chart-3: #266FB6;
+    --chart-4: #F2A93B;
+    --chart-5: #4CC9A0;
+    --sidebar: #1C2140;
+    --sidebar-foreground: #F3F4F5;
+    --sidebar-primary: #E4EEF6;
+    --sidebar-primary-foreground: #14182F;
+    --sidebar-accent: #262C52;
+    --sidebar-accent-foreground: #F3F4F5;
+    --sidebar-border: rgb(255 255 255 / 12%);
+    --sidebar-ring: #5B95C5;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { @apply font-sans; }
+  body { @apply bg-background text-foreground antialiased; }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+  h1, h2, h3 { text-wrap: balance; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

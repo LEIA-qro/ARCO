@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO — Celda de retícula">
+  <title>ARCO — Celda de retícula</title>
+  <g transform="translate(16 30) scale(0.9)">
+    <path fill="currentColor" transform="translate(6 6) rotate(0 44 44)" d="M0 0 H88 V88 H64 V54 A20 20 0 0 0 24 54 V88 H0 Z"/>
+    <path fill="currentColor" transform="translate(106 6) rotate(90 44 44)" d="M0 0 H88 V88 H64 V54 A20 20 0 0 0 24 54 V88 H0 Z"/>
+    <path fill="currentColor" transform="translate(106 106) rotate(180 44 44)" d="M0 0 H88 V88 H64 V54 A20 20 0 0 0 24 54 V88 H0 Z"/>
+    <path fill="currentColor" transform="translate(6 106) rotate(270 44 44)" d="M0 0 H88 V88 H64 V54 A20 20 0 0 0 24 54 V88 H0 Z"/>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M226 152 V111 A17 17 0 0 1 260 111 V152 M226 126 H260"/>
+    <path d="M284 152 V94 H298 A16 16 0 0 1 298 126 H284 M298 126 L318 152"/>
+    <path d="M385.9 103.3 A26 26 0 1 0 385.9 136.7"/>
+    <circle cx="442" cy="120" r="26"/>
+  </g>
+</svg>

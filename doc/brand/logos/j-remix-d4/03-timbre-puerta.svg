@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO, timbre con la A puerta">
+  <title>ARCO, timbre con la A puerta</title>
+  <mask id="j3-h" maskUnits="userSpaceOnUse" x="0" y="0" width="480" height="240">
+    <rect width="480" height="240" fill="#fff"/>
+    <g transform="translate(68.5 36) scale(0.7)">
+      <path fill="#000" d="M0 180L48 60H76L124 180H86V150A24 24 0 0 0 38 150V180Z"/>
+      <g transform="translate(140 0)"><path fill="none" stroke="#000" stroke-width="22" d="M11 180V71H44A30 30 0 0 1 44 131H11"/><polygon fill="#000" points="34,128 58,128 88,180 64,180"/></g>
+      <g transform="translate(244 0)"><path fill="none" stroke="#000" stroke-width="22" d="M99.9 85.87A51 51 0 1 0 99.9 154.13"/></g>
+      <circle fill="none" stroke="#000" stroke-width="22" cx="428" cy="120" r="51"/>
+    </g>
+  </mask>
+  <rect x="9" y="31" width="462" height="178" rx="28" fill="none" stroke="currentColor" stroke-width="10"/>
+  <rect x="25" y="47" width="430" height="146" rx="16" fill="currentColor" mask="url(#j3-h)"/>
+</svg>

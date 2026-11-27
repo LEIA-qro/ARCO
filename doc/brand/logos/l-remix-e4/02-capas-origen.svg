@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO — Capas y origen intacto">
+  <title>ARCO — Capas y origen intacto</title>
+  <g transform="translate(10 28.8) scale(0.76)"><g fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="butt" stroke-linejoin="miter"><path d="M186 104 V34 H26 V206 H186 V136"/><path d="M152 104 V68 H60 V172 H152 V136"/></g><rect fill="currentColor" x="86" y="102" width="40" height="36"/><circle fill="var(--accent, currentColor)" cx="216" cy="120" r="15"/></g>
+  <g transform="translate(212.4 5.51) scale(0.95)"><g fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="butt" stroke-linejoin="miter"><path d="M7 152 V111 A16 16 0 0 1 39 111 V152 M7 128 H39"/><path d="M71 152 V95 H85 A16.5 16.5 0 0 1 85 128 H71 M87 128 L107 152"/><path d="M178.73 101.42 A25 25 0 1 0 178.73 138.58"/><circle cx="238" cy="120" r="25"/></g></g>
+</svg>

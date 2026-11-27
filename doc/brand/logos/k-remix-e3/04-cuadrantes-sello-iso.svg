@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO — Cuadrantes en sello (isotipo)">
+  <title>ARCO — Cuadrantes en sello (isotipo)</title>
+  <mask id="k3-04i-m" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><rect width="240" height="240" fill="#fff"/><rect x="96.96" y="150" width="46.08" height="90" fill="#000"/></mask><g fill="none" stroke="currentColor" mask="url(#k3-04i-m)"><rect x="14" y="14" width="212" height="212" rx="30" stroke-width="12"/><rect x="34" y="34" width="172" height="172" rx="14" stroke-width="6"/></g><g transform="translate(56 56) scale(0.64)"><path fill="currentColor" d="M0 18A18 18 0 0 1 18 0H94V64.5A36 36 0 0 0 64.5 94H0ZM200 18A18 18 0 0 0 182 0H106V64.5A36 36 0 0 1 135.5 94H200ZM0 106H64V200H18A18 18 0 0 1 0 182ZM200 106H136V200H182A18 18 0 0 0 200 182Z"/></g>
+</svg>

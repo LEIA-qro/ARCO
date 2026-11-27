@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO">
+<title>ARCO</title>
+<g transform="translate(-4.22 35.01) scale(0.66)">
+<path d="M54 110A66 66 0 0 1 186 110L166 110A50.27 50.27 0 0 0 74 110Z" fill="currentColor"/>
+<path d="M64 109V214M176 109V214" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M64 115H176" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="butt" stroke-linejoin="miter"/>
+</g>
+<g transform="translate(131.76 64)"><path d="M6 112V6H41.8A28.36 28.36 0 0 1 41.8 62.72H6 M37.55 62.72L73.76 109.9 M185.45 22.54A50 50 0 1 0 185.45 89.46 M210.89 56A50 50 0 1 0 310.89 56A50 50 0 1 0 210.89 56Z" fill="none" stroke="currentColor" stroke-width="12" stroke-linejoin="miter" stroke-miterlimit="10"/></g>
+</svg>

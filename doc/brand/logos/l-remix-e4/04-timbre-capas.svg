@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO — Timbre de capas">
+  <title>ARCO — Timbre de capas</title>
+  <g fill="none" stroke="currentColor" stroke-linecap="butt" stroke-linejoin="miter"><path stroke-width="14" d="M141 204 H448 A18 18 0 0 0 466 186 V54 A18 18 0 0 0 448 36 H32 A18 18 0 0 0 14 54 V186 A18 18 0 0 0 32 204 H95"/><path stroke-width="8" d="M141 184 H438 A8 8 0 0 0 446 176 V64 A8 8 0 0 0 438 56 H42 A8 8 0 0 0 34 64 V176 A8 8 0 0 0 42 184 H95"/><path stroke-width="12" d="M52 82 H184"/><path stroke-width="10" d="M58 160 V132 A9 9 0 0 1 76 132 V160 M160 160 V132 A9 9 0 0 1 178 132 V160"/></g>
+  <path fill="none" stroke="var(--accent, currentColor)" stroke-width="10" stroke-linecap="butt" d="M100 211 V118 A18 18 0 0 1 136 118 V211"/>
+  <g transform="translate(214 24) scale(0.8)"><g fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="butt" stroke-linejoin="miter"><path d="M7 152 V111 A16 16 0 0 1 39 111 V152 M7 128 H39"/><path d="M71 152 V95 H85 A16.5 16.5 0 0 1 85 128 H71 M87 128 L107 152"/><path d="M178.73 101.42 A25 25 0 1 0 178.73 138.58"/><circle cx="238" cy="120" r="25"/></g></g>
+</svg>
