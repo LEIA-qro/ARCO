@@ -15,6 +15,7 @@
 ## Checklist
 
 - [ ] CI en verde
+- [ ] Agregué mi nota en `doc/team/<persona>/` (ver AGENTS.md)
 - [ ] PR chico (idealmente < 400 líneas); una sola cosa
 - [ ] Sin llaves privadas, `.env`, bases SQLite ni wheelhouse en el diff
 - [ ] Solo datos sintéticos (A.8.33): ningún CURP, nombre o domicilio real

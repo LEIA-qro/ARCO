@@ -1,0 +1,48 @@
+name: Direct push alarm
+
+# Vive en su propio workflow, sin `concurrency`: en ci.yml un merge posterior cancelaba el run
+# y una alarma real (que tarda ~1 min por los reintentos) quedaba como "cancelled", sin avisar.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  direct-push-alarm:
+    name: Direct push to main alarm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the commit came from a PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          # El commit es legítimo solo si es el commit de merge de un PR YA MERGEADO a main.
+          # No basta con que "pertenezca a un PR": la cabeza de un PR abierto empujada directo
+          # a main también pertenece a uno.
+          # GitHub tarda unos segundos en asociar el commit de merge con su PR, así que se
+          # reintenta y se consultan dos fuentes antes de dar la alarma.
+          merged="select(.merged_at != null and .base.ref == \"main\" and .merge_commit_sha == \"$SHA\")"
+          attempts=6
+          for i in $(seq 1 "$attempts"); do
+            n=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq "[.[] | $merged] | length" || echo 0)
+            if [ "$n" -gt 0 ] 2>/dev/null; then
+              echo "OK: merge commit of a merged PR (commits/pulls, attempt $i)."; exit 0
+            fi
+            m=$(gh api "repos/$REPO/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50" \
+              --jq "[.[] | $merged] | length" || echo 0)
+            if [ "$m" -gt 0 ] 2>/dev/null; then
+              echo "OK: merge commit of a merged PR (pulls list, attempt $i)."; exit 0
+            fi
+            if [ "$i" -lt "$attempts" ]; then
+              echo "No merged PR found yet for $SHA (attempt $i/$attempts), retrying in 10 s..."
+              sleep 10
+            fi
+          done
+          echo "::error::Commit $SHA reached main without being the merge commit of a merged PR (pushed by $ACTOR). If the log above shows API errors, re-run this job before blaming anyone."
+          exit 1
