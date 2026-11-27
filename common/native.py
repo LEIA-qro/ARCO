@@ -10,6 +10,10 @@ try:
 except ImportError:
     core = None
 
+# Without the wheel, the arco_core/ source folder at the repo root imports as an empty namespace package.
+if not hasattr(core, "seal"):
+    core = None
+
 if os.environ.get("ARCO_PURE_PYTHON") == "1":
     core = None
 

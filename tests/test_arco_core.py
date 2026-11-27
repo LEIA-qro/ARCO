@@ -11,7 +11,12 @@ from kyber_py.ml_kem import ML_KEM_768
 from common import crypto, jws
 from common.util import b64, canon, ub64
 
-rust = pytest.importorskip("arco_core")
+try:
+    import arco_core as rust
+except ImportError:
+    rust = None
+if not hasattr(rust, "seal"):  # the source folder alone imports as an empty namespace package
+    pytest.skip("arco_core wheel not installed", allow_module_level=True)
 
 PT = '{"subject":{"curp":"XXAA050312HQTXXXA1"},"municipio":"Querétaro"}'.encode()
 CLAIMS = {"iss": "sejuve", "aud": "registro_civil", "jti": "9f1c", "iat": 1764259200, "exp": 1764259260,
