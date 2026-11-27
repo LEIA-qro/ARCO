@@ -1,11 +1,17 @@
-"""Run one node with both listeners: python -m node.main <node_id>"""
+"""Run one node with both listeners: python -m node.main <node_id>
+
+Peer API: mTLS, requires a client cert signed by the ARCO CA (issue #20, §2.Q1).
+Local API: plain HTTP on 127.0.0.1 only, for the officer UI via the hub (C2).
+"""
 import asyncio
 import contextlib
+import ssl
 import sys
 
 import uvicorn
 
 from common import config
+from pki import paths, tls
 
 from .app import Node, create_local_app, create_peer_app
 
@@ -19,10 +25,14 @@ class _Server(uvicorn.Server):
 async def serve(node_id: str) -> None:
     ports = config.CONFIG["nodes"][node_id]
     node = Node(node_id)
-    # TODO(Diego Pasaye): mTLS on the peer listener: ssl_keyfile, ssl_certfile, ssl_ca_certs,
-    # ssl_cert_reqs=ssl.CERT_REQUIRED (BLUEPRINT §2.Q1).
+    if tls.missing_material(node_id):
+        sys.exit(f"Falta material PKI para {node_id}. Corre: python pki/make_ca.py")
     peer = _Server(uvicorn.Config(create_peer_app(node_id, node), host="127.0.0.1",
-                                  port=ports["peer_port"], log_level="warning"))
+                                  port=ports["peer_port"], log_level="warning",
+                                  ssl_certfile=str(paths.cert(node_id)),
+                                  ssl_keyfile=str(paths.key(node_id)),
+                                  ssl_ca_certs=str(paths.ca_cert()),
+                                  ssl_cert_reqs=ssl.CERT_REQUIRED))
     local = _Server(uvicorn.Config(create_local_app(node_id, node), host="127.0.0.1",
                                    port=ports["local_port"], log_level="warning"))
     await asyncio.gather(peer.serve(), local.serve())

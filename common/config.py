@@ -30,7 +30,7 @@ def policies() -> list[dict]:
 
 
 def peer_url(node_id: str) -> str:
-    return f"http://127.0.0.1:{snapshot()['nodes'][node_id]['peer_port']}"
+    return f"https://127.0.0.1:{snapshot()['nodes'][node_id]['peer_port']}"
 
 
 def local_url(node_id: str) -> str:
