@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and keys (certs .crt are public and may be committed; keys never)
+*.key
+*.p12
+*.pfx
+.env
+.env.*
+pki/out/
+
+# Local data: SQLite legacy DBs and audit logs
+*.db
+*.sqlite
+*.sqlite3
+
+# Offline install cache and generated evidence
+wheelhouse/
+evidencia_*.zip
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

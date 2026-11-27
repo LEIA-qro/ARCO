@@ -1,0 +1,14 @@
+#!/bin/sh
+# Blocks pushing directly to main. Enable once per clone:
+#   git config core.hooksPath .githooks
+# Emergency override (demo crunch only, tell the team):
+#   ALLOW_MAIN_PUSH=1 git push
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "$ALLOW_MAIN_PUSH" != "1" ]; then
+    echo "pre-push: direct push to main is blocked. Push a branch and open a PR."
+    echo "pre-push: emergency override: ALLOW_MAIN_PUSH=1 git push"
+    exit 1
+  fi
+done
+exit 0
