@@ -102,23 +102,24 @@
 }
 
 .dark {
+    /* Fondo negro neutro a propósito: el azul queda solo en enlaces, foco y líneas de consulta. */
     --signal-ink: #F2A93B;
     --ok: #4CC9A0;
     --blocked: #FF8A80;
 
-    --background: #14182F;
+    --background: #0A0A0B;
     --foreground: #F3F4F5;
-    --card: #1C2140;
+    --card: #131315;
     --card-foreground: #F3F4F5;
-    --popover: #1C2140;
+    --popover: #131315;
     --popover-foreground: #F3F4F5;
     --primary: #E4EEF6;
-    --primary-foreground: #14182F;
-    --secondary: #262C52;
+    --primary-foreground: #0A0A0B;
+    --secondary: #1E1F22;
     --secondary-foreground: #F3F4F5;
-    --muted: #20264A;
+    --muted: #17181A;
     --muted-foreground: #AAB3BE;
-    --accent: #262C52;
+    --accent: #1E1F22;
     --accent-foreground: #F3F4F5;
     --destructive: #FF8A80;
     --border: rgb(255 255 255 / 12%);
@@ -129,11 +130,11 @@
     --chart-3: #266FB6;
     --chart-4: #F2A93B;
     --chart-5: #4CC9A0;
-    --sidebar: #1C2140;
+    --sidebar: #131315;
     --sidebar-foreground: #F3F4F5;
     --sidebar-primary: #E4EEF6;
-    --sidebar-primary-foreground: #14182F;
-    --sidebar-accent: #262C52;
+    --sidebar-primary-foreground: #0A0A0B;
+    --sidebar-accent: #1E1F22;
     --sidebar-accent-foreground: #F3F4F5;
     --sidebar-border: rgb(255 255 255 / 12%);
     --sidebar-ring: #5B95C5;

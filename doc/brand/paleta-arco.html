@@ -37,6 +37,9 @@ section{padding-block:28px 4px}
 .ui{--background:#FFFFFF;--foreground:#1A1E36;--card:#FFFFFF;--primary:#242B57;--primary-fg:#FFFFFF;--secondary:#E4EEF6;--secondary-fg:#242B57;--muted:#F3F4F5;--muted-fg:#4A5869;--border:#D5DAE1;--ring:#266FB6;--brand:#242B57;--brand-2:#266FB6;--brand-3:#5B95C5;--signal:#F2A93B;--signal-ink:#9A5B00;--signal-on:#14182F;--ok:#1F7A5C;--blocked:#B3261E;--link:#266FB6;
   background:var(--background);color:var(--foreground);border:1px solid var(--pg-line);border-radius:12px;padding:20px;display:grid;gap:18px;min-width:0}
 .ui.dark{--background:#14182F;--foreground:#F3F4F5;--card:#1C2140;--primary:#E4EEF6;--primary-fg:#14182F;--secondary:#262C52;--secondary-fg:#F3F4F5;--muted:#20264A;--muted-fg:#AAB3BE;--border:rgb(255 255 255 / 12%);--ring:#5B95C5;--brand:#F3F4F5;--brand-2:#5B95C5;--brand-3:#5B95C5;--signal-ink:#F2A93B;--ok:#4CC9A0;--blocked:#FF8A80;--link:#7FB0E0}
+body.dk-grafito .ui.dark{--background:#101113;--card:#18191C;--secondary:#232529;--muted:#1C1D21;--primary-fg:#101113}
+body.dk-negro .ui.dark{--background:#0A0A0B;--card:#131315;--secondary:#1E1F22;--muted:#17181A;--primary-fg:#0A0A0B}
+body.dk-cantera .ui.dark{--background:#131210;--card:#1B1A17;--secondary:#272522;--muted:#201E1B;--primary-fg:#131210;--foreground:#F4F2EE;--muted-fg:#B5B0A8}
 body.noamber .ui{--signal:#266FB6;--signal-ink:#266FB6;--signal-on:#FFFFFF}
 body.noamber .ui.dark{--signal:#5B95C5;--signal-ink:#7FB0E0;--signal-on:#14182F}
 .ui .tag{font:500 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg)}
@@ -96,8 +99,8 @@ footer{padding-block:28px 44px;color:var(--pg-muted);font-size:13px}
     <div class="sw"><div class="chip" style="background:#F2A93B;color:#14182F"><span>signal</span><span>Aa</span></div><div class="meta"><b>Ámbar</b><span class="hex">#F2A93B</span><span class="use">Acento propio de ARCO</span><span class="cr">8.8 : 1 sobre el fondo oscuro · 2.0 sobre blanco</span></div></div>
     <div class="sw"><div class="chip" style="background:#9A5B00;color:#fff"><span>signal-ink</span><span>Aa</span></div><div class="meta"><b>Ámbar oscuro</b><span class="hex">#9A5B00</span><span class="use">El ámbar cuando es texto en claro</span><span class="cr">5.4 : 1 sobre blanco</span></div></div>
     <div class="sw"><div class="chip" style="background:#1A1E36;color:#fff"><span>foreground</span><span>Aa</span></div><div class="meta"><b>Tinta</b><span class="hex">#1A1E36</span><span class="use">Texto principal</span><span class="cr">16.4 : 1 sobre blanco</span></div></div>
-    <div class="sw"><div class="chip" style="background:#14182F;color:#F3F4F5"><span>background · oscuro</span><span>Aa</span></div><div class="meta"><b>Marino profundo</b><span class="hex">#14182F</span><span class="use">Fondo del tema oscuro</span><span class="cr">texto claro encima: 15.9 : 1</span></div></div>
-    <div class="sw"><div class="chip" style="background:#1C2140;color:#F3F4F5"><span>card · oscuro</span><span>Aa</span></div><div class="meta"><b>Tarjeta oscura</b><span class="hex">#1C2140</span><span class="use">Tarjetas en tema oscuro</span><span class="cr">texto gris encima: 7.4 : 1</span></div></div>
+    <div class="sw"><div class="chip" style="background:#0A0A0B;color:#F3F4F5"><span>background · oscuro</span><span>Aa</span></div><div class="meta"><b>Negro</b><span class="hex">#0A0A0B</span><span class="use">Fondo del tema oscuro</span><span class="cr">texto claro encima: 18.0 : 1</span></div></div>
+    <div class="sw"><div class="chip" style="background:#131315;color:#F3F4F5"><span>card · oscuro</span><span>Aa</span></div><div class="meta"><b>Tarjeta oscura</b><span class="hex">#131315</span><span class="use">Tarjetas en tema oscuro</span><span class="cr">texto gris encima: 7.4 : 1</span></div></div>
     <div class="sw"><div class="chip" style="background:#D5DAE1;color:#1A1E36"><span>border</span><span>Aa</span></div><div class="meta"><b>Borde</b><span class="hex">#D5DAE1</span><span class="use">Líneas y contornos</span><span class="cr">solo decorativo</span></div></div>
     <div class="sw"><div class="chip" style="background:linear-gradient(90deg,#1F7A5C 50%,#4CC9A0 50%);color:#fff"><span>ok</span><span style="color:#14182F">Aa</span></div><div class="meta"><b>Permitido</b><span class="hex">#1F7A5C · #4CC9A0</span><span class="use">Respuesta firmada, consulta permitida</span><span class="cr">5.3 en claro · 8.5 en oscuro</span></div></div>
     <div class="sw"><div class="chip" style="background:linear-gradient(90deg,#B3261E 50%,#FF8A80 50%);color:#fff"><span>blocked</span><span style="color:#14182F">Aa</span></div><div class="meta"><b>Bloqueado</b><span class="hex">#B3261E · #FF8A80</span><span class="use">Consulta bloqueada, incidente</span><span class="cr">6.5 en claro · 7.7 en oscuro</span></div></div>
@@ -111,6 +114,13 @@ footer{padding-block:28px 44px;color:var(--pg-muted);font-size:13px}
     <span>Acento</span>
     <button class="opt" type="button" id="amber-on" aria-pressed="true">Con ámbar</button>
     <button class="opt" type="button" id="amber-off" aria-pressed="false">Solo azules</button>
+  </div>
+  <div class="bar" id="dk">
+    <span>Fondo oscuro</span>
+    <button class="opt" type="button" id="dk-grafito" data-dk="grafito" aria-pressed="false">Grafito #101113</button>
+    <button class="opt" type="button" id="dk-negro" data-dk="negro" aria-pressed="true">Negro #0A0A0B (elegido)</button>
+    <button class="opt" type="button" id="dk-cantera" data-dk="cantera" aria-pressed="false">Cálido #131210</button>
+    <button class="opt" type="button" id="dk-marino" data-dk="marino" aria-pressed="false">Marino #14182F (el anterior)</button>
   </div>
   <div class="duo" id="duo"></div>
 </section>
@@ -179,5 +189,10 @@ footer{padding-block:28px 44px;color:var(--pg-muted);font-size:13px}
   var on=document.getElementById("amber-on"), off=document.getElementById("amber-off");
   function set(a){document.body.classList.toggle("noamber",!a);on.setAttribute("aria-pressed",String(a));off.setAttribute("aria-pressed",String(!a))}
   on.addEventListener("click",function(){set(true)}); off.addEventListener("click",function(){set(false)});
+  var dk=document.getElementById("dk");
+  function setDk(n){["grafito","negro","cantera","marino"].forEach(function(k){document.body.classList.toggle("dk-"+k,k===n)});
+    dk.querySelectorAll(".opt").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.dk===n))})}
+  dk.addEventListener("click",function(e){var b=e.target.closest(".opt");if(b)setDk(b.dataset.dk)});
+  setDk("negro");
 })();
 </script>
