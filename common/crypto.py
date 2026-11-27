@@ -3,7 +3,8 @@
 Keys are raw bytes: X25519 32 B, ML-KEM-768 ek 1184 B and dk 2400 B (FIPS 203 layout). The
 recipient's public keys come from the signed registry (common/keys.peer), never from the envelope.
 The header (v, alg, from, to, epk, kem_ct) is the AAD and also goes into the HKDF info, so changing
-any of it makes the envelope fail to open. kyber-py is pure Python and not constant-time.
+any of it makes the envelope fail to open. kyber-py is pure Python and not constant-time, so when
+arco_core (Rust, #29) is installed seal/open_ use it; the _py functions stay as the reference.
 """
 import hashlib
 import os
@@ -15,6 +16,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from kyber_py.ml_kem import ML_KEM_768
 
+from .native import core as _rust
 from .util import b64, canon, ub64
 
 ALG = "X25519+ML-KEM-768/HKDF-SHA256/AES-256-GCM"
@@ -29,6 +31,8 @@ class EnvelopeError(ValueError):
 
 def x25519_keygen() -> tuple[bytes, bytes]:
     """Returns (private, public), 32 bytes each."""
+    if _rust:
+        return _rust.x25519_keygen()
     sk = X25519PrivateKey.generate()
     return sk.private_bytes_raw(), sk.public_key().public_bytes_raw()
 
@@ -39,7 +43,7 @@ def x25519_public(sk: bytes) -> bytes:
 
 def kem_keygen() -> tuple[bytes, bytes]:
     """Returns (ek, dk) for ML-KEM-768."""
-    return ML_KEM_768.keygen()
+    return _rust.kem_keygen() if _rust else ML_KEM_768.keygen()
 
 
 def kem_public(dk: bytes) -> bytes:
@@ -54,6 +58,24 @@ def _kdf(ss: bytes, aad: bytes) -> bytes:
 
 
 def seal(pt: bytes, rcpt_x_pub: bytes, rcpt_kem_ek: bytes, sender: str, rcpt: str) -> dict:
+    if _rust is None:
+        return _seal_py(pt, rcpt_x_pub, rcpt_kem_ek, sender, rcpt)
+    try:
+        return _rust.seal(pt, rcpt_x_pub, rcpt_kem_ek, sender, rcpt)
+    except ValueError as exc:
+        raise EnvelopeError(str(exc)) from None
+
+
+def open_(env: dict, my_x_priv: bytes, my_kem_dk: bytes, me: str) -> bytes:
+    if _rust is None:
+        return _open_py(env, my_x_priv, my_kem_dk, me)
+    try:
+        return _rust.open_(dict(env), my_x_priv, my_kem_dk, me)
+    except (ValueError, TypeError):
+        raise EnvelopeError("envelope does not open") from None
+
+
+def _seal_py(pt: bytes, rcpt_x_pub: bytes, rcpt_kem_ek: bytes, sender: str, rcpt: str) -> dict:
     if len(rcpt_x_pub) != X_LEN or len(rcpt_kem_ek) != EK_LEN:
         raise EnvelopeError("recipient keys have the wrong length")
     eph = X25519PrivateKey.generate()
@@ -68,7 +90,7 @@ def seal(pt: bytes, rcpt_x_pub: bytes, rcpt_kem_ek: bytes, sender: str, rcpt: st
     return {**hdr, "nonce": b64(nonce), "ct": b64(ct)}
 
 
-def open_(env: dict, my_x_priv: bytes, my_kem_dk: bytes, me: str) -> bytes:
+def _open_py(env: dict, my_x_priv: bytes, my_kem_dk: bytes, me: str) -> bytes:
     try:
         if env["to"] != me or env["alg"] != ALG or env["v"] != 1:
             raise EnvelopeError("wrong recipient/alg")
@@ -89,4 +111,6 @@ def open_(env: dict, my_x_priv: bytes, my_kem_dk: bytes, me: str) -> bytes:
 
 def envelope_hash(env: dict) -> str:
     """req_hash: SHA-256 over the envelope as sent, never over plaintext (C8)."""
+    if _rust:
+        return _rust.envelope_hash(canon(env))
     return "sha256:" + hashlib.sha256(canon(env)).hexdigest()
