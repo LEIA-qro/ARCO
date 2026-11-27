@@ -2,37 +2,11 @@
 import asyncio
 
 import httpx
-import pytest
 
-from common import config, crypto, jws
-from data.seed import build
-from node import app as node_app
-from node import peers
+from common import crypto, jws
 
 ELIGIBLE = {"curp": "XXAA050312HQTXXXA1", "cuenta_cea": "100200300"}
 FOLIO = "SEJ-2026-3f9a1c7e5b2d"
-
-
-@pytest.fixture
-def arco(tmp_path, monkeypatch, signed_registry):
-    monkeypatch.setenv("ARCO_NO_HUB", "1")
-    build(tmp_path, n=50)
-    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
-    nodes = {n: node_app.Node(n) for n in config.NODE_IDS}
-    peer_apps = {n: node_app.create_peer_app(n, nodes[n]) for n in config.NODE_IDS}
-    sent: list[dict] = []
-
-    async def fake_post(node_id, path, payload):
-        sent.append(payload)
-        transport = httpx.ASGITransport(app=peer_apps[node_id])
-        async with httpx.AsyncClient(transport=transport, base_url="http://peer") as client:
-            resp = await client.post(path, json=payload)
-            resp.raise_for_status()
-            return resp.json()
-
-    monkeypatch.setattr(peers, "post", fake_post)
-    local = node_app.create_local_app("sejuve", nodes["sejuve"])
-    return {"nodes": nodes, "local": local, "sent": sent, "post": fake_post}
 
 
 def call(app, path, body):
