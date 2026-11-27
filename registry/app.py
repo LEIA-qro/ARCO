@@ -3,12 +3,13 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Response
 
-from common import config
+from common import config, headers
 
 
 def create_app(path: Path | None = None) -> FastAPI:
     path = path or config.GLOBAL_CONFIG  # env var, else data/authority/, else config/
     app = FastAPI(title="ARCO trust registry")
+    headers.add_security_headers(app, api_prefixes=("/",))  # YAML only: everything is API
 
     @app.get("/global_config.yaml")
     async def global_config() -> Response:
