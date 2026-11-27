@@ -32,9 +32,10 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 
 **Reglas:**
 1. **Python primero.** #11 y #12 (≈1 h con `cryptography`) se hacen antes que Rust: son la referencia de los tests de interoperabilidad y el respaldo.
-2. **Compuerta a las 18:00:** si Rust + un módulo PyO3 no importan en Windows a esa hora, se corta Rust.
+2. **Compuerta a las 18:00: ✅ pasada (16:50).** En el escritorio de Santiago, una wheel PyO3 `abi3` (Python ≥ 3.12, Windows) compiló en 12 s y se importó en un entorno limpio.
 3. **Compuerta a la 01:00 (M2):** si los tests de interoperabilidad Rust ↔ Python no pasan, la demo usa Python.
 4. `common/crypto.py` y `common/jws.py` intentan `import arco_core` y, si no está, usan Python. Por eso solo Santiago necesita instalar Rust: los demás pueden instalar la wheel o usar el respaldo.
+6. **Rust se compila en el escritorio de Santiago, no en las laptops.** Santiago programa en su escritorio por Parsec, que depende del Wi-Fi del recinto. La wheel (`maturin build --release`, `cp312-abi3-win_amd64`) se sube como asset de un GitHub Release y las laptops la instalan desde ahí. Ninguna laptop necesita Rust ni Visual Studio.
 5. **El pitch dice "núcleo criptográfico en Rust" solo si llega a la demo**, igual que lo post-cuántico (C6).
 
 ## Qué es real y qué es stub
@@ -58,10 +59,12 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 ## Tareas
 
 ### Santiago, DS1 (crypto)
-- [ ] **Ya:** instalar `rustup` y `maturin` mientras hay Wi-Fi (corre en segundo plano mientras programas lo de Python)
+- [x] `rustup` 1.29.3, `rustc` 1.100.1 (stable MSVC) y `maturin` 1.16 instalados en el escritorio
+- [ ] **Ya:** clonar el repo en **tu laptop** e instalar `requirements.txt` ahí, mientras hay Wi-Fi (ver "Parsec" abajo)
 - [ ] **17:00 go/no-go ML-KEM.** [#11](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/11) Cifrado real del sobre en Python
 - [ ] [#12](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/12) Firmas EdDSA reales en Python
-- [ ] **18:00 compuerta Rust.** [#29](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/29) `arco_core` en Rust con PyO3, interoperable con Python
+- [x] **Compuerta Rust de las 18:00: pasada.**
+- [ ] [#29](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/29) `arco_core` en Rust con PyO3, interoperable con Python
 
 ### Alondra, protocolo (ITC)
 - [ ] [#13](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/13) Registro + `global_config` firmado 2-de-3
@@ -89,13 +92,21 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 | Hora | Meta |
 |---|---|
 | **17:00** | Go/no-go de ML-KEM (Santiago). Cada quien con su primer PR abierto |
-| **18:00** | Compuerta Rust: un módulo PyO3 importa en Windows, o se corta Rust |
+| **18:00** | ~~Compuerta Rust~~ ✅ pasada a las 16:50 en el escritorio de Santiago |
 | **21:00** | **M1:** cifrado + firmas reales **en Python**, mTLS, bitácora firmada, UI v1 con el mapa |
 | **01:00** | **M2:** todo el Must: 2-de-3, rate limit, verify + conciliación, evidencia.zip, ataques, cabeceras. La demo de 3 minutos corre dos veces seguidas sin fallar. `arco_core` en Rust pasa interoperabilidad, o la demo queda en Python |
 | 01:00–05:00 | Turnos de sueño (3–4 h cada quien; Perea duerme 5 h por el pitch). Should solo si M2 está verde |
 | 05:00–08:00 | Pulir, grabar el video de respaldo |
 | **08:00** | **Feature freeze.** Solo ramas `fix/` |
 | 08:00–12:00 | Ensayos del pitch (10+), Q&A, prueba en la laptop de presentación |
+
+## Parsec: la demo corre en las laptops, no en el escritorio
+
+Santiago programa en su escritorio de casa por Parsec. Eso está bien para trabajar, pero **depende del Wi-Fi del recinto**: si se cae la red, se pierde el acceso al escritorio y a todo lo que solo esté ahí.
+
+- Todo se sube a GitHub en cuanto funciona. Nada importante vive solo en el escritorio.
+- La laptop de presentación y la de repuesto tienen su propio clon, Python 3.12 y `requirements.txt`, y `python run_all.py` corre en ellas **sin Parsec y sin internet**. Probarlo antes de M2.
+- La wheel de `arco_core` se baja a las laptops desde el GitHub Release en cuanto exista, y también a una USB.
 
 ## Reglas
 - Una rama por issue: `<rol>/<tema>`, y en el PR pon `Closes #N`.
