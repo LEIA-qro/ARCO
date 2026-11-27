@@ -3,7 +3,7 @@
 **Project:** **ARCO** (Arquitectura de Resguardo y Consulta Oficial): minimal-disclosure verification, a federated connector between Querétaro state agencies.
 **Tagline:** *Verificar sin copiar.*
 **On the name:** "ARCO" is also the standard acronym for the *derechos ARCO* (Acceso, Rectificación, Cancelación, Oposición; LPDPPSO Qro Arts. 37–51). In this document, **ARCO** is the project and the rights are always written **derechos ARCO**. The pitch uses the overlap on purpose (§5).
-**Status:** v3. Includes Neon's review (C1–C7) and Perea's red-team after verification (C8–C19). Verification notes: [red-team-perea-verdict.md](red-team-perea-verdict.md).
+**Status:** v3.1. Includes Neon's review (C1–C7), Perea's red-team after verification (C8–C19) and four design fixes from the plan audit (C20–C23). Verification notes: [red-team-perea-verdict.md](red-team-perea-verdict.md).
 
 ---
 
@@ -20,16 +20,20 @@
 | C7 | Node → hub events could take down the verification flow | Events are **fire-and-forget** (timeout around 200 ms, errors swallowed). If the dashboard dies, verification keeps working. |
 | C8 | `req_hash` was undefined. If it were SHA-256 of the plaintext request, the CURP could be brute-forced from the exported log (Perea) | `req_hash = SHA-256(envelope bytes as sent)`. Both sides hold the identical bytes, so reconciliation still works, and the hash reveals nothing (§2.Q5) |
 | C9 | The response's `sub` was a requester-side pseudonym the custodian can't compute (Perea) | `sub` removed from the assertion. Binding is `in_reply_to` + `req_hash`; the requester attaches its own pseudonym locally (§2.Q6) |
-| C10 | Schema was missing the CEA input and the deny contract (Perea) | `cuenta_cea` + `declared_address` added for CEA; frozen deny response (§2.Q6) |
+| C10 | Schema was missing the CEA input and the deny contract (Perea) | `cuenta_cea` added for CEA (the `declared_address` field was dropped again in C22); frozen deny response (§2.Q6) |
 | C11 | SEJUVE kept only `assertion_hash`, so nobody could later prove what the custodian answered (Perea) | SEJUVE keeps the **full signed assertion** in the trámite file. After C9 it carries no CURP (§2.Q2) |
 | C12 | 2-of-3 signatures covered policies but not the `nodes:` block with the public keys (Perea) | The **whole** `global_config.yaml` (nodes + policies) is one signed document; any change needs 2-of-3 (§2.Q3) |
 | C13 | JWS claims weren't cross-checked against the envelope (Perea) | `env.from == iss`, `env.to == aud == me`, `0 < exp − iat ≤ 60`, `iat` not in the future (§2.Q4) |
 | C14 | A rogue cert dies in uvicorn's TLS layer before FastAPI runs, so `incidentes.json` stays empty (Perea) | Two demos: bad/no cert → TLS refusal in the attack console; **revoked node** (valid CA cert, key not in the signed config) → rejected and logged by the app (§2.Q1) |
 | C15 | A reused folio lets one officer query many citizens (Perea) | `expedientes_activos(folio, status, purpose_code, subject_pseudonym)`: one OPEN folio = one citizen |
-| C16 | `domicilio_con_servicio_activo_en_qro` accepted any typed address, which is weaker than today's paper bill (Perea) | Predicate becomes `cuenta_activa_y_domicilio_coincide(cuenta_cea, declared_address)`. Knowing the account number ≈ holding the bill. No match → manual review |
+| C16 | `domicilio_con_servicio_activo_en_qro` accepted any typed address, which is weaker than today's paper bill (Perea) | The predicate takes the **CEA account number** instead of a typed address (final form in C22: `cuenta_activa_en_municipio`). Knowing the account number ≈ holding the bill. No match → manual review |
 | C17 | Legal articles were blank | Verified against the state law text. Perea's 63 and 64 fr. II are right; principles are Arts. 10–24 and the EIPD is Arts. 68–72 (§4) |
 | C18 | Scope too large (Perea) | Cut: ML-DSA, median/MAD stats, Wireshark, 2nd laptop, interactive 2-of-3 UI, 30 s checkpoint daemon, on-stage TOTP enrollment. kyber-py go/no-go moves to T+1h (§3) |
 | C19 | SQLite under concurrent node + verifier access (Perea) | `PRAGMA journal_mode=WAL` per DB file. Python's `sqlite3` already waits 5 s on a locked DB by default (§2.Q5) |
+| C20 | After C9 the assertion named no subject, and `req_hash` covers an envelope the requester can't open. Nobody could later prove **which citizen** a signed "sí" was about | **Subject commitment:** `subject_commit = HMAC-SHA256(subject_salt, canon(subject))` with a fresh 32-byte salt per request. Salt and commitment travel in the request; the custodian recomputes the commitment, rejects a mismatch and echoes it in the signed assertion. The requester keeps the salt in the trámite file (§2.Q6) |
+| C21 | Two-sided reconciliation (C4) assumes the two logs have different administrators, but STI operates every node (#17), so one root could rewrite both sides | Signed checkpoints also go to an **external witness outside STI's administration** (the Órgano Interno de Control / Contraloría). The verifier checks each log against the last witnessed head (§2.Q5) |
+| C22 | `cuenta_activa_y_domicilio_coincide` made CEA process a typed address, although the program only needs "lives in Querétaro" | Predicate becomes **`cuenta_activa_en_municipio(cuenta_cea)`** with the municipality list fixed in the policy. No address travels and no free-text matching is needed (§2.Q6) |
+| C23 | "The requester never stores the CURP" was not credible: SEJUVE holds the CURP of its own applicants | Claim corrected everywhere: the CURP stays in the trámite file where it already is; **the connector adds no new copy** and never writes it to its logs (#3, §4) |
 
 ---
 
@@ -41,21 +45,21 @@ Train every answer to fit in 20 seconds, using the pattern *"Correcto, en la dem
 |---|---|---|---|
 | 1 | **"Software can't be ISO 27001 compliant."** | ISO 27001 certifies an ISMS, not a product | Say: *"El conector genera evidencia de operación para controles del Anexo A dentro del SGSI de cada dependencia."* Know the basics: 93 controls in 4 themes (5 Organizational, 6 People, 7 Physical, 8 Technological); clause 6.1.3 (SoA), 9.1 (monitoring). |
 | 2 | **"It's not blind."** | The custodian learns that citizen X applied to a SEJUVE program, and that metadata is personal data. Real blind queries (PIR/PSI) are out of scope. | Blind **for the requester**, which never sees the data. The custodian already holds the data; it only learns that a query happened, and that fact is logged and visible to the citizen. Name: **"Verificación de Mínima Divulgación"**. |
-| 3 | **"How does the custodian find the citizen without the CURP?"** | It can't. Also, a CURP has low entropy (derived from name, birth date and state), so a plain SHA-256 can be brute-forced. | The CURP travels **only inside the E2EE envelope, only to the custodian that already has it**. It is never stored by the requester and never logged. Logs use `HMAC-SHA256(k_node_local, CURP)` with a **different key per node**, so cross-agency joins are impossible without the keys. `req_hash` is computed over the encrypted envelope, never over plaintext (C8). |
+| 3 | **"How does the custodian find the citizen without the CURP?"** | It can't. Also, a CURP has low entropy (derived from name, birth date and state), so a plain SHA-256 can be brute-forced. | The CURP travels **only inside the E2EE envelope, only to the custodian that already has it**. The requester already holds it in the applicant's trámite file; **the connector adds no new copy** and never writes it to its logs (C23). Logs use `HMAC-SHA256(k_node_local, CURP)` with a **different key per node**, so cross-agency joins are impossible without the keys. `req_hash` is computed over the encrypted envelope, never over plaintext (C8). |
 | 4 | **"A corrupt SEJUVE officer looks up their ex."** (insider fishing) | "Purpose" is just a string | Layers: (a) purpose authorized in the signed policy for the requester→custodian→predicate tuple; (b) mandatory folio bound to one citizen (`expedientes_activos`, C15); (c) per-officer rate limit; (d) statistical anomaly flags; (e) officer identity logged on both sides; (f) citizen tracker *"¿Quién consultó mis datos?"* (Estonia does this). Deterrence through attribution. |
 | 5 | **"The Trust Registry is the new crown jewel."** | Compromise it and you can inject rogue keys or policies | Signed, versioned global config (X-Road model) covering node keys **and** policies. Any change needs **2-of-3 signatures** (STI + requester DPO + custodian DPO). Nodes verify and cache it, so they keep working while the registry is down, until the config expires. |
-| 6 | **"A hash chain is useless if root rewrites it."** | Correct, an unanchored chain is theater | (a) **Two-sided reconciliation**: requester and custodian log the same `tx_id` + `req_hash`, so a deletion on one side shows up. (b) Signed checkpoints to the registry and peers. The design is close to Certificate Transparency, without consensus or tokens. |
+| 6 | **"A hash chain is useless if root rewrites it."** | Correct, an unanchored chain is theater | (a) **Two-sided reconciliation**: requester and custodian log the same `tx_id` + `req_hash`, so a deletion on one side shows up. (b) Signed checkpoints to the registry, the peers and an **external witness that STI does not administer** (the agency's Órgano Interno de Control or the Contraloría). Reconciliation alone only helps when the two logs have different administrators; with STI running every node, the witness is what stops a single root from rewriting both sides (C21). The design is close to Certificate Transparency, without consensus or tokens. |
 | 7 | **"Where are your private keys?"** | In the demo, PEM files on disk | Demo: password-encrypted PEM + synthetic data. Production: USB HSM / PKCS#11 (SoftHSM2 / Nitrokey-class) or OpenBao, with rotation and revocation through the registry. Say it before they ask. |
 | 8 | **"Post-quantum is buzzword padding."** | Pure-Python ML-KEM is not constant-time; Harvest Now, Decrypt Later only threatens confidentiality | *"The request carries a CURP plus a purpose; who applied for which social program is sensitive for decades. That's what the hybrid KEM protects. Signatures only need to be unforgeable today: Ed25519 with an `alg` field for agility toward ML-DSA. The pure-Python version is a demo; production uses liboqs / OpenSSL 3.5."* |
 | 9 | **"What's the legal basis? Do you need consent?"** | Both directions are transfers between responsables: SEJUVE sends the CURP, the custodian sends back a verdict | **Art. 64 fr. II** LPDPPSO Qro (same exception in Art. 16 fr. II): no consent needed when the data is used for powers "propias, compatibles o análogas" with the original purpose. **Art. 60**: formalize with a convenio (not needed when exercising expressly conferred powers). **Art. 63**: the transferring party communicates its aviso de privacidad to the receiver. **Art. 61**: the receiver may use the data only for the transferred purpose (the legal anti-hoarding duty). **Arts. 68–70**: any system with transfers is "tratamiento intensivo" (Art. 69 fr. III), so an EIPD goes to the Comisión **30 days** before go-live. The guarantor named in the law is the Comisión de Transparencia y Acceso a la Información Pública (Infoqro). Its post-2025 status is unconfirmed, so don't name a successor. |
-| 10 | **"CEA water contracts are in the parents' name."** | A young person living with their parents isn't the account holder | The applicant gives the **CEA account number** printed on the bill plus the address. CEA answers `cuenta_activa_y_domicilio_coincide: true`. Knowing the account number is roughly what holding the bill proves today, without uploading it. No match → manual review, never rejection. CEA's aviso de privacidad must list this transfer (Art. 63). A typed address alone would be weaker than today's paper (C16). |
+| 10 | **"CEA water contracts are in the parents' name."** | A young person living with their parents isn't the account holder | The applicant gives the **CEA account number** printed on the bill. CEA answers `cuenta_activa_en_municipio: true` when the account is active and its service address is in one of the municipalities fixed in the policy. Knowing the account number is roughly what holding the bill proves today, without uploading it. No address is typed or transferred: the program needs "lives in Querétaro", not the exact address (C22). `false` → manual review, never rejection. CEA's aviso de privacidad must list this transfer (Art. 63). |
 | 11 | **"Registro Civil Qro only has people registered in Querétaro."** | RENAPO is federal (excluded) | Clear scope: *"Pilot coverage: people registered in Querétaro. Everyone else falls back to today's process, and we still remove most of the copies."* |
 | 12 | **"`false` auto-rejects a young person."** | Automated adverse decision | `false` **never** rejects; it sends the case to manual review. Rectification happens at the source (derechos ARCO), and fixing it once fixes it everywhere. |
 | 13 | **"Your dashboard sees everything, so it's a honeypot."** | The demo visualizer watches every node | **Metadata only** (pseudonyms, purpose, decision; never values). In production each agency sees its own node, and STI sees aggregates. UI label: *"Vista de demostración: solo metadatos."* |
 | 14 | **"Why not just deploy X-Road?"** | It's open source | *"X-Road moves data; we move assertions. Our contribution is the minimal-assertion layer, purpose enforcement, automatic ISO evidence and the citizen tracker, and it could run on top of X-Road in production. X-Road needs a central server, security servers, TSA and OCSP; that's heavy for a 3-person IT team."* |
 | 15 | **"Legacy DB integration is where breaches happen."** | A connector with SQL access is attack surface | Read-only user on a **column-restricted view**. Named, parameterized predicates. No SQL passthrough. |
 | 16 | **"Custodian offline means the trámite stops."** | P2P availability | Fallback to the current manual process, idempotent requests (by `jti`), SLA monitoring. Never worse than today. |
-| 17 | **"A 3-person IT team can't run a VM, mTLS and an HSM per agency."** | Real operational load | STI deploys and operates standardized nodes in the State Data Center. The agency exposes one read-only SQL view, and its DPO holds a policy-signing key. Honest limit: STI admins with root on a node VM are a trusted party, as they are today; 2-of-3 signing stops them from changing policies alone. Confirm with the STI mentors where agency systems run today. |
+| 17 | **"A 3-person IT team can't run a VM, mTLS and an HSM per agency."** | Real operational load | STI deploys and operates standardized nodes in the State Data Center. The agency exposes one read-only SQL view, and its DPO holds a policy-signing key. Honest limit: STI admins with root on a node VM are a trusted party, as they are today; 2-of-3 signing stops them from changing policies alone, and the external witness of log checkpoints (C21) stops them from rewriting history unnoticed. Confirm with the STI mentors where agency systems run today. |
 
 ---
 
@@ -105,7 +109,7 @@ client = httpx.Client(verify=ctx)
 You **can't** technically stop a receiver from copying what it receives (DRM doesn't work). Say it, then:
 1. **Don't send the data:** the receiver gets `edad_en_rango_18_29: true`.
 2. **Every copy is attributable:** each assertion is signed, bound to `aud` + purpose + `req_hash`, with a `jti`.
-3. **Assertions expire for use:** `exp` is about 10 min, so a leaked assertion can't be replayed into another trámite. The requester keeps the **full signed assertion** in the trámite file as evidence (C11). It carries no CURP, and an expired signature still proves what the custodian said.
+3. **Assertions expire for use:** `exp` is about 10 min, so a leaked assertion can't be replayed into another trámite. The requester keeps the **full signed assertion** in the trámite file as evidence (C11). It carries no CURP, and an expired signature still proves what the custodian said. Together with the stored `subject_salt` it also proves **about whom** (C20).
 4. **The law backs it:** Art. 61 LPDPPSO Qro obliges the receiver to use transferred data only for the purpose it was transferred for.
 
 ### Q3. Permission matrix and legal purpose
@@ -197,7 +201,7 @@ def open_(env: dict, my_x_priv: X25519PrivateKey, my_kem_dk: bytes, me: str) -> 
 ```
 Required tests: round trip; modified ciphertext fails; wrong recipient fails; modified header fails.
 
-**JWS checks after opening (C13), in `common/jws.py`:** signature valid under the `iss` key from the signed config · `env.from == iss` · `env.to == aud == MY_NODE_ID` · `0 < exp − iat ≤ 60` for requests · `iat ≤ now + 30 s` · `exp > now` · `jti` not seen before. Any failure → deny + incident.
+**JWS checks after opening (C13), in `common/jws.py`:** signature valid under the `iss` key from the signed config · `env.from == iss` · `env.to == aud == MY_NODE_ID` · `0 < exp − iat ≤ 60` for requests · `iat ≤ now + 30 s` · `exp > now` · `jti` not seen before · `subject_commit == HMAC-SHA256(subject_salt, canon(subject))` (C20). Any failure → deny + incident.
 
 ### Q5. Tamper-evident logs without blockchain
 
@@ -222,6 +226,9 @@ def append(db, node_sk, entry: dict) -> dict:
 1. Recompute the chain and check each signature, reporting `OK` or `BREAK at seq N`.
 2. **Reconciliation (Must, C4):** join the requester and custodian logs on `tx_id`. Flag any entry that exists on only one side or whose `req_hash` differs.
 3. (Should) Check signed checkpoints `{node, seq, head_hash, ts}`, emitted on demand (before verify/export and after every deny) rather than by a 30 s daemon (C18).
+4. (Should, C21) **External witness.** Each checkpoint is also delivered to a party STI does not administer. The verifier checks that every node's log still contains the last witnessed `(seq, head_hash)`; a log rewritten after that checkpoint fails even if both sides were rewritten consistently. Production: the agency's Órgano Interno de Control or the Contraloría receives them (confirm with the STI mentors which body fits). Demo: a `testigo/checkpoints.jsonl` file that the nodes only append to, labeled as a stand-in.
+
+**What each mechanism covers.** Chain + signatures: an edit by someone without the node key. Reconciliation: one side deleting or changing an entry. Witness: the same administrator rewriting both sides. Say this split in Q&A instead of calling the log "inalterable".
 
 **Derechos ARCO:** logs hold pseudonyms, not PII. Retention follows the legal period, then purge. With blockchain you couldn't delete anything.
 
@@ -238,16 +245,21 @@ def append(db, node_sk, entry: dict) -> dict:
   "folio": "SEJ-2026-004512",
   "officer_ref": "sejuve:op:7f3a",
   "subject": {"curp": "…"},
+  "subject_salt": "b64url(32 random bytes)",
+  "subject_commit": "hmac-sha256:…",
   "predicates": [{"name": "edad_en_rango", "params": {"min": 18, "max": 29}}]
 }
 ```
-`subject.curp` exists only inside the E2EE envelope. For CEA the subject is `{"cuenta_cea": "…", "declared_address": "…"}` and the predicate is `cuenta_activa_y_domicilio_coincide`. Each custodian receives only the fields its predicate needs (C10, C16).
+`subject.curp` exists only inside the E2EE envelope. For CEA the subject is `{"cuenta_cea": "…"}` and the predicate is `{"name": "cuenta_activa_en_municipio", "params": {"municipios": ["…"]}}`, with the municipality list fixed in the policy (C22). Each custodian receives only the fields its predicate needs (C10, C16).
+
+**Subject commitment (C20).** `subject_salt` is 32 fresh random bytes per request (one per custodian, never reused). `subject_commit = HMAC-SHA256(key=subject_salt, msg=canon(subject))`. The custodian recomputes it over the subject it actually evaluated and denies with `SUBJECT_COMMIT_MISMATCH` if it differs. Because the salt is random, the commitment reveals nothing about the CURP and can't be brute-forced or linked across requests.
 
 **Response assertion (signed by the custodian, sealed back to the requester):**
 ```json
 {
   "iss": "registro_civil", "aud": "sejuve",
   "jti": "a77e…", "in_reply_to": "9f1c…", "req_hash": "sha256:…",
+  "subject_commit": "hmac-sha256:…",
   "iat": 1764259201, "exp": 1764259801,
   "status": "allow",
   "purpose_code": "SEJUVE-JUVENTUDES-2026",
@@ -256,14 +268,14 @@ def append(db, node_sk, entry: dict) -> dict:
 }
 ```
 
-No `sub`: the custodian can't compute the requester's pseudonym (C9). The assertion is bound to its request by `in_reply_to` + `req_hash`.
+No `sub`: the custodian can't compute the requester's pseudonym (C9). The assertion is bound to its request by `in_reply_to` + `req_hash`, and to the citizen by `subject_commit` (C20). The requester stores `subject_salt` next to the signed assertion in the trámite file. To prove later that this "sí" was about this person, it shows the subject, the salt and the assertion: anyone can recompute the HMAC and check the custodian's signature, without the custodian and without opening the envelope. The salt is never logged and never sent to the hub.
 
 **Deny response (signed and sealed like an assertion, C10):**
 ```json
 {"iss": "finanzas", "aud": "sejuve", "jti": "…", "in_reply_to": "…", "req_hash": "sha256:…",
  "iat": 1764259201, "status": "deny", "code": "POLICY_NO_PURPOSE", "tx_id": "…"}
 ```
-Codes: `POLICY_NO_PURPOSE`, `PREDICATE_NOT_ALLOWED`, `FOLIO_MISSING`, `FOLIO_SUBJECT_MISMATCH`, `RATE_LIMIT`, `REPLAY`, `BAD_SIGNATURE`, `UNKNOWN_NODE`.
+Codes: `POLICY_NO_PURPOSE`, `PREDICATE_NOT_ALLOWED`, `FOLIO_MISSING`, `FOLIO_SUBJECT_MISMATCH`, `SUBJECT_COMMIT_MISMATCH`, `RATE_LIMIT`, `REPLAY`, `BAD_SIGNATURE`, `UNKNOWN_NODE`.
 
 **Anti-replay:** the custodian caches `jti` values; request `exp` ≤ 60 s; a repeated `jti` is rejected.
 
@@ -344,10 +356,10 @@ conector/
 One generic node codebase configured by env vars (`NODE_ID`, `PEER_PORT`, `LOCAL_PORT`, `DB`).
 
 ### Request flow
-1. Officer logs in through the hub (proxied to SEJUVE's local API), enters folio + CURP + declared address.
+1. Officer logs in through the hub (proxied to SEJUVE's local API), enters folio + CURP + CEA account number.
 2. The SEJUVE node checks its cached signed policy, signs the request, seals it to each custodian, and POSTs over mTLS to the peer API.
 3. The custodian checks mTLS, opens the envelope, verifies the signature, `jti`/`exp`, the policy (authoritative) and the rate limit, runs the predicate on its read-only view, signs the assertion, seals it back, and logs the transaction.
-4. SEJUVE verifies the assertion, logs it, and keeps only the verdict + hash. Both nodes emit metadata events to the hub, which animates the UI.
+4. SEJUVE verifies the assertion (including that `subject_commit` matches what it sent), logs `decision` + `assertion_hash`, and files the full signed assertion + `subject_salt` in the trámite file (C11, C20). Both nodes emit metadata events to the hub, which animates the UI.
 
 ### Work split
 
@@ -375,8 +387,8 @@ One generic node codebase configured by env vars (`NODE_ID`, `PEER_PORT`, `LOCAL
 
 ### Priorities (MoSCoW, frozen)
 
-- **Must:** 4 nodes + registry · mTLS on peer ports · signed + sealed envelope · policy deny · hash chain + verifier **with `tx_id` reconciliation** · hub + visualizer · officer screen through the hub · 2 attacks (Finanzas predial request blocked; log tampering detected) · `evidencia.zip`
-- **Should** (only after the 3-minute flow runs **twice in a row without failing**): `expedientes_activos` folio binding · hybrid ML-KEM · TOTP + roles (not enrolled on stage) · on-demand signed checkpoints · citizen tracker · replay + revoked-node attacks · rate limit
+- **Must:** 4 nodes + registry · mTLS on peer ports · signed + sealed envelope with `subject_commit` (C20, ~10 lines in `jws.py`) · policy deny · hash chain + verifier **with `tx_id` reconciliation** · hub + visualizer · officer screen through the hub · 2 attacks (Finanzas predial request blocked; log tampering detected) · `evidencia.zip`
+- **Should** (only after the 3-minute flow runs **twice in a row without failing**): `expedientes_activos` folio binding · hybrid ML-KEM · TOTP + roles (not enrolled on stage) · on-demand signed checkpoints + witness file (C21) · citizen tracker · replay + revoked-node attacks · rate limit
 - **Could:** static blast-radius table · median/MAD anomaly stats
 - **Won't:** write operations, citizen wallet/VC, real IdP, live Docker, blockchain, ML-DSA, Wireshark on stage, second laptop, interactive 2-of-3 signing UI, checkpoint daemon
 
@@ -408,7 +420,7 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 | **A.5.3** Segregation of duties | Disjoint operator / DPO / admin roles | Role matrix |
 | **A.5.17 / A.8.5** Authentication | Password + TOTP; node keys | Login log |
 | **A.5.31** Legal requirements | `legal_basis` mandatory | Policy ↔ article table |
-| **A.5.34** Privacy and protection of PII | Predicates only, keyed pseudonyms, no CURP at rest | Fields transferred = 0 |
+| **A.5.34** Privacy and protection of PII | Predicates only, keyed pseudonyms, no CURP in connector logs and no new copy of it | Fields transferred = 0 |
 | **A.8.3** Information access restriction | Read-only views, whitelisted predicates | Predicate catalog |
 | **A.8.11** Data masking | HMAC pseudonyms in logs and UI | Sample log lines |
 | **A.8.12** Data leakage prevention | Minimal assertions, short TTL | TTL config |
