@@ -109,6 +109,26 @@ def test_sse_replays_history_then_streams_live_events_once():
     assert not hub._subscribers  # closing the stream unsubscribes
 
 
+def test_sse_event_racing_the_subscription_arrives_exactly_once():
+    """An event published while a client is connecting is neither lost nor sent twice:
+    subscribing and copying the history happen with no await in between."""
+    async def go():
+        await hub.internal_event(hub.HubEvent(**{**EVENT, "tx_id": "old"}))
+        resp = await hub.events(FakeRequest())
+        frames = resp.body_iterator
+        first = asyncio.ensure_future(anext(frames))
+        await asyncio.sleep(0)  # the generator is running: subscribed, history copied
+        await hub.internal_event(hub.HubEvent(**{**EVENT, "tx_id": "racer"}))
+        seen = [sse_data(await asyncio.wait_for(first, timeout=1))["tx_id"]]
+        seen.append(sse_data(await asyncio.wait_for(anext(frames), timeout=1))["tx_id"])
+        (queue,) = hub._subscribers
+        leftover = queue.qsize()
+        await frames.aclose()
+        return seen, leftover
+    seen, leftover = asyncio.run(go())
+    assert seen == ["old", "racer"] and leftover == 0
+
+
 def test_sse_event_published_before_the_stream_starts_is_not_duplicated():
     """The response exists but its body hasn't started: the event must come from the replay only."""
     async def go():
@@ -187,6 +207,13 @@ def upstream(monkeypatch):
     monkeypatch.setattr(hub, "_upstream_client",
                         lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler)))
     return state
+
+
+def test_proxy_forwards_the_callers_content_type_as_is(upstream):
+    upstream["reply"] = httpx.Response(200, json={})
+    call("POST", "/api/officer/verify", content=b"folio=x", headers={"content-type": "text/plain"})
+    (sent,) = upstream["requests"]
+    assert sent.headers["content-type"] == "text/plain" and sent.content == b"folio=x"
 
 
 def test_proxy_forwards_post_method_body_and_content_type(upstream):
