@@ -5,36 +5,12 @@ import json
 import zipfile
 
 import httpx
-import pytest
 
 from common import config
-from data.seed import build
 from evidence import export as evidence_export
-from node import app as node_app
-from node import peers
 
 ELIGIBLE = {"curp": "XXAA050312HQTXXXA1", "cuenta_cea": "100200300"}
 FOLIO = "SEJ-2026-3f9a1c7e5b2d"
-
-
-@pytest.fixture
-def arco_env(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARCO_NO_HUB", "1")
-    build(tmp_path, n=20)
-    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
-    nodes = {n: node_app.Node(n) for n in config.NODE_IDS}
-    peer_apps = {n: node_app.create_peer_app(n, nodes[n]) for n in config.NODE_IDS}
-
-    async def fake_post(node_id, path, payload):
-        transport = httpx.ASGITransport(app=peer_apps[node_id])
-        async with httpx.AsyncClient(transport=transport, base_url="http://peer") as client:
-            resp = await client.post(path, json=payload)
-            resp.raise_for_status()
-            return resp.json()
-
-    monkeypatch.setattr(peers, "post", fake_post)
-    local = node_app.create_local_app("sejuve", nodes["sejuve"])
-    return {"tmp_path": tmp_path, "nodes": nodes, "local": local}
 
 
 def _post(app, path, body):
@@ -45,16 +21,16 @@ def _post(app, path, body):
     return asyncio.run(go())
 
 
-def test_export_zip_structure_and_manifest_integrity(arco_env):
-    resp = _post(arco_env["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
+def test_export_zip_structure_and_manifest_integrity(arco, tmp_path):
+    resp = _post(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
     assert resp.status_code == 200
     deny_resp = _post(
-        arco_env["local"], "/api/demo/unauthorized", {"folio": FOLIO, "curp": ELIGIBLE["curp"]}
+        arco["local"], "/api/demo/unauthorized", {"folio": FOLIO, "curp": ELIGIBLE["curp"]}
     )
     assert deny_resp.json()["code"] == "POLICY_NO_PURPOSE"
 
-    out_zip = arco_env["tmp_path"] / "evidencia.zip"
-    result_path = evidence_export.export_evidence(data_dir=arco_env["tmp_path"], output_path=out_zip)
+    out_zip = tmp_path / "evidencia.zip"
+    result_path = evidence_export.export_evidence(data_dir=tmp_path, output_path=out_zip)
     assert result_path == out_zip
     assert out_zip.exists()
 
@@ -115,10 +91,10 @@ def test_export_zip_structure_and_manifest_integrity(arco_env):
             assert forbidden_agency not in soa
 
 
-def test_zero_curp_or_result_values_leaked_in_bundle(arco_env):
-    _post(arco_env["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
-    out_zip = arco_env["tmp_path"] / "evidencia_privacy.zip"
-    evidence_export.export_evidence(data_dir=arco_env["tmp_path"], output_path=out_zip)
+def test_zero_curp_or_result_values_leaked_in_bundle(arco, tmp_path):
+    _post(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
+    out_zip = tmp_path / "evidencia_privacy.zip"
+    evidence_export.export_evidence(data_dir=tmp_path, output_path=out_zip)
 
     with zipfile.ZipFile(out_zip, "r") as zf:
         for name in zf.namelist():
@@ -131,10 +107,10 @@ def test_zero_curp_or_result_values_leaked_in_bundle(arco_env):
             assert "subject_salt" not in text
 
 
-def test_empty_incidents_schema_when_no_denies(arco_env):
-    _post(arco_env["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
-    out_zip = arco_env["tmp_path"] / "evidencia_clean.zip"
-    evidence_export.export_evidence(data_dir=arco_env["tmp_path"], output_path=out_zip)
+def test_empty_incidents_schema_when_no_denies(arco, tmp_path):
+    _post(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
+    out_zip = tmp_path / "evidencia_clean.zip"
+    evidence_export.export_evidence(data_dir=tmp_path, output_path=out_zip)
 
     with zipfile.ZipFile(out_zip, "r") as zf:
         incidents_doc = json.loads(zf.read("incidentes.json").decode("utf-8"))
@@ -143,10 +119,10 @@ def test_empty_incidents_schema_when_no_denies(arco_env):
         assert incidents_doc["incidents"] == []
 
 
-def test_cli_export(arco_env, capsys):
-    _post(arco_env["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
-    out_zip = arco_env["tmp_path"] / "cli_out.zip"
-    code = evidence_export.main(["--data-dir", str(arco_env["tmp_path"]), "--output", str(out_zip)])
+def test_cli_export(arco, tmp_path, capsys):
+    _post(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
+    out_zip = tmp_path / "cli_out.zip"
+    code = evidence_export.main(["--data-dir", str(tmp_path), "--output", str(out_zip)])
     assert code == 0
     assert out_zip.exists()
     assert str(out_zip) in capsys.readouterr().out
