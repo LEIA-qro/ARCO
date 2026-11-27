@@ -4,6 +4,17 @@ Viernes 27 nov, 16:00 → freeze sábado 08:00. Cada tarea es un issue con dueñ
 
 ## Arrancar
 
+Clonar (Santiago lo tiene en `D:\Github`; cada quien puede usar su propia carpeta):
+```powershell
+New-Item -ItemType Directory -Force D:\Github; cd D:\Github
+```
+```powershell
+git clone https://github.com/LEIA-qro/hackaton-cripto-2026.git; cd hackaton-cripto-2026
+```
+```powershell
+git config core.hooksPath .githooks
+```
+Instalar y correr:
 ```powershell
 pip install -r requirements.txt
 ```
@@ -109,6 +120,9 @@ Santiago programa en su escritorio de casa por Parsec. Eso está bien para traba
 - Todo se sube a GitHub en cuanto funciona. Nada importante vive solo en el escritorio.
 - La laptop de presentación y la de repuesto tienen su propio clon, Python 3.12 y `requirements.txt`, y `python run_all.py` corre en ellas **sin Parsec y sin internet**. Probarlo antes de M2.
 - La wheel de `arco_core` se baja a las laptops desde el GitHub Release en cuanto exista, y también a una USB.
+
+## Documentación
+Cada quien documenta mientras trabaja: su agente (Claude Code, Codex, Cursor…) deja una nota por tarea en `doc/team/<persona>/`, siguiendo [AGENTS.md](AGENTS.md). Claude Code lo lee solo (por `CLAUDE.md`); con otro agente, díganle que lea `AGENTS.md`. Al final, `python doc/team/combinar.py` junta todo en `doc/COMPILADO.md`.
 
 ## Reglas
 - Una rama por issue: `<rol>/<tema>`, y en el PR pon `Closes #N`.
