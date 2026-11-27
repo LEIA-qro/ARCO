@@ -4,38 +4,14 @@ import json
 import sqlite3
 
 import httpx
-import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import verify
 from common import config
 from common.audit import AuditLog, default_witness_path
-from data.seed import build
-from node import app as node_app
-from node import peers
 
 ELIGIBLE = {"curp": "XXAA050312HQTXXXA1", "cuenta_cea": "100200300"}
 FOLIO = "SEJ-2026-3f9a1c7e5b2d"
-
-
-@pytest.fixture
-def arco_env(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARCO_NO_HUB", "1")
-    build(tmp_path, n=20)
-    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
-    nodes = {n: node_app.Node(n) for n in config.NODE_IDS}
-    peer_apps = {n: node_app.create_peer_app(n, nodes[n]) for n in config.NODE_IDS}
-
-    async def fake_post(node_id, path, payload):
-        transport = httpx.ASGITransport(app=peer_apps[node_id])
-        async with httpx.AsyncClient(transport=transport, base_url="http://peer") as client:
-            resp = await client.post(path, json=payload)
-            resp.raise_for_status()
-            return resp.json()
-
-    monkeypatch.setattr(peers, "post", fake_post)
-    local = node_app.create_local_app("sejuve", nodes["sejuve"])
-    return {"tmp_path": tmp_path, "nodes": nodes, "local": local}
 
 
 def _post(app, path, body):
@@ -46,19 +22,19 @@ def _post(app, path, body):
     return asyncio.run(go())
 
 
-def test_signed_entries_and_full_verification(arco_env):
-    resp = _post(arco_env["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
+def test_signed_entries_and_full_verification(arco, tmp_path):
+    resp = _post(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
     assert resp.status_code == 200
     deny_resp = _post(
-        arco_env["local"], "/api/demo/unauthorized", {"folio": FOLIO, "curp": ELIGIBLE["curp"]}
+        arco["local"], "/api/demo/unauthorized", {"folio": FOLIO, "curp": ELIGIBLE["curp"]}
     )
     assert deny_resp.json()["code"] == "POLICY_NO_PURPOSE"
 
-    for node in arco_env["nodes"].values():
+    for node in arco["nodes"].values():
         for entry in node.audit.entries():
             assert isinstance(entry["sig"], str) and len(entry["sig"]) == 128
 
-    report = verify.verify_all(data_dir=arco_env["tmp_path"])
+    report = verify.verify_all(data_dir=tmp_path)
     assert report["ok"] is True
     assert report["reconciliation"]["status"] == "OK"
     assert report["reconciliation"]["transactions"] == 3  # registro_civil + cea + finanzas deny
@@ -189,9 +165,9 @@ def test_bad_checkpoint_signature_detected(tmp_path, monkeypatch):
     assert report["checkpoints"]["issues"][0]["code"] == "BAD_CHECKPOINT_SIG"
 
 
-def test_cli_exit_codes(arco_env, capsys):
-    _post(arco_env["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
-    code = verify.main(["--data-dir", str(arco_env["tmp_path"]), "--json"])
+def test_cli_exit_codes(arco, tmp_path, capsys):
+    _post(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
+    code = verify.main(["--data-dir", str(tmp_path), "--json"])
     assert code == 0
     out = json.loads(capsys.readouterr().out)
     assert out["ok"] is True
