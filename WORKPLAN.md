@@ -58,7 +58,8 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 | Firmas JWS | `common/jws.py` `sign`/`verify` | 🟡 stub (sin firma) → Python (#12) → Rust (#29) | Santiago |
 | Chequeos de claims + `subject_commit` | `common/jws.py` | ✅ real (C13, C20) | Santiago |
 | `req_hash` sobre el sobre | `common/crypto.py` | ✅ real (C8) | Santiago |
-| Políticas | `config/policies.json` | 🟡 JSON sin firmar | Alondra |
+| Registro y políticas | `registry/`, `config/global_config.yaml` | ✅ firma 2-de-3 y caché verificada (#13) | Alondra |
+| Límite por funcionario + alertas | `node/ratelimit.py`, `node/alerts.py` | ✅ 30/h en demo; identidad de sesión pendiente de #16 | Alondra |
 | Predicados sobre BD de solo lectura | `node/predicates.py` | ✅ real, sin oráculo de existencia | Alondra |
 | Rechazos, anti-replay | `node/app.py` | ✅ real | Alondra |
 | Bitácora encadenada | `common/audit.py` | 🟡 cadena sí, firma no | Perea |
