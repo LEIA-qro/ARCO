@@ -1,5 +1,5 @@
 {
-  "hub": "http://127.0.0.1:8080",
+  "hub": "http://127.0.0.1:8787",
   "registry": "http://127.0.0.1:8000",
   "nodes": {
     "sejuve": {"peer_port": 9001, "local_port": 8001},
