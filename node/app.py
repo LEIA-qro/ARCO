@@ -1,7 +1,10 @@
 """One generic node: a peer API (other nodes) and a local API (officer UI, via the hub)."""
 from datetime import date
+from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from common import config, crypto, events, jws
@@ -9,6 +12,7 @@ from common.audit import AuditLog
 from common.pseudonym import node_key, pseudonym
 from common.schemas import Assertion, Deny, Envelope, QueryRequest, VerifyRequest
 from common.util import new_id, now
+from registry.trust import ConfigError, ConfigStore
 
 from . import policy, predicates
 from .client import query_custodian
@@ -20,6 +24,26 @@ class Node:
         self.audit = AuditLog(node_id)
         self.hmac_key = node_key(node_id)
         self.seen_jti: dict[str, int] = {}  # anti-replay cache
+        self.registry = ConfigStore(config.GLOBAL_CONFIG, config.TRUST_ROOTS,
+                                    config.node_dir(node_id) / "global_config.cache.yaml")
+
+    async def refresh_registry(self) -> bool:
+        try:
+            async with httpx.AsyncClient(timeout=2) as client:
+                resp = await client.get(config.REGISTRY_URL + "/global_config.yaml")
+                resp.raise_for_status()
+            self.registry.install(resp.content)
+            return True
+        except httpx.HTTPError:
+            code = "CONFIG_UNAVAILABLE"
+        except ConfigError as exc:
+            code = exc.code
+        # An invalid update never replaces a still valid cached configuration.
+        self.audit.append({"direction": "in", "decision": "incident", "reason": code,
+                           "peer": "registry"})
+        events.emit(node=self.id, kind="incident", peer="registry", reason=code,
+                    iso=["A.5.15", "A.8.15"])
+        return False
 
     def remember(self, jti: str, exp: int) -> bool:
         t = now()
@@ -30,9 +54,30 @@ class Node:
         return True
 
 
+def _bind_registry(app: FastAPI, node: Node) -> None:
+    @app.middleware("http")
+    async def verified_configuration(request, call_next):
+        token = config.active_registry.set(node.registry)
+        try:
+            if request.url.path != "/api/registry/refresh":
+                snapshot = node.registry.snapshot()  # expired config cannot authorize queries
+                if node.id not in snapshot["nodes"]:
+                    raise ConfigError("CONFIG_NODE_REVOKED")
+            return await call_next(request)
+        except ConfigError as exc:
+            node.audit.append({"direction": "in", "decision": "incident", "reason": exc.code,
+                               "peer": "registry"})
+            events.emit(node=node.id, kind="incident", peer="registry", reason=exc.code,
+                        iso=["A.5.15", "A.8.15"])
+            return JSONResponse({"detail": exc.code}, status_code=503)
+        finally:
+            config.active_registry.reset(token)
+
+
 def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
     node = node or Node(node_id)
     app = FastAPI(title=f"ARCO peer · {node_id}")
+    _bind_registry(app, node)
 
     def reply(requester: str, body: dict) -> dict:
         return crypto.seal(jws.sign(body).encode(), None, None, node_id, requester)
@@ -51,7 +96,7 @@ def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
             raise HTTPException(400, "BAD_SIGNATURE")  # can't seal a reply to an unproven sender
 
         requester = claims.get("iss")
-        if requester not in config.NODE_IDS or requester != raw["from"]:
+        if requester not in config.snapshot()["nodes"] or requester != raw["from"]:
             node.audit.append({"direction": "in", "decision": "incident", "reason": "UNKNOWN_NODE",
                                "peer": str(requester), "req_hash": req_hash})
             events.emit(node=node_id, kind="incident", reason="UNKNOWN_NODE", iso=["A.8.20", "A.8.15"])
@@ -112,11 +157,24 @@ def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
 
 def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
     node = node or Node(node_id)
-    app = FastAPI(title=f"ARCO local · {node_id}")
+
+    @asynccontextmanager
+    async def lifespan(app):
+        await node.refresh_registry()
+        yield
+
+    app = FastAPI(title=f"ARCO local · {node_id}", lifespan=lifespan)
+    _bind_registry(app, node)
+
+    @app.post("/api/registry/refresh")
+    async def refresh_registry() -> dict:
+        if not await node.refresh_registry():
+            raise HTTPException(503, "CONFIG_UPDATE_REJECTED")
+        return {"version": node.registry.snapshot()["version"]}
 
     @app.post("/api/verify")
     async def verify_applicant(body: VerifyRequest) -> dict:
-        pols = [p for p in config.POLICIES
+        pols = [p for p in config.policies()
                 if p["requester"] == node_id and p["purpose_code"] == body.purpose_code]
         if not pols:
             raise HTTPException(403, "POLICY_NO_PURPOSE")

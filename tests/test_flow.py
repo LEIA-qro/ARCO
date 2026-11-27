@@ -14,7 +14,7 @@ FOLIO = "SEJ-2026-3f9a1c7e5b2d"
 
 
 @pytest.fixture
-def arco(tmp_path, monkeypatch):
+def arco(tmp_path, monkeypatch, signed_registry):
     monkeypatch.setenv("ARCO_NO_HUB", "1")
     build(tmp_path, n=50)
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)

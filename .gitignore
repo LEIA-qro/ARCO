@@ -21,6 +21,7 @@ pki/out/
 *.db-shm
 *.db-wal
 *.db-journal
+*.cache.yaml
 
 # Offline install cache and generated evidence
 wheelhouse/
