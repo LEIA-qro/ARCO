@@ -22,7 +22,7 @@ jobs:
 
       - name: Block forbidden files
         run: |
-          bad=$(git ls-files | grep -Ei '\.(key|p12|pfx|db|sqlite|sqlite3)$|(^|/)\.env($|\.)|(^|/)wheelhouse/|(^|/)evidencia_.*\.zip$' || true)
+          bad=$(git ls-files | grep -Ei '\.(key|p12|pfx|db|sqlite|sqlite3|db-shm|db-wal|db-journal)$|(^|/)\.env($|\.)|(^|/)wheelhouse/|(^|/)evidencia_.*\.zip$' || true)
           if [ -n "$bad" ]; then
             echo "::error::These files must not be committed:"; echo "$bad"; exit 1
           fi

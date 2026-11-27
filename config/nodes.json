@@ -1,0 +1,10 @@
+{
+  "hub": "http://127.0.0.1:8080",
+  "registry": "http://127.0.0.1:8000",
+  "nodes": {
+    "sejuve": {"peer_port": 9001, "local_port": 8001},
+    "registro_civil": {"peer_port": 9002, "local_port": 8002},
+    "cea": {"peer_port": 9003, "local_port": 8003},
+    "finanzas": {"peer_port": 9004, "local_port": 8004}
+  }
+}

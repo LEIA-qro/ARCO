@@ -28,12 +28,12 @@ Si tu PR toca el área de otra persona, avísale en el chat del equipo. Es para 
 | Área | Rutas | Dueño |
 |---|---|---|
 | Crypto | `common/crypto.py`, `common/jws.py` | DS1: Santiago Saldaña (@SantiagoSaldanaS) |
-| Protocolo, policy, schemas | `node/`, `registry/`, `common/schemas.py` | DS2: Felipe Pacheco (@FelipeJackFox) |
+| Protocolo, policy, schemas | `node/`, `registry/`, `config/`, `common/schemas.py` | Protocolo: Alondra Landín (@lizlandin) |
 | Auditoría, evidencia, verifier | `common/audit.py`, `verify.py`, `evidence/` | DS3: Diego Perea (@Perea094) |
-| Hub y UI | `hub/`, `ui/` | CS (ITC): Alondra Landín (@lizlandin) |
+| Hub y UI | `hub/`, `ui/` | UI: Felipe Pacheco (@FelipeJackFox) |
 | PKI, red, ataques, scripts | `pki/`, `attacks/`, `run_all.ps1`, `docker-compose.yml` | Robótica: Diego Pasaye (@shapelessrodent) |
 
-**Schemas congelados:** antes de hacer merge de un cambio a `common/schemas.py`, avisa a DS2 y al equipo en el chat. Rompe el código de todos.
+**Schemas congelados:** antes de hacer merge de un cambio a `common/schemas.py`, avisa a Alondra y al equipo en el chat. Rompe el código de todos.
 
 ## Qué bloquea el CI
 

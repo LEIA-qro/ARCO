@@ -18,6 +18,9 @@ pki/out/
 *.db
 *.sqlite
 *.sqlite3
+*.db-shm
+*.db-wal
+*.db-journal
 
 # Offline install cache and generated evidence
 wheelhouse/
