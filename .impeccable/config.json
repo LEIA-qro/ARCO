@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "doc/brand/paleta-arco.html"
+        ],
+        "createdAt": "2026-11-27T22:42:05.177Z",
+        "reason": "agent: palette sample sheet; scanner pairs dark-theme tokens scoped to .ui.dark with the light page background. Real pairs measured in the sheet, all >= 4.5:1"
+      }
+    ]
+  }
+}
