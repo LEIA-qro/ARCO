@@ -82,14 +82,18 @@ Rutas previstas (todavía no existen): `/` inicio, `/panel` UI del producto, `/p
 
 ## Cómo lo sirve el hub
 
-`npm run build` deja el sitio en `web/out/`. El hub lo monta como archivos estáticos:
+`npm run build` deja el sitio en `web/out/` y `hub/app.py` lo monta como archivos estáticos en `/`. La UI y la API quedan en el mismo origen (`127.0.0.1:8080`), sin CORS.
 
-```python
-from fastapi.staticfiles import StaticFiles
-app.mount("/", StaticFiles(directory="web/out", html=True), name="web")
+```bash
+cd web && npm ci && npm run build && cd ..
+python run_all.py        # http://127.0.0.1:8080
 ```
 
-Así la UI y la API quedan en el mismo origen (`127.0.0.1:8080`) y no hace falta CORS. `web/out/` no se sube al repo: se genera en la laptop de la demo o se copia por USB.
+- Si `web/out/` no existe, el hub arranca igual y en `/` muestra las instrucciones para compilar. La API y `/events` siguen funcionando.
+- `web/out/` no se sube al repo. Quien no tenga Node puede recibir la carpeta `web/out/` ya compilada por USB.
+- Después de cambiar algo en `web/` hay que volver a compilar y reiniciar el hub. Para desarrollar con recarga en vivo se usa `npm run dev` (ver abajo).
+
+**Desarrollo con recarga en vivo.** `npm run dev` corre en el puerto 3000 y el hub en el 8080, así que las llamadas a `/api/...` y `/events` no llegan solas al hub. Pendiente: agregar un proxy de desarrollo (`rewrites` de Next solo en dev) o apuntar el cliente a `http://127.0.0.1:8080` con CORS abierto en el hub.
 
 ## Pitch (diseño acordado, sin implementar)
 
@@ -109,4 +113,4 @@ Se usa Impeccable (plugin de Claude Code) para las superficies nuevas. Flujo cor
 ## Pendiente
 
 - La infraestructura de AWS que se probó al inicio (`infra/`, sin subir al repo) desplegaba un prototipo anterior con base de datos y blockchain. No corresponde a este stack ni al blueprint; hay que rehacerla o descartarla.
-- No se ha probado el sitio servido desde el hub, porque el hub todavía no existe.
+- La pantalla de `/` es provisional: repite lo que hacía el antiguo `ui/index.html` (cuatro botones y la lista de eventos) para poder probar el flujo completo.

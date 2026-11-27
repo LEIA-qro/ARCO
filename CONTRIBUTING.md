@@ -30,7 +30,7 @@ Si tu PR toca el área de otra persona, avísale en el chat del equipo. Es para 
 | Crypto | `common/crypto.py`, `common/jws.py` | DS1: Santiago Saldaña (@SantiagoSaldanaS) |
 | Protocolo, policy, schemas | `node/`, `registry/`, `config/`, `common/schemas.py` | Protocolo: Alondra Landín (@lizlandin) |
 | Auditoría, evidencia, verifier | `common/audit.py`, `verify.py`, `evidence/` | DS3: Diego Perea (@Perea094) |
-| Hub y UI | `hub/`, `ui/` | UI: Felipe Pacheco (@FelipeJackFox) |
+| Hub y UI | `hub/`, `web/` | UI: Felipe Pacheco (@FelipeJackFox) |
 | PKI, red, ataques, scripts | `pki/`, `attacks/`, `run_all.ps1`, `docker-compose.yml` | Robótica: Diego Pasaye (@shapelessrodent) |
 
 **Schemas congelados:** antes de hacer merge de un cambio a `common/schemas.py`, avisa a Alondra y al equipo en el chat. Rompe el código de todos.
