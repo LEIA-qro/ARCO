@@ -22,7 +22,7 @@ async def query_custodian(*, me: str, custodian: str, purpose_code: str, policy_
                        subject_commit=commit, predicates=predicates)
     claims = req.model_dump(exclude_none=True)
     pub = keys.peer(custodian)  # from the verified registry snapshot
-    env = crypto.seal(jws.sign(claims).encode(), pub["x_pub"], pub["kem_ek"], me, custodian)
+    env = crypto.seal(jws.sign(claims, my_keys.ed25519).encode(), pub["x_pub"], pub["kem_ek"], me, custodian)
     req_hash = crypto.envelope_hash(env)
     who = pseudonym(hmac_key, next(iter(subject.values())))
     base = {"tx_id": req.jti, "peer": custodian, "purpose_code": purpose_code, "policy_id": policy_id,
@@ -35,7 +35,7 @@ async def query_custodian(*, me: str, custodian: str, purpose_code: str, policy_
 
     resp_env = await peers.post(custodian, "/v1/query", env, client_id=me)
     token = crypto.open_(resp_env, my_keys.x25519, my_keys.mlkem768, me).decode()  # the custodian's signed answer
-    answer = jws.verify(token)
+    answer = jws.verify(token, pub["ed25519_vk"])  # custodian's key from the registry
     if (answer.get("iss"), answer.get("aud"), answer.get("in_reply_to"), answer.get("req_hash")) != \
             (custodian, me, req.jti, req_hash):
         raise ValueError("answer does not match the request")

@@ -4,6 +4,7 @@ import asyncio
 import httpx
 
 from common import crypto, jws
+from common.util import ub64
 
 ELIGIBLE = {"curp": "XXAA050312HQTXXXA1", "cuenta_cea": "100200300"}
 FOLIO = "SEJ-2026-3f9a1c7e5b2d"
@@ -48,7 +49,8 @@ def test_replayed_envelope_is_denied(arco):
     first = next(env for env in arco["sent"] if env["to"] == "registro_civil")
     replay = asyncio.run(arco["post"]("registro_civil", "/v1/query", first))
     sejuve = arco["nodes"]["sejuve"].keys
-    answer = jws.verify(crypto.open_(replay, sejuve.x25519, sejuve.mlkem768, "sejuve").decode())
+    rc_vk = ub64(arco["nodes"]["registro_civil"].keys.public()["ed25519_vk"])
+    answer = jws.verify(crypto.open_(replay, sejuve.x25519, sejuve.mlkem768, "sejuve").decode(), rc_vk)
     assert answer["status"] == "deny" and answer["code"] == "REPLAY"
 
 
