@@ -20,7 +20,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
 
-from common import config
+from common import config, native
 from data import keys as node_keys
 from pki import make_ca
 
@@ -74,6 +74,7 @@ def main() -> None:
     commands += [[sys.executable, "-m", "node.main", node_id] for node_id in config.NODE_IDS]
     procs = [subprocess.Popen(cmd, cwd=ROOT) for cmd in commands]
     print(f"ARCO corriendo en {config.HUB_URL}  (Ctrl+C para detener)")
+    print(f"Núcleo criptográfico: {native.BACKEND}")
     try:
         while True:
             time.sleep(1)

@@ -1,0 +1,12 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "arco_core"
+version = "0.1.0"
+description = "ARCO crypto core in Rust (PyO3). common/crypto.py and common/jws.py use it when installed."
+requires-python = ">=3.12"
+
+[tool.maturin]
+features = ["python", "pyo3/extension-module"]
