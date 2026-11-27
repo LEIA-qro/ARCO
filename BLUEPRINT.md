@@ -266,7 +266,7 @@ def append(db, node_sk, entry: dict) -> dict:
   "iss": "sejuve", "aud": "registro_civil",
   "jti": "9f1c…", "iat": 1764259200, "exp": 1764259260,
   "purpose_code": "SEJUVE-JUVENTUDES-2026", "policy_id": "POL-SEJUVE-RC-001",
-  "folio": "SEJ-2026-004512",
+  "folio": "SEJ-2026-3f9a1c7e5b2d",
   "officer_ref": "sejuve:op:7f3a",
   "subject": {"curp": "…"},
   "subject_salt": "b64url(32 random bytes)",
@@ -299,7 +299,7 @@ No `sub`: the custodian can't compute the requester's pseudonym (C9). The assert
 {"iss": "finanzas", "aud": "sejuve", "jti": "…", "in_reply_to": "…", "req_hash": "sha256:…",
  "iat": 1764259201, "status": "deny", "code": "POLICY_NO_PURPOSE", "tx_id": "…"}
 ```
-Codes: `POLICY_NO_PURPOSE`, `PREDICATE_NOT_ALLOWED`, `FOLIO_MISSING`, `FOLIO_SUBJECT_MISMATCH`, `SUBJECT_COMMIT_MISMATCH`, `RATE_LIMIT`, `REPLAY`, `BAD_SIGNATURE`, `UNKNOWN_NODE`.
+Codes: `POLICY_NO_PURPOSE`, `PREDICATE_NOT_ALLOWED`, `SUBJECT_FIELDS_NOT_ALLOWED`, `FOLIO_MISSING`, `FOLIO_SUBJECT_MISMATCH`, `SUBJECT_COMMIT_MISMATCH`, `RATE_LIMIT`, `REPLAY`, `EXPIRED`, `BAD_CLAIMS`, `BAD_SIGNATURE`, `UNKNOWN_NODE`. The frozen list lives in `common/schemas.py`.
 
 **Anti-replay:** the custodian caches `jti` values; request `exp` ≤ 60 s; a repeated `jti` is rejected.
 
@@ -389,10 +389,10 @@ One generic node codebase configured by env vars (`NODE_ID`, `PEER_PORT`, `LOCAL
 
 | Person | Owns | First deliverable (T+1h) |
 |---|---|---|
-| **CS / SW (ITC): Alondra Landín** | Hub (SSE + proxy + event endpoint), UI, officer screen, "Hoy vs. Conector" tab, one-click demo mode | Static mock of the screen + hub emitting fake events |
+| **UI + hub: Felipe Pacheco** | Hub (SSE + proxy + event endpoint), UI, officer screen, "Hoy vs. Conector" tab, one-click demo mode | Static mock of the screen + hub emitting fake events |
 | **Robotics / Systems: Diego Pasaye** | PKI, mTLS, dual listener, `run_all.ps1`, rate limiter, **attack scripts** (incl. revoked node and `bad_policy_1sig.yaml`), docker-compose, backup laptop + video | CA + certs + two nodes talking over mTLS |
 | **DS1, crypto: Santiago Saldaña** | `crypto.py`, `jws.py`, kyber-py test, PQ spike, unit tests | **`crypto.py` stub** (identity functions) for DS2 in the first hour; PQ go/no-go by T+1h |
-| **DS2, protocol: Felipe Pacheco** | `peer_app.py`/`local_app.py`, `policy.py`, predicates, synthetic DBs, pseudonyms, `expedientes_activos`, registry with 2-of-3 signatures over nodes + policies | **JSON schemas frozen in the repo** + walking skeleton SEJUVE→RC over plain HTTP |
+| **Protocol (ITC): Alondra Landín** | `peer_app.py`/`local_app.py`, `policy.py`, predicates, synthetic DBs, pseudonyms, `expedientes_activos`, registry with 2-of-3 signatures over nodes + policies | **JSON schemas frozen in the repo** + walking skeleton SEJUVE→RC over plain HTTP |
 | **DS3, audit + compliance + pitch: Diego Perea** | `audit.py`, `verify.py` with reconciliation, evidence export, deterministic alert rules (rate limit, unauthorized purpose, folio mismatch), static blast-radius table, ISO/legal mapping, pitch, Q&A drills | Hash chain + verifier on a fake log; **current state law PDF downloaded** |
 
 **Integration rule:** the schemas in §2.Q6 are frozen at T+1h. Everyone codes against them.
@@ -536,9 +536,9 @@ Never say "ARCO garantiza los derechos ARCO". It supports Acceso and Rectificaci
 |---|---|
 | Crypto / PQ / keys | DS1, Santiago |
 | Network / mTLS / attacks / deployment | Robotics, Diego Pasaye |
-| Policy / legal / pseudonyms | DS2, Felipe |
+| Policy / legal / pseudonyms | Felipe |
 | ISO / evidence / anomalies | DS3, Diego Perea |
-| Architecture / scope / cost | CS, Alondra |
+| Architecture / scope / cost | Alondra |
 
 ---
 
@@ -546,7 +546,7 @@ Never say "ARCO garantiza los derechos ARCO". It supports Acceso and Rectificaci
 
 - [ ] `python --version` on all 5 laptops → 3.12
 - [ ] Wheelhouse + vendored JS on a USB stick
-- [x] Roles assigned: DS1 Santiago, DS2 Felipe, DS3 Diego Perea, CS Alondra, Robotics Diego Pasaye
+- [x] Roles assigned: DS1 Santiago (crypto), Alondra (protocol), DS3 Diego Perea (audit + pitch), Felipe (UI), Robotics Diego Pasaye. Tasks: WORKPLAN.md
 - [ ] DS2: JSON schemas frozen in the repo
 - [ ] DS1: `crypto.py` stub delivered + kyber-py go/no-go
 - [ ] Robotics: CA + 2 nodes over mTLS
