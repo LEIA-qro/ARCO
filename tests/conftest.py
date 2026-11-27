@@ -36,7 +36,7 @@ def arco(tmp_path, monkeypatch, signed_registry):
     peer_apps = {n: node_app.create_peer_app(n, nodes[n]) for n in config.NODE_IDS}
     sent: list[dict] = []
 
-    async def fake_post(node_id, path, payload):
+    async def fake_post(node_id, path, payload, **_):
         sent.append(payload)
         transport = httpx.ASGITransport(app=peer_apps[node_id])
         async with httpx.AsyncClient(transport=transport, base_url="http://peer") as client:

@@ -31,7 +31,7 @@ async def query_custodian(*, me: str, custodian: str, purpose_code: str, policy_
     events.emit(node=me, kind="query_out", peer=custodian, purpose_code=purpose_code,
                 tx_id=req.jti, iso=["A.5.14"])
 
-    resp_env = await peers.post(custodian, "/v1/query", env)
+    resp_env = await peers.post(custodian, "/v1/query", env, client_id=me)
     token = crypto.open_(resp_env, None, None, me).decode()  # the custodian's signed answer
     answer = jws.verify(token)
     if (answer.get("iss"), answer.get("aud"), answer.get("in_reply_to"), answer.get("req_hash")) != \

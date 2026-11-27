@@ -21,6 +21,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from common import config
+from pki import make_ca
 
 ROOT = Path(__file__).resolve().parent
 HUB_PORT = urlparse(config.HUB_URL).port
@@ -62,6 +63,7 @@ def main() -> None:
 
     if not (config.DATA_DIR / "registro_civil" / "legacy.db").exists():
         subprocess.run([sys.executable, "data/seed.py"], cwd=ROOT, check=True)
+    make_ca.ensure()  # mTLS material for the peer ports (issue #20); skip if already there
     commands = [[sys.executable, "-m", "uvicorn", "registry.app:app", "--host", "127.0.0.1",
                  "--port", str(ports["registry"]), "--log-level", "warning"],
                 [sys.executable, "-m", "uvicorn", "hub.app:app", "--host", "127.0.0.1",
