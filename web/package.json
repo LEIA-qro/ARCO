@@ -5,7 +5,8 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "preview": "npx serve out -l 3000",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
