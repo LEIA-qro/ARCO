@@ -65,6 +65,77 @@ jobs:
           if [ $code -eq 5 ]; then echo "No tests collected yet."; exit 0; fi
           exit $code
 
+  web:
+    # Always runs, so a required "Web build" check is never left pending. The paths
+    # filter lives in the first step (not in on.paths): without web/** changes the
+    # job ends green right there.
+    name: Web build (Node LTS)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Did web/ change?
+        id: changes
+        working-directory: .
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            range="$PR_BASE...$PR_HEAD"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ] \
+               && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            range="$PUSH_BEFORE..$GITHUB_SHA"
+          else
+            echo "No usable base commit; building to be safe."
+            echo "web=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          changed=$(git diff --name-only "$range" -- web/ .github/workflows/ci.yml)
+          if [ -n "$changed" ]; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "web/ did not change ($range). Skipping the web build."
+            echo "web=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.changes.outputs.web == 'true'
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        if: steps.changes.outputs.web == 'true'
+        run: npm ci
+
+      - name: Typecheck
+        if: steps.changes.outputs.web == 'true'
+        run: npm run typecheck
+
+      - name: Tests
+        if: steps.changes.outputs.web == 'true'
+        run: npm test --if-present
+
+      - name: Build
+        if: steps.changes.outputs.web == 'true'
+        run: npm run build
+
+      - uses: actions/upload-artifact@v4
+        if: steps.changes.outputs.web == 'true'
+        with:
+          name: web-out
+          path: web/out
+          if-no-files-found: error
+          retention-days: 7
+
   direct-push-alarm:
     name: Direct push to main alarm
     if: github.event_name == 'push'

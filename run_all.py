@@ -35,6 +35,9 @@ def main() -> None:
         sys.exit("Puertos ocupados por otro programa: " + ", ".join(taken)
                  + "\nCierra ese programa o cambia el puerto en config/nodes.json.")
 
+    if not (ROOT / "web" / "out" / "index.html").exists():
+        print("Aviso: falta la interfaz (web/out). Bájala con `python scripts/get_web.py` "
+              "o compílala con `cd web && npm ci && npm run build`. Sigo sin ella.")
     if not (config.DATA_DIR / "registro_civil" / "legacy.db").exists():
         subprocess.run([sys.executable, "data/seed.py"], cwd=ROOT, check=True)
     commands = [[sys.executable, "-m", "uvicorn", "hub.app:app", "--host", "127.0.0.1",

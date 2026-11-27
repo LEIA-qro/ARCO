@@ -90,7 +90,13 @@ python run_all.py        # http://127.0.0.1:8787
 ```
 
 - Si `web/out/` no existe, el hub arranca igual y en `/` muestra las instrucciones para compilar. La API y `/events` siguen funcionando.
-- `web/out/` no se sube al repo. Quien no tenga Node puede recibir la carpeta `web/out/` ya compilada por USB.
+- `web/out/` no se sube al repo. **Sin Node** se instala ya compilada, igual que la wheel de Rust:
+  ```powershell
+  python scripts/get_web.py                        # baja arco-web.zip del release web-latest (gh o GH_TOKEN)
+  python scripts/get_web.py --from E:\arco-web.zip # sin internet, desde una USB
+  ```
+  El workflow `Web release` lo publica en cada merge a `main` que toque `web/` (o a mano en Actions). Para una USB, quien sí tiene Node compila y corre `python scripts/pack_web.py`. El zip trae `VERSION.txt` con el commit y la fecha; el script lo imprime al instalar.
+- El CI compila la web (job `Web build`) solo cuando el PR toca `web/`; en los demás PRs el job pasa en verde sin compilar.
 - Después de cambiar algo en `web/` hay que volver a compilar y reiniciar el hub. Para desarrollar con recarga en vivo se usa `npm run dev` (ver abajo).
 
 **Desarrollo con recarga en vivo.** `npm run dev` corre en el puerto 3000 y el hub en el 8787, así que las llamadas a `/api/...` y `/events` no llegan solas al hub. Pendiente: agregar un proxy de desarrollo (`rewrites` de Next solo en dev) o apuntar el cliente a `http://127.0.0.1:8787` con CORS abierto en el hub.

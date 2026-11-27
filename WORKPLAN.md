@@ -8,9 +8,12 @@ Viernes 27 nov, 16:00 → freeze sábado 08:00. Cada tarea es un issue con dueñ
 pip install -r requirements.txt
 ```
 ```powershell
+python scripts/get_web.py
+```
+```powershell
 python run_all.py
 ```
-Abre http://127.0.0.1:8787. Tests:
+Abre http://127.0.0.1:8787. `get_web.py` instala la interfaz ya compilada: **nadie necesita Node** salvo quien programa la web. Sin internet: `python scripts/get_web.py --from E:\arco-web.zip` desde la USB (el zip lo arma `python scripts/pack_web.py`). Tests:
 ```powershell
 pytest -q
 ```
@@ -108,7 +111,7 @@ Santiago programa en su escritorio de casa por Parsec. Eso está bien para traba
 
 - Todo se sube a GitHub en cuanto funciona. Nada importante vive solo en el escritorio.
 - La laptop de presentación y la de repuesto tienen su propio clon, Python 3.12 y `requirements.txt`, y `python run_all.py` corre en ellas **sin Parsec y sin internet**. Probarlo antes de M2.
-- La wheel de `arco_core` se baja a las laptops desde el GitHub Release en cuanto exista, y también a una USB.
+- La wheel de `arco_core` se baja a las laptops desde el GitHub Release en cuanto exista, y también a una USB. Lo mismo con `arco-web.zip` (release `web-latest`).
 
 ## Reglas
 - Una rama por issue: `<rol>/<tema>`, y en el PR pon `Closes #N`.
