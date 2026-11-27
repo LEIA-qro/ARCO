@@ -15,8 +15,9 @@ git clone https://github.com/LEIA-qro/hackaton-cripto-2026.git; cd hackaton-crip
 git config core.hooksPath .githooks
 ```
 Instalar en un entorno virtual (`.venv`, ya está en `.gitignore`). `requirements.txt` fija las versiones exactas que prueba el CI; en un entorno propio no chocan con otros programas de Python que tengas (por ejemplo Open WebUI):
+Necesita **Python 3.12** (con 3.10 o 3.11 falla; `run_all.py` lo revisa al arrancar). Si no lo tienes: `winget install Python.Python.3.12`.
 ```powershell
-python -m venv .venv
+py -3.12 -m venv .venv
 ```
 ```powershell
 .venv\Scripts\python -m pip install -r requirements.txt
