@@ -5,7 +5,7 @@ import httpx
 import pytest
 import yaml
 
-from common import config
+from common import config, keys
 from registry.sign_config import demo_bundle
 from registry.trust import parse_document
 from data.seed import build
@@ -18,13 +18,15 @@ def signed_registry(tmp_path, monkeypatch):
     template = parse_document(config.GLOBAL_CONFIG.read_bytes())["config"]
     nodes = {name: {k: ports[k] for k in ("peer_port", "local_port")}
              for name, ports in template["nodes"].items()}
-    doc, roots, keys, _ = demo_bundle(nodes, template["policies"])
+    doc, roots, signers, node_keys = demo_bundle(nodes, template["policies"])
+    for name, node_key in node_keys.items():
+        keys.save(tmp_path / name, node_key)  # DATA_DIR of the arco fixture
     source, anchors = tmp_path / "global.yaml", tmp_path / "roots.json"
     source.write_text(yaml.safe_dump(doc))
     anchors.write_text(json.dumps(roots))
     monkeypatch.setattr(config, "GLOBAL_CONFIG", source)
     monkeypatch.setattr(config, "TRUST_ROOTS", anchors)
-    return {"document": doc, "signers": keys}
+    return {"document": doc, "signers": signers}
 
 
 @pytest.fixture

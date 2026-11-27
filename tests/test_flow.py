@@ -47,7 +47,8 @@ def test_replayed_envelope_is_denied(arco):
     call(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
     first = next(env for env in arco["sent"] if env["to"] == "registro_civil")
     replay = asyncio.run(arco["post"]("registro_civil", "/v1/query", first))
-    answer = jws.verify(crypto.open_(replay, None, None, "sejuve").decode())
+    sejuve = arco["nodes"]["sejuve"].keys
+    answer = jws.verify(crypto.open_(replay, sejuve.x25519, sejuve.mlkem768, "sejuve").decode())
     assert answer["status"] == "deny" and answer["code"] == "REPLAY"
 
 

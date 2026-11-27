@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from common import config, crypto, events, jws
+from common import config, crypto, events, jws, keys
 from common.audit import AuditLog
 from common.pseudonym import node_key, pseudonym
 from common.schemas import Assertion, Deny, Envelope, QueryRequest, VerifyRequest
@@ -29,6 +29,19 @@ class Node:
         self.rate_limiter = OfficerRateLimiter()
         self.registry = ConfigStore(config.GLOBAL_CONFIG, config.TRUST_ROOTS,
                                     config.node_dir(node_id) / "global_config.cache.yaml")
+        self.keys = keys.load(node_id)
+        self._check_published_keys()
+
+    def _check_published_keys(self) -> None:
+        """Fail at startup, not on the first query, if data/<node>/ doesn't match the registry."""
+        try:
+            published = self.registry.snapshot()["nodes"].get(self.id) or {}
+        except ConfigError:
+            return  # an expired registry already blocks every request with a logged incident
+        mine = self.keys.public()
+        if {k: published.get(k) for k in mine} != mine:
+            raise keys.MissingKeys(f"Las llaves de {self.id} no coinciden con el registro firmado "
+                                   f"({config.GLOBAL_CONFIG}). Corre: python -m data.keys --force")
 
     async def refresh_registry(self) -> bool:
         try:
@@ -83,14 +96,15 @@ def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
     _bind_registry(app, node)
 
     def reply(requester: str, body: dict) -> dict:
-        return crypto.seal(jws.sign(body).encode(), None, None, node_id, requester)
+        pub = keys.peer(requester)
+        return crypto.seal(jws.sign(body).encode(), pub["x_pub"], pub["kem_ek"], node_id, requester)
 
     @app.post("/v1/query")
     async def query(env: Envelope) -> dict:
         raw = env.model_dump(by_alias=True)
         req_hash = crypto.envelope_hash(raw)
         try:
-            claims = jws.verify(crypto.open_(raw, None, None, node_id).decode())
+            claims = jws.verify(crypto.open_(raw, node.keys.x25519, node.keys.mlkem768, node_id).decode())
         except Exception:
             node.audit.append({"direction": "in", "decision": "incident", "reason": "BAD_SIGNATURE",
                                "peer": raw.get("from"), "req_hash": req_hash})
@@ -224,7 +238,8 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
             results[pol["custodian"]] = await query_custodian(
                 me=node_id, custodian=pol["custodian"], purpose_code=body.purpose_code,
                 policy_id=pol["policy_id"], predicates=pol["predicates"], subject=subject,
-                folio=body.folio, officer_ref=officer, audit=node.audit, hmac_key=node.hmac_key)
+                folio=body.folio, officer_ref=officer, audit=node.audit, hmac_key=node.hmac_key,
+                my_keys=node.keys)
         return {"folio": body.folio, "results": results}
 
     @app.post("/api/demo/unauthorized")
@@ -238,7 +253,7 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
             me=node_id, custodian="finanzas", purpose_code=body.purpose_code,
             policy_id="POL-SEJUVE-FIN-NONE", predicates=[{"name": "adeudo_predial", "params": {}}],
             subject={"curp": body.curp}, folio=body.folio, officer_ref=officer,
-            audit=node.audit, hmac_key=node.hmac_key)
+            audit=node.audit, hmac_key=node.hmac_key, my_keys=node.keys)
 
     @app.get("/api/audit")
     async def audit_entries() -> list[dict]:

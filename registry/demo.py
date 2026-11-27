@@ -7,6 +7,8 @@ from pathlib import Path
 import yaml
 from cryptography.hazmat.primitives import serialization
 
+from common import keys as node_keys_mod
+
 from .sign_config import demo_bundle
 from .trust import parse_document
 
@@ -31,12 +33,13 @@ def main():
     doc, roots, signers, node_keys = demo_bundle(nodes, template["policies"], version=args.version,
                                                ttl=args.ttl_hours * 3600)
     args.out.mkdir(parents=True, exist_ok=True)
-    for name, key in {**signers, **{f"{n}-{kind}": key for n, keys in node_keys.items()
-                                  for kind, key in keys.items()}}.items():
+    for name, key in signers.items():
         target = args.out / f"{name}.key"
         target.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                             serialization.BestAvailableEncryption(password)))
         target.chmod(0o600)
+    for node, keys in node_keys.items():
+        node_keys_mod.save(args.out / node, keys)  # raw node keys, the layout of data/<node>/
     (args.out / "global_config.yaml").write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
     (args.out / "trust_roots.json").write_text(json.dumps(roots, indent=2) + "\n", encoding="utf-8")
     (args.out / "bad_policy_1sig.yaml").write_text(yaml.safe_dump({**doc, "signatures": doc["signatures"][:1]},
