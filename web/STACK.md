@@ -113,4 +113,4 @@ Se usa Impeccable (plugin de Claude Code) para las superficies nuevas. Flujo cor
 ## Pendiente
 
 - La infraestructura de AWS que se probó al inicio (`infra/`, sin subir al repo) desplegaba un prototipo anterior con base de datos y blockchain. No corresponde a este stack ni al blueprint; hay que rehacerla o descartarla.
-- La pantalla de `/` es provisional: repite lo que hacía el antiguo `ui/index.html` (cuatro botones y la lista de eventos) para poder probar el flujo completo.
+- La página `/` solo muestra el logo. El antiguo `ui/index.html` (cuatro botones y lista de eventos para probar el flujo) se borró y todavía no tiene reemplazo: mientras tanto el flujo se prueba con `pytest` o llamando a la API.

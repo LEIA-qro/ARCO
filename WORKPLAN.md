@@ -32,7 +32,7 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 | Bitácora encadenada | `common/audit.py` | 🟡 cadena sí, firma no | Perea |
 | Transporte entre nodos | `node/peers.py`, `node/main.py` | 🟡 HTTP sin mTLS | Diego Pasaye |
 | Hub (SSE + proxy) | `hub/app.py` | ✅ real | Felipe |
-| UI | `web/` (ver `web/STACK.md`; compilar con `npm run build`) | 🟡 placeholder funcional | Felipe |
+| UI | `web/` (ver `web/STACK.md`; compilar con `npm run build`) | 🔴 stack listo, sin pantallas | Felipe |
 | Datos sintéticos | `data/seed.py` | ✅ real (CURPs `XX…`) | todos |
 
 ## Tareas
