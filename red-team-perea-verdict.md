@@ -63,7 +63,7 @@ Source: *Ley de Protección de Datos Personales en Posesión de Sujetos Obligado
 ## 5. Q&A answers (section 4)
 
 1. **CURP from `req_hash`:** accepted, with new wording: *"`req_hash` es el SHA-256 del sobre cifrado, que lleva nonce aleatorio y llave efímera; nunca del JSON en claro. El log exportado es auditable pero no revela la CURP."*
-2. **How does CEA prove residence:** updated: *"El ciudadano da el número de cuenta de su recibo y el domicilio; CEA responde solo si coinciden y está activa. Si no, revisión documental, nunca rechazo. La transferencia se ampara en el art. 64 fr. II y CEA comunica su aviso conforme al art. 63."*
+2. **How does CEA prove residence:** *superseded by C22 and C24 in `BLUEPRINT.md`.* Current answer: *"El ciudadano da el número de cuenta de su recibo. CEA responde solo si la cuenta está activa en un municipio del estado; no viaja ningún domicilio. Si no, revisión documental, nunca rechazo. San Juan del Río tiene su propio organismo (JAPAM), así que ahí, por ahora, revisión documental. La transferencia se ampara en el art. 64 fr. II y CEA comunica su aviso conforme al art. 63."*
 3. **3-person IT team:** accepted, with an honest caveat: STI admins with root on node VMs are a trusted party, as they are today, and 2-of-3 signing stops them from changing policies alone.
 
 ---
