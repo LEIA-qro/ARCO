@@ -13,7 +13,6 @@ from common import config  # noqa: E402
 
 CONSONANTS = "BCDFGHJKLMNPQRSTVWXYZ"
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-MUNICIPIOS_CEA = config.POLICIES[1]["predicates"][0]["params"]["municipios"]
 
 # Fixed applicants used by the demo buttons and the tests.
 DEMO_ACTAS = [("XXAA050312HQTXXXA1", "2005-03-12"), ("XXAB900101MQTXXXA2", "1990-01-01")]
@@ -27,6 +26,7 @@ def fake_curp(rng: random.Random, born: date) -> str:
 
 
 def build(data_dir: Path, n: int = 500) -> None:
+    municipios = next(p for p in config.policies() if p["custodian"] == "cea")["predicates"][0]["params"]["municipios"]
     rng = random.Random(2026)
     config.DATA_DIR = data_dir
 
@@ -45,7 +45,7 @@ def build(data_dir: Path, n: int = 500) -> None:
     with sqlite3.connect(cea) as db:
         db.execute("CREATE TABLE cuentas (cuenta TEXT PRIMARY KEY, municipio TEXT NOT NULL, activa INTEGER NOT NULL)")
         rows = list(DEMO_CUENTAS)
-        rows += [(str(rng.randrange(10**8, 10**9)), rng.choice(MUNICIPIOS_CEA), int(rng.random() > 0.1))
+        rows += [(str(rng.randrange(10**8, 10**9)), rng.choice(municipios), int(rng.random() > 0.1))
                  for _ in range(n)]
         db.executemany("INSERT OR IGNORE INTO cuentas VALUES (?, ?, ?)", rows)
 

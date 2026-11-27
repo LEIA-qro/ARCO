@@ -26,7 +26,7 @@ def port_taken(port: int) -> bool:
 
 
 def main() -> None:
-    ports = {"hub": HUB_PORT}
+    ports = {"hub": HUB_PORT, "registry": urlparse(config.REGISTRY_URL).port}
     for node_id, cfg in config.CONFIG["nodes"].items():
         ports[f"{node_id} peer"] = cfg["peer_port"]
         ports[f"{node_id} local"] = cfg["local_port"]
@@ -37,7 +37,9 @@ def main() -> None:
 
     if not (config.DATA_DIR / "registro_civil" / "legacy.db").exists():
         subprocess.run([sys.executable, "data/seed.py"], cwd=ROOT, check=True)
-    commands = [[sys.executable, "-m", "uvicorn", "hub.app:app", "--host", "127.0.0.1",
+    commands = [[sys.executable, "-m", "uvicorn", "registry.app:app", "--host", "127.0.0.1",
+                 "--port", str(ports["registry"]), "--log-level", "warning"],
+                [sys.executable, "-m", "uvicorn", "hub.app:app", "--host", "127.0.0.1",
                  "--port", str(HUB_PORT), "--log-level", "warning"]]
     commands += [[sys.executable, "-m", "node.main", node_id] for node_id in config.NODE_IDS]
     procs = [subprocess.Popen(cmd, cwd=ROOT) for cmd in commands]

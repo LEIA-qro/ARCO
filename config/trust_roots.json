@@ -1,0 +1,20 @@
+{
+  "signers": {
+    "sti": "Vt2z94ujyIfRW-Qq8wSmleWqyhFiBzz0rIvshqKsLgw",
+    "dpo_sejuve": "0IXoFm3mRIobD7aQFNr8xWf497t_LXJ-gje1krsKVn0",
+    "dpo_registro_civil": "9YhIvq9cpB_tuaGj5c4wTMD3J0yXEiQ4IZjwLnYQ_us",
+    "dpo_cea": "1f_4wfIiSR-0zAND5MnjLRn3TZfyK5HaX5Z3OV3zyf0"
+  },
+  "quorums": [
+    [
+      "sti",
+      "dpo_sejuve",
+      "dpo_registro_civil"
+    ],
+    [
+      "sti",
+      "dpo_sejuve",
+      "dpo_cea"
+    ]
+  ]
+}
