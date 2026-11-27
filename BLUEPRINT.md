@@ -1,7 +1,8 @@
-# Verificar sin copiar: Blueprint (Overfitters, Hackathon Querétaro Digital 2026)
+# ARCO: Blueprint (Overfitters, Hackathon Querétaro Digital 2026)
 
-**Project:** Verificación de Mínima Divulgación, a federated connector between Querétaro state agencies.
+**Project:** **ARCO** (Arquitectura de Resguardo y Consulta Oficial): minimal-disclosure verification, a federated connector between Querétaro state agencies.
 **Tagline:** *Verificar sin copiar.*
+**On the name:** "ARCO" is also the standard acronym for the *derechos ARCO* (Acceso, Rectificación, Cancelación, Oposición; LPDPPSO Qro Arts. 37–51). In this document, **ARCO** is the project and the rights are always written **derechos ARCO**. The pitch uses the overlap on purpose (§5).
 **Status:** v3. Includes Neon's review (C1–C7) and Perea's red-team after verification (C8–C19). Verification notes: [red-team-perea-verdict.md](red-team-perea-verdict.md).
 
 ---
@@ -49,7 +50,7 @@ Train every answer to fit in 20 seconds, using the pattern *"Correcto, en la dem
 | 9 | **"What's the legal basis? Do you need consent?"** | Both directions are transfers between responsables: SEJUVE sends the CURP, the custodian sends back a verdict | **Art. 64 fr. II** LPDPPSO Qro (same exception in Art. 16 fr. II): no consent needed when the data is used for powers "propias, compatibles o análogas" with the original purpose. **Art. 60**: formalize with a convenio (not needed when exercising expressly conferred powers). **Art. 63**: the transferring party communicates its aviso de privacidad to the receiver. **Art. 61**: the receiver may use the data only for the transferred purpose (the legal anti-hoarding duty). **Arts. 68–70**: any system with transfers is "tratamiento intensivo" (Art. 69 fr. III), so an EIPD goes to the Comisión **30 days** before go-live. The guarantor named in the law is the Comisión de Transparencia y Acceso a la Información Pública (Infoqro). Its post-2025 status is unconfirmed, so don't name a successor. |
 | 10 | **"CEA water contracts are in the parents' name."** | A young person living with their parents isn't the account holder | The applicant gives the **CEA account number** printed on the bill plus the address. CEA answers `cuenta_activa_y_domicilio_coincide: true`. Knowing the account number is roughly what holding the bill proves today, without uploading it. No match → manual review, never rejection. CEA's aviso de privacidad must list this transfer (Art. 63). A typed address alone would be weaker than today's paper (C16). |
 | 11 | **"Registro Civil Qro only has people registered in Querétaro."** | RENAPO is federal (excluded) | Clear scope: *"Pilot coverage: people registered in Querétaro. Everyone else falls back to today's process, and we still remove most of the copies."* |
-| 12 | **"`false` auto-rejects a young person."** | Automated adverse decision | `false` **never** rejects; it sends the case to manual review. Rectification happens at the source (ARCO), and fixing it once fixes it everywhere. |
+| 12 | **"`false` auto-rejects a young person."** | Automated adverse decision | `false` **never** rejects; it sends the case to manual review. Rectification happens at the source (derechos ARCO), and fixing it once fixes it everywhere. |
 | 13 | **"Your dashboard sees everything, so it's a honeypot."** | The demo visualizer watches every node | **Metadata only** (pseudonyms, purpose, decision; never values). In production each agency sees its own node, and STI sees aggregates. UI label: *"Vista de demostración: solo metadatos."* |
 | 14 | **"Why not just deploy X-Road?"** | It's open source | *"X-Road moves data; we move assertions. Our contribution is the minimal-assertion layer, purpose enforcement, automatic ISO evidence and the citizen tracker, and it could run on top of X-Road in production. X-Road needs a central server, security servers, TSA and OCSP; that's heavy for a 3-person IT team."* |
 | 15 | **"Legacy DB integration is where breaches happen."** | A connector with SQL access is attack surface | Read-only user on a **column-restricted view**. Named, parameterized predicates. No SQL passthrough. |
@@ -222,7 +223,7 @@ def append(db, node_sk, entry: dict) -> dict:
 2. **Reconciliation (Must, C4):** join the requester and custodian logs on `tx_id`. Flag any entry that exists on only one side or whose `req_hash` differs.
 3. (Should) Check signed checkpoints `{node, seq, head_hash, ts}`, emitted on demand (before verify/export and after every deny) rather than by a 30 s daemon (C18).
 
-**ARCO:** logs hold pseudonyms, not PII. Retention follows the legal period, then purge. With blockchain you couldn't delete anything.
+**Derechos ARCO:** logs hold pseudonyms, not PII. Retention follows the legal period, then purge. With blockchain you couldn't delete anything.
 
 ### Q6. Payload schema
 
@@ -434,7 +435,7 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 | Security measures in a **sistema de gestión** | Arts. 25–28 | mTLS, E2EE, MFA, keys. Art. 28 requires the measures to be documented in a management system: the legal hook for an ISO 27001 ISMS |
 | Documento de seguridad | Arts. 29–30 | The evidence pack feeds its inventory, risk-analysis and monitoring sections |
 | Vulneraciones (breaches) | Arts. 31–35 (33 bitácora, 34 notice) | `incidentes.json` is the Art. 33 bitácora; the audit log gives the exact list of people to notify under Art. 34 |
-| ARCO | Arts. 37–51 | Access → citizen tracker; Rectification → at the custodian |
+| Derechos ARCO | Arts. 37–51 | Access → citizen tracker; Rectification → at the custodian |
 | Transferencias | Arts. 59–64 (60 convenio, 61 receiver duty, 63 notice, 64 fr. II) | Each query logged as a transfer with its legal basis |
 | EIPD | Arts. 68–72 (69 fr. III; 70: file 30 days before go-live) | The architecture and audit design are the EIPD input; the pilot plan includes the 30 days |
 
@@ -458,7 +459,7 @@ Time it. If it runs long, cut the crypto sentence. If the PQ spike failed, **rem
 > "Cada trámite pide los mismos documentos. Viajan por correo, se quedan en carpetas de cuatro dependencias. Si una cae, caen todas. Y ante la Ley de Protección de Datos del estado, la responsable es la dependencia, con equipos de TI de tres personas."
 
 **[0:50–1:10] Solution**
-> "Nuestra propuesta: verificar sin copiar. Cuando SEJUVE necesita saber si un joven tiene entre 18 y 29 años y vive en Querétaro, no pide documentos: le pregunta a la dependencia que ya tiene el dato, con un fundamento legal registrado, y recibe solo una respuesta: 'sí', firmada criptográficamente. El dato nunca sale de su dueño."
+> "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial. La idea es verificar sin copiar. Cuando SEJUVE necesita saber si un joven tiene entre 18 y 29 años y vive en Querétaro, no pide documentos: le pregunta a la dependencia que ya tiene el dato, con un fundamento legal registrado, y recibe solo una respuesta: 'sí', firmada criptográficamente. El dato nunca sale de su dueño."
 
 **[1:10–2:10] Live demo (second person clicks; demo mode pre-loaded)**
 > "Estas son cuatro dependencias corriendo en nuestras laptops, sin internet. La funcionaria de SEJUVE captura el folio… *[click]* la pregunta viaja cifrada a Registro Civil y a la CEA… *[green]* cumple. Documentos copiados: cero.
@@ -469,7 +470,12 @@ Time it. If it runs long, cut the crypto sentence. If the PQ spike failed, **rem
 > "Cada consulta genera evidencia de operación para ISO 27001 (control de acceso, bitácoras, criptografía) y aplica en código los principios de finalidad y proporcionalidad de la ley estatal. Lo que pide un auditor se exporta con un botón. Usamos cifrado híbrido post-cuántico, sin blockchain, sin nube, y el directorio central nunca ve un solo dato personal."
 
 **[2:35–3:00] Viability + close**
-> "Es software libre: una máquina virtual por dependencia, en el centro de datos del estado, encima de sus bases actuales, sin reescribir nada. Proponemos un piloto de 90 días: SEJUVE y Registro Civil, un programa. Y cada ciudadano puede ver quién consultó sus datos y para qué. Menos copias, menos fugas, menos carga para TI. Verificar sin copiar. Somos Overfitters."
+> "Es software libre: una máquina virtual por dependencia, en el centro de datos del estado, encima de sus bases actuales, sin reescribir nada. Proponemos un piloto de 90 días: SEJUVE y Registro Civil, un programa. Y cada ciudadano puede ver quién consultó sus datos y para qué: sus derechos ARCO se ejercen ante una sola fuente, sin perseguir copias. Menos copias, menos fugas, menos carga para TI. ARCO: verificar sin copiar. Somos Overfitters."
+
+### If a judge asks about the name
+> "Sí, es a propósito. Hoy un ciudadano no puede ejercer sus derechos ARCO sobre copias que no sabe que existen. Con ARCO el dato vive en una sola fuente y hay una bitácora de quién lo consultó."
+
+Never say "ARCO garantiza los derechos ARCO". It supports Acceso and Rectificación directly; Cancelación and Oposición are still handled by each agency's own process.
 
 ### Demo rules
 - One-button demo mode. Nobody types on stage.
