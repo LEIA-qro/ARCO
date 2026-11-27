@@ -18,14 +18,14 @@ El hook bloquea `git push` directo a `main`.
 2. `git switch -c <rol>/<tema>`. Ejemplos: `ds1/envelope`, `ds2/policy-deny`, `ds3/verifier`, `cs/hub-sse`, `rob/mtls`, `fix/replay-cache`.
 3. Commits chicos. Push de la rama: `git push -u origin HEAD`
 4. Abre el PR (`gh pr create --fill`) y llena la plantilla.
-5. CI en verde + **1 aprobación** de alguien más.
+5. Con el CI en verde, **haz el merge tú mismo**. No hace falta aprobación de nadie.
 6. **Squash merge** (es la única opción habilitada). La rama se borra sola.
 
-**Revisión:** quien recibe un PR lo revisa en **≤ 15 min** o avisa que no puede. Un PR abierto 1 hora bloquea a alguien.
+## Dueños por área
 
-## Quién revisa qué
+Si tu PR toca el área de otra persona, avísale en el chat del equipo. Es para coordinar, no para pedir permiso.
 
-| Área | Rutas | Revisa |
+| Área | Rutas | Dueño |
 |---|---|---|
 | Crypto | `common/crypto.py`, `common/jws.py` | DS1 |
 | Protocolo, policy, schemas | `node/`, `registry/`, `common/schemas.py` | DS2 |
@@ -33,7 +33,7 @@ El hook bloquea `git push` directo a `main`.
 | Hub y UI | `hub/`, `ui/` | CS |
 | PKI, red, ataques, scripts | `pki/`, `attacks/`, `run_all.ps1`, `docker-compose.yml` | Robótica |
 
-**Schemas congelados:** cualquier cambio a `common/schemas.py` necesita aprobación de DS2 y aviso en el chat del equipo antes del merge.
+**Schemas congelados:** antes de hacer merge de un cambio a `common/schemas.py`, avisa a DS2 y al equipo en el chat. Rompe el código de todos.
 
 ## Qué bloquea el CI
 
@@ -47,7 +47,7 @@ El hook bloquea `git push` directo a `main`.
 ## Feature freeze (T+18, ~08:00 sábado)
 
 - Solo ramas `fix/`.
-- Cada fix necesita **2 aprobaciones**, una de ellas de quien da la demo.
+- Avisa a quien da la demo antes de hacer merge de cualquier fix.
 - Nada de refactors, dependencias nuevas ni cambios de schema.
 
 ## Si se cae el Wi-Fi
@@ -63,5 +63,5 @@ GitHub deja de servir, el trabajo no se detiene:
    ```powershell
    git fetch .\ds1-envelope.bundle ds1/envelope:ds1/envelope
    ```
-3. Revisen en pareja frente a la pantalla y hagan merge local.
+3. Hagan merge local en la laptop de integración.
 4. Cuando regrese la red, la laptop de integración sube `main` y las ramas se cierran con PRs.
