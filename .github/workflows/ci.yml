@@ -80,3 +80,22 @@ jobs:
             exit 1
           fi
           echo "OK: commit belongs to a PR."
+
+  team-notes:
+    name: Team notes reminder
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Warn if code changed without a doc/team note
+        run: |
+          files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          code=$(echo "$files" | grep -E '\.(py|rs|ts|tsx|js|jsx|html|css)$' || true)
+          notes=$(echo "$files" | grep -E '^doc/team/[^/]+/[0-9]{4}-' || true)
+          if [ -n "$code" ] && [ -z "$notes" ]; then
+            echo "::warning title=Falta nota del equipo::Este PR cambia código pero no trae nota en doc/team/<persona>/. Ver AGENTS.md."
+          else
+            echo "OK"
+          fi
