@@ -5,6 +5,16 @@
 - [BLUEPRINT.md](BLUEPRINT.md): arquitectura, red-team, mapeo ISO 27001 / LPDPPSO Qro, plan del MVP y pitch
 - [CONTRIBUTING.md](CONTRIBUTING.md): flujo de ramas y PRs
 
+## Equipo
+
+| Rol | Integrante | GitHub |
+|---|---|---|
+| DS1, crypto (Ciencia de Datos) | Santiago Saldaña Subías | @SantiagoSaldanaS |
+| DS2, protocolo (Ciencia de Datos) | Felipe Pacheco Zamorano | @FelipeJackFox |
+| DS3, auditoría, cumplimiento y pitch (Ciencia de Datos) | Diego Perea León | @Perea094 |
+| Robótica / sistemas | Diego Alberto Pasaye González | @shapelessrodent |
+| CS / software (ITC) | Alondra Lizeth Landín Vega | @lizlandin |
+
 **Antes de tu primer push:**
 
 ```powershell
