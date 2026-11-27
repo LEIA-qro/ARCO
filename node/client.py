@@ -6,6 +6,7 @@ from common.schemas import Assertion, Deny, QueryRequest
 from common.util import new_id, now
 
 from . import peers
+from .alerts import ALERT_CODES, emit_alert
 
 
 async def query_custodian(*, me: str, custodian: str, purpose_code: str, policy_id: str,
@@ -39,9 +40,11 @@ async def query_custodian(*, me: str, custodian: str, purpose_code: str, policy_
 
     if answer["status"] == "deny":
         deny = Deny.model_validate(answer)
-        audit.append({**base, "direction": "in", "decision": "deny", "reason": deny.code})
+        audit.append({**base, "direction": "in", "decision": "deny", "reason": deny.code,
+                      "alert": deny.code in ALERT_CODES})
         events.emit(node=me, kind="deny", peer=custodian, purpose_code=purpose_code,
                     decision="deny", reason=deny.code, tx_id=req.jti, iso=["A.5.15", "A.8.15"])
+        emit_alert(me, deny.code, tx_id=req.jti, peer=custodian, purpose_code=purpose_code)
         return {"status": "deny", "code": deny.code, "tx_id": req.jti}
 
     assertion = Assertion.model_validate(answer)

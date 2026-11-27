@@ -4,11 +4,19 @@
     then open the URL it prints (http://127.0.0.1:8787 by default)
 
 Ports live in config/nodes.json. If one is taken, change it there.
+
+The web UI is compiled by CI into the web-build branch. If web/out/ is missing, it's
+downloaded from there with git (no Node needed). To get the latest build:
+
+    python run_all.py --web
 """
+import io
+import shutil
 import socket
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -17,6 +25,7 @@ from pki import make_ca
 
 ROOT = Path(__file__).resolve().parent
 HUB_PORT = urlparse(config.HUB_URL).port
+WEB_OUT = ROOT / "web" / "out"
 
 
 def port_taken(port: int) -> bool:
@@ -26,7 +35,23 @@ def port_taken(port: int) -> bool:
         return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
+def fetch_web_build(force: bool) -> None:
+    """Download the compiled web from the web-build branch into web/out/ (CI builds it on main)."""
+    if (WEB_OUT / "index.html").exists() and not force:
+        return
+    print("Bajando la web compilada (rama web-build)...")
+    if subprocess.run(["git", "fetch", "-q", "origin", "web-build"], cwd=ROOT).returncode != 0:
+        print("No se pudo bajar la web (¿sin red?). El hub arranca igual, sin interfaz.")
+        return
+    archive = subprocess.run(["git", "archive", "--format=zip", "FETCH_HEAD"],
+                             cwd=ROOT, capture_output=True, check=True).stdout
+    shutil.rmtree(WEB_OUT, ignore_errors=True)
+    zipfile.ZipFile(io.BytesIO(archive)).extractall(WEB_OUT)
+    print(f"Web lista en {WEB_OUT}")
+
+
 def main() -> None:
+    fetch_web_build(force="--web" in sys.argv)
     ports = {"hub": HUB_PORT, "registry": urlparse(config.REGISTRY_URL).port}
     for node_id, cfg in config.CONFIG["nodes"].items():
         ports[f"{node_id} peer"] = cfg["peer_port"]
