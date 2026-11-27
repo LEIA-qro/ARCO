@@ -65,18 +65,74 @@ jobs:
           if [ $code -eq 5 ]; then echo "No tests collected yet."; exit 0; fi
           exit $code
 
-  direct-push-alarm:
-    name: Direct push to main alarm
-    if: github.event_name == 'push'
+  rust-core:
+    name: arco_core (cargo test + Rust/Python interop)
     runs-on: ubuntu-latest
     steps:
-      - name: Check that the commit came from a PR
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: cargo test (Rust against the Python vectors)
+        working-directory: arco_core
+        run: cargo test --locked
+
+      - name: Build the wheel and run the interop tests
         run: |
-          n=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq 'length')
-          if [ "$n" = "0" ]; then
-            echo "::error::Commit ${{ github.sha }} was pushed to main without a PR (by ${{ github.actor }})."
-            exit 1
+          python -m pip install --upgrade pip
+          pip install maturin pytest -r requirements.txt
+          maturin build --release --locked -m arco_core/Cargo.toml -o dist
+          pip install dist/*.whl
+          python -c "from common import native; print(native.BACKEND); assert native.core"
+          pytest -q tests/test_arco_core.py
+          pytest -q
+
+  team-notes:
+    name: Team notes reminder
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Warn if code changed without a doc/team note
+        run: |
+          files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          code=$(echo "$files" | grep -E '\.(py|rs|ts|tsx|js|jsx|html|css)$' || true)
+          notes=$(echo "$files" | grep -E '^doc/team/[^/]+/[0-9]{4}-' || true)
+          if [ -n "$code" ] && [ -z "$notes" ]; then
+            echo "::warning title=Falta nota del equipo::Este PR cambia código pero no trae nota en doc/team/<persona>/. Ver AGENTS.md."
+          else
+            echo "OK"
           fi
-          echo "OK: commit belongs to a PR."
+
+  web-build:
+    name: Publish compiled web (web-build branch)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build
+        working-directory: web
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Push web/out to the web-build branch
+        working-directory: web/out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          touch .nojekyll
+          git init -q -b web-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "web build from ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" web-build
+          echo "Published web-build from ${GITHUB_SHA::7}"

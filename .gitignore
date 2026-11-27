@@ -21,6 +21,8 @@ pki/out/
 *.db-shm
 *.db-wal
 *.db-journal
+*.cache.yaml
+data/authority/
 
 # Offline install cache and generated evidence
 wheelhouse/
@@ -38,3 +40,6 @@ web/.next/
 web/out/
 *.tsbuildinfo
 next-env.d.ts
+
+# Rust (arco_core)
+arco_core/target/
