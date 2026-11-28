@@ -71,7 +71,11 @@ export function pendientesDe(rol: RolId, alerts: AlertItem[], dep: string | null
   return abiertas.length;
 }
 
-export function PanelShell({ children }: { children: React.ReactNode }) {
+/**
+ * `barra`: fija la barra lateral (true expandida, false colapsada) sin leer ni guardar la preferencia
+ * del navegador. Para montar el panel dentro de otra cosa (el pitch). Sin ella, todo sigue igual.
+ */
+export function PanelShell({ children, barra }: { children: React.ReactNode; barra?: boolean }) {
   const pathname = normalizarRuta(usePathname());
   const sesion = useSesion();
   const s = usePanelState();
@@ -83,11 +87,13 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
   const [open, setOpenState] = useState(!escena);
   const elegida = useRef<boolean | null>(null);
   useEffect(() => {
+    if (barra !== undefined) return;
     if (elegida.current === null) elegida.current = leerBarra();
     setOpenState(escena ? false : elegida.current);
-  }, [escena]);
+  }, [escena, barra]);
   const setOpen = useCallback(
     (v: boolean) => {
+      if (barra !== undefined) return;
       setOpenState(v);
       if (escena) return;
       elegida.current = v;
@@ -97,7 +103,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         /* sin almacenamiento: dura lo que la pestaña */
       }
     },
-    [escena],
+    [escena, barra],
   );
 
   useEffect(() => {
@@ -117,7 +123,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
   const titulo = vistaDe(pathname)?.titulo ?? "Panel";
 
   return (
-    <SidebarProvider open={open} onOpenChange={setOpen} className="min-h-svh">
+    <SidebarProvider open={barra ?? open} onOpenChange={setOpen} className="min-h-svh">
       <a
         href="#contenido"
         className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-50 focus-visible:rounded-md focus-visible:bg-background focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:ring-2 focus-visible:ring-ring"
@@ -149,7 +155,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
       <SidebarInset className="min-w-0">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 md:px-5">
-          <SidebarTrigger className="-ml-1" title={open ? "Colapsar la barra (⌘B)" : "Expandir la barra (⌘B)"} />
+          <SidebarTrigger className="-ml-1" title={(barra ?? open) ? "Colapsar la barra (⌘B)" : "Expandir la barra (⌘B)"} />
           <div className="mx-1 h-5 w-px bg-border" />
           <h1 className="min-w-0 shrink-0 truncate text-lg font-semibold tracking-tight">{titulo}</h1>
           <div className="ml-auto flex min-w-0 items-center gap-1.5 md:gap-3">

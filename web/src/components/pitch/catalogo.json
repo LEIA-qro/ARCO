@@ -228,6 +228,13 @@
           "tipo": "ui",
           "se_ve": "La partitura de /panel/red a lo ancho, con un carril por dependencia y los eventos de la consulta.",
           "recomendada": false
+        },
+        {
+          "id": "consulta-g",
+          "nombre": "Demo única · Verificar completo",
+          "tipo": "ui",
+          "se_ve": "La página real /panel/verificar/ a pantalla completa, con el shell del panel y la sesión de la operadora de SEJUVE; la cámara se acerca a donde pasa algo. Sin mapa.",
+          "recomendada": false
         }
       ]
     },
