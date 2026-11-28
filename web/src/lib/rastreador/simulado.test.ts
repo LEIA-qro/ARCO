@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { crearCliente } from "./cliente";
 import { CONTACTOS, CONTACTO_PENDIENTE } from "./contactos";
-import { EJEMPLOS } from "./simulado";
+import { EJEMPLOS, PREGUNTAS, PREGUNTA_GENERICA, preguntaDe, proyectar } from "./simulado";
 import { ErrorRastreador } from "./tipos";
 import { T, curpVisible, curpValida, desenlaceTexto, fechaLegible, fraseTexto, ordenarConsultas, referenciaLegible } from "./textos";
 
@@ -62,8 +62,24 @@ describe("formato para la persona", () => {
     const rc = bloqueo.find((c) => c.custodio === "registro_civil")!;
     expect(fraseTexto(rc)).toBe("SEJUVE preguntó a Registro Civil si cumples la edad del programa, para Juventudes 2026.");
     expect(desenlaceTexto(rc)).toEqual({ titulo: "Respondió sí o no", detalle: "No envió tu acta." });
-    expect(fraseTexto(bloqueo[0])).toMatch(/^SEJUVE intentó preguntar a Finanzas /);
+    expect(fraseTexto(bloqueo[0])).toBe("SEJUVE intentó preguntar a Finanzas si tienes adeudos, para Juventudes 2026.");
     expect(desenlaceTexto(bloqueo[0]).titulo).toBe("Se bloqueó");
+  });
+
+  it("la pregunta sale de la lista cerrada, igual si se respondió o se bloqueó", () => {
+    const base = { tx_id: "0".repeat(32), ts: "2026-11-27T10:42:00-06:00", requester: "sejuve", custodian: "finanzas", officer_ref: "x", subject_pseudonym: "x", purpose_code: "SEJUVE-JUVENTUDES-2026" } as const;
+    for (const predicate of Object.keys(PREGUNTAS)) {
+      const si = proyectar({ ...base, predicate, legal_basis: "x", decision: "allow" });
+      const no = proyectar({ ...base, predicate, legal_basis: null, decision: "deny" });
+      expect(si.pregunta).toBe(PREGUNTAS[predicate]);
+      expect(no.pregunta).toBe(si.pregunta);
+    }
+  });
+
+  it("un predicado desconocido usa el texto genérico, nunca lo que venga en la petición", () => {
+    expect(preguntaDe("<b>lo que sea</b>")).toBe(PREGUNTA_GENERICA);
+    expect(preguntaDe("constructor")).toBe(PREGUNTA_GENERICA);
+    expect(preguntaDe("otro")).toBe(PREGUNTA_GENERICA);
   });
 
   it("fecha en hora de Querétaro", () => {
