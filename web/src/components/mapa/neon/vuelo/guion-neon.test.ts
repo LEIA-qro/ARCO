@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CICLO, DUR, F, MOMENTOS, RETIRO, SOLICITUDES, T_QUIETO } from "../../guion";
-import { alturasGuion, arcosGuion, CONSULTAS, cercania, faseGuion, lucesGuion, PROTAGONISTAS } from "./guion-neon";
+import { alturasGuion, arcosGuion, CONSULTAS, cercania, faseGuion, lucesGuion, marcasGuion, PROTAGONISTAS } from "./guion-neon";
 import { prepararCamaraGuion, tomaEn, tomasGuion } from "./camara-guion";
 import { cima, VUELO } from "./partitura";
 import { ids, type SedeVuelo } from "./sedes-vuelo";
@@ -131,5 +131,20 @@ describe("cámara del guion con la lente neon", () => {
       expect(Math.abs(k.inclinacion - prev.inclinacion)).toBeLessThan(2);
       prev = k;
     }
+  });
+
+  it("plano general limpio: en el estado no hay pines ni rótulos y ya están completos en cada consulta", () => {
+    expect(marcasGuion(MOMENTOS.estado, true)).toBe(0);
+    for (const t of [MOMENTOS.pregunta, MOMENTOS.firmado, MOMENTOS.bloqueo, MOMENTOS.resumen]) expect(marcasGuion(t, true)).toBe(1);
+    // aparecen sin saltos mientras la cámara baja
+    let antes = 0;
+    for (let t = MOMENTOS.estado; t <= MOMENTOS.pregunta; t += 0.05) {
+      const v = marcasGuion(t, true);
+      expect(v).toBeGreaterThanOrEqual(antes);
+      expect(v - antes).toBeLessThan(0.2);
+      antes = v;
+    }
+    // sin la opción (pitch), todo igual que siempre
+    for (const t of [MOMENTOS.estado, MOMENTOS.firmado]) expect(marcasGuion(t, false)).toBe(1);
   });
 });

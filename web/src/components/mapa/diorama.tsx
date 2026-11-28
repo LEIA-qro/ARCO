@@ -58,6 +58,11 @@ export interface PropsDiorama {
   /** nombres de los municipios en el plano general (apagados por omisión; se desvanecen al acercarse) */
   nombres?: boolean;
   /**
+   * Plano general limpio (inicio): en el estado completo solo se ve el mapa, sin pines, rótulos ni
+   * nombres de municipio; pines y rótulos aparecen cuando la cámara se acerca. Gana sobre `nombres`.
+   */
+  planoLimpio?: boolean;
+  /**
    * Instante del guion fijado desde fuera (el pitch lo usa al congelar o con movimiento reducido).
    * Un número congela ahí y gana sobre `?t=`; `null` = no leer `?t=` (el pitch usa `?t=` para sus
    * propios segundos). Sin la prop, manda `?t=` como siempre.
@@ -70,7 +75,7 @@ export interface PropsDiorama {
   className?: string;
 }
 
-export function Diorama({ zonaSegura, quieto = false, conductor, nombres = false, instante: fijo, fondo, children, className }: PropsDiorama) {
+export function Diorama({ zonaSegura, quieto = false, conductor, nombres = false, planoLimpio = false, instante: fijo, fondo, children, className }: PropsDiorama) {
   const reduce = useReducedMotion();
   const deUrl = useInstante();
   const instante = fijo !== undefined ? fijo : deUrl;
@@ -141,6 +146,7 @@ export function Diorama({ zonaSegura, quieto = false, conductor, nombres = false
       pintorRef.current ??= crearGuionNeon(capas, poppins.style.fontFamily);
       if (!pintorRef.current) return;
       pintorRef.current.opciones.nombres = nombres;
+      pintorRef.current.opciones.planoLimpio = planoLimpio;
       pintorRef.current.medir({ w, h, seguro: zona.current(r, w, h) });
       quieta();
     };
@@ -173,7 +179,7 @@ export function Diorama({ zonaSegura, quieto = false, conductor, nombres = false
       document.removeEventListener("visibilitychange", alVisibilidad);
       window.removeEventListener("pointermove", mover);
     };
-  }, [congelado, nombres, estatico, conductor]);
+  }, [congelado, nombres, planoLimpio, estatico, conductor]);
 
   return (
     <div ref={raiz} className={cn(estilo.diorama, className)} data-fase={fase}>
