@@ -18,14 +18,22 @@ proyector. `/pitch/presentador/` es la vista de quien habla (otra ventana del MI
 | Tecla | Qué hace |
 |---|---|
 | → · espacio · AvPág · Enter · clic | siguiente beat (o la escena siguiente) |
-| ← · RePág · Retroceso | beat anterior; en el primero, cruza a la escena previa ya terminada. Apaga el automático |
+| ← · RePág · Retroceso | beat anterior; en el primero, cruza a la escena previa ya terminada. Apaga el automático. Durante un fundido, regresa a la que salía tal como estaba |
 | Inicio / Fin | al primer cuadro del gancho (reloj en cero) / al último cuadro del cierre |
-| `R` | monta de nuevo la escena actual desde su primer beat |
+| `R` | monta de nuevo la escena actual desde su primer beat (en el gancho, también pone el reloj en cero) |
 | `F` · Esc | pantalla completa · salir de ella (Esc no hace nada más) |
-| `B` · `.` | pantalla en negro (cualquier otra tecla la quita) |
+| `B` · `.` | pantalla en negro. Con el negro puesto, la siguiente tecla, clic u orden SOLO lo quita (no avanza a ciegas) |
 | `A` | automático desde donde va |
-| `P` | abre la vista de presentador |
+| `P` | abre la vista de presentador (en su propia ventana) |
 | F5 | se ignora (hay clickers que lo mandan) |
+
+- Una tecla sostenida cuenta una vez (se ignora la auto-repetición). Dos avances a menos de 90 ms (clic más tecla,
+  rebote del clicker) cuentan como uno; el doble clic, como un clic. Una ráfaga deliberada pasa entera.
+- Con el foco en un enlace o botón (tras usarlo con el ratón) las teclas siguen siendo del clicker; solo si se llegó
+  con Tab, Enter y espacio son del enlace. Clic derecho, selección de texto, traducción del navegador, el gesto
+  «atrás» del trackpad, Cmd/Alt+← y los botones laterales del ratón no hacen nada. Se pide Wake Lock.
+- **Reloj de los 3:00**: arranca con el clic que echa a andar el contador y SOLO vuelve a cero con Inicio o con R en
+  el gancho. Regresar con ← al primer cuadro del gancho no lo toca.
 
 Un clicker manda AvPág/RePág o flechas: valen todas. No hay controles en pantalla: el cursor se esconde a los 2 s
 sin moverse y el indicador (`consulta-g · beat 4/7 · escena 4/7`) solo sale al mover el puntero o con R, A, Inicio y Fin.
@@ -47,8 +55,12 @@ va entre paréntesis al principio es acotación y sale tenue) y la del siguiente
 contra los 3:00 (a los 2:30 cambia de color y dice «Ve cerrando»; a los 3:00 se invierte y cuenta lo que va de más),
 cuánto falta para el clic que marca el plan y el tiempo objetivo de cada escena. Se sincroniza con `/pitch/` por
 `BroadcastChannel` (`arco-pitch`): mismo navegador y mismo origen, sin red. Las dos ventanas pueden avanzar (teclas
-o los botones de la vista). La dueña del estado es `/pitch/`: si no está abierta, la vista lo dice y ofrece abrirla;
-`/pitch/` funciona sola. No cruza a otro navegador ni a otro dispositivo.
+o los botones de la vista; B/. y A también desde la vista, que dice «En negro»). La dueña del estado es `/pitch/`: si
+no está abierta, la vista lo dice y ofrece abrirla en una ventana aparte DONDE IBA (posición y reloj); `/pitch/`
+funciona sola. No cruza a otro navegador ni a otro dispositivo. Con dos o más ventanas del público abiertas la vista
+sigue a una sola (la que se está viendo; luego la que ya arrancó; luego la más nueva), solo esa obedece sus órdenes,
+y avisa «Hay más de una pantalla del público abierta». Si la ventana del público queda oculta (otra pestaña encima),
+sigue corriendo: un clic de la vista cruza de escena con un solo clic y los beats encadenados entran solos.
 
 **Cambiar la secuencia** (`presentacion/secuencia.ts`). Por omisión son las `ELEGIDAS` de `archivo.ts` en el orden de
 los momentos. Para probar otra escena en un momento, una línea en `CAMBIOS`: `{ piloto: "piloto-g" }` (`null` quita el
@@ -65,9 +77,11 @@ Graba también `?auto=1&tema=claro` por si el proyector lava los negros.
 **Cómo está hecho** (`presentacion/`): `control.ts` es el mando, fuera de React (capas, posición, reloj compartido,
 automático, canal); `presentacion.tsx` pinta las capas en un solo `Lienzo`; `plan.ts` son los tiempos y el hash.
 
-- *Pre-carga:* cuando la escena actual ya está quieta en su última espera, la siguiente se monta invisible y con el
-  reloj en pausa (`EscenaViva pausada`). El clic solo la enciende: el cruce no pierde cuadros. Si el clic llega antes,
-  se monta en ese momento y entra dos cuadros después.
+- *Pre-carga:* cuando la escena actual ya está quieta en su penúltima o última espera, la siguiente se monta
+  invisible y con el reloj en pausa (`EscenaViva pausada`), en tiempo ocioso y como transición de React (en trozos);
+  su mapa se queda en un cuadro fijo (no pinta a 60 cps) y la demo monta su login en una segunda tarea
+  (`useSegundoMontaje`). Si se regresa antes de esa zona, la pre-cargada se desmonta. El clic solo la enciende: el
+  cruce no pierde cuadros. Si el clic llega antes, se monta en ese momento y entra dos cuadros después.
 - *Fundido:* la que entra sube de 0 a 1 ENCIMA de la saliente, que sigue opaca: no se pasa por el fondo. A los 0.54 s
   la saliente se desmonta. Nunca hay más de dos escenas montadas; la demo (`consulta-g`, con el login y su mapa en
   WebGL) solo convive con sus vecinas, que son ligeras, y su mapa se va cuando el login se disuelve.
@@ -260,14 +274,16 @@ Qué inyecta (nada global de la pestaña cambia):
 
 Límites que siguen ahí:
 
-- **Cortes responsivos** (`md:`, `lg:`, `xl:`) y `useIsMobile` miran la VENTANA real, no la caja: con menos de 1280 px de
-  ancho real el layout cambia (menos de 1024, una columna; menos de 768, la barra se vuelve cajón). Proyecta a 1280 o más.
-- **Fuente hub** (`?fuente=hub` recordado en la pestaña o `NEXT_PUBLIC_ARCO_HUB=1`): el shell abre el SSE real y pinta
-  los puntos «Nodo / Hub», y Verificar cambia el texto de la cuota. El pitch se ensaya y se proyecta en simulación.
+- **Cortes responsivos**: dentro del lienzo (`data-escritorio`, `globals.css`) `sm:`…`2xl:` valen siempre, como en la
+  ventana de 1920 px del diseño: a 1366×768, 1280×720, 1024×768 y con zoom 90–110 % la demo se ve igual. Lo único que
+  sigue mirando la ventana es `useIsMobile` (JS): con menos de **768 px CSS** de ancho la barra se vuelve cajón. Ese es
+  el mínimo soportado.
+- **Fuente**: en `/pitch/` el panel va siempre en simulación (`enPresentacion()` en `panel/lib/source.ts`), aunque la
+  pestaña recuerde `?fuente=hub`; y las horas se escriben en hora de Querétaro, sea cual sea la zona del equipo.
+- **Shell incrustado** (`PanelShell incrustado`): sin ⌘K ni paleta, sin avisos y sin pre-carga de rutas (cero peticiones).
 - **`usePanelState`**: la cuota («Consultas esta hora») sale del estado de la pestaña; si alguien verificó en el panel en
   esa misma pestaña, el número no es 0.
 - **Animaciones propias** del producto (entrada de filas, la hoja, el colapso de la barra) corren con el reloj real.
-- **`Link`** dentro de la página sigue precargando rutas del mismo origen (como en el producto). Es `inert`: no se clica.
 
 **Montar otra página** (p. ej. `/panel/evidencia/`):
 
