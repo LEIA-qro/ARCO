@@ -20,9 +20,9 @@
 *Visual `/pitch`: `<CountUp>` **`12.6`** trámites/persona al año — Querétaro 1.er lugar nacional (INEGI ENCIG 2025) → contraste 2 columnas: **Hoy** (PDFs duplicados) vs. **ARCO** (0 copias).*
 > "Querétaro es **primer lugar nacional con ~13 trámites por persona al año**, reflejo de nuestra actividad económica. Pero hoy cada trámite pide los mismos documentos: viajan por correo y se quedan en carpetas de cuatro dependencias, operadas por equipos de TI de tres personas. Copias vulnerables, trámites lentos y miedo legal a compartir datos. **No son tres problemas: es un solo fallo de arquitectura — copiar para verificar.**"
 
-### `[0:50–1:10]` Solución + Analogía Instantánea
-*Visual `/pitch`: animación minimalista "Tarjeta → Terminal → Check verde `APROBADO`" (cero datos guardados).*
-> "Les presentamos **ARCO**: Arquitectura de Resguardo y Consulta Oficial. Funciona como una terminal bancaria: el comercio nunca se queda con tu cuenta, solo recibe un *'aprobado'* del banco. Con ARCO, cuando SEJUVE necesita validar que un joven tiene entre 18 y 29 años y vive en Querétaro, no pide documentos: consulta a la dependencia dueña del dato, con un fundamento legal registrado, y recibe solo un **'sí'** firmado criptográficamente. El dato nunca sale de su dueño."
+### `[0:50–1:10]` Solución (Directo al Grano — Sin Analogía Bancaria)
+*Visual `/pitch`: flujo literal limpio: `SEJUVE` → `¿18–29 años?` → `Registro Civil` → **`✓ SÍ`** · `SEJUVE` → `¿Vive en Querétaro?` → `CEA` → **`✓ SÍ`** · Pie: `Documentos copiados: 0`.*
+> "Les presentamos **ARCO**. ¿Pero qué es? ARCO es un puente que permite a las instituciones confirmar requisitos entre sí con preguntas simples de sí o no. Por ejemplo: SEJUVE confirma edad y domicilio directo con Registro Civil y CEA, sin pedir papeles, sin quedarse con ningún dato y con total validez oficial."
 
 ### `[1:10–2:10]` Demo en vivo (embebida en `/pitch`, clics pre-cargados)
 *Visual `/pitch`: transición al grafo vivo de 4 dependencias (cables/paquetes azul → verde → rojo) + barra superior `Documentos copiados: 0`.*
