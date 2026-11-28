@@ -13,3 +13,11 @@ export const ENTRADA =
   "h-12 rounded-lg bg-background px-3.5 text-[17px] md:text-[17px] dark:bg-input/20";
 
 export const TITULO = "text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.022em] text-foreground outline-none sm:text-[2rem]";
+
+/**
+ * Error de captura sin rojo: el rojo (`--destructive` = `--blocked`) queda para "Se bloqueó". Un campo
+ * inválido lleva un borde neutro más marcado; el aviso dice qué falta, con icono.
+ */
+export const INVALIDO_NEUTRO =
+  "aria-invalid:border-foreground/45 aria-invalid:ring-foreground/10 dark:aria-invalid:border-foreground/45 dark:aria-invalid:ring-foreground/15";
+export const OPCION_INVALIDA = "border-foreground/45";
