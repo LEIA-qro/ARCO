@@ -202,6 +202,9 @@ export async function unauthorizedPredial(req: VerifyRequest): Promise<{ code: D
       throw new VerifyFailed(toFailure(e));
     }
   }
+  // sale del nodo de SEJUVE: si no hay conexión, ni siquiera llega a Finanzas (como mockVerify)
+  await sleep(180);
+  if (getPanelState().mock.nodeDown) throw new VerifyFailed({ kind: "sin_conexion" });
   const tx_id = hex32();
   await store.inject([ev({ node: "sejuve", kind: "attack", peer: "finanzas", purpose_code: null, reason: "unauthorized_purpose", iso: ["A.5.15"] })], 0);
   await store.inject(denyEvents("finanzas", tx_id, "POLICY_NO_PURPOSE"), 260);
