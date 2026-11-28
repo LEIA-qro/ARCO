@@ -26,7 +26,7 @@ SUBSCRIBER_QUEUE_MAX = 500  # per SSE client; a client that stops reading can't 
 PING_SECONDS = 15
 UPSTREAM_TIMEOUT = 10
 # Response headers of the SEJUVE local API that the officer UI needs (node/app.py · local_denial).
-FORWARDED_RESPONSE_HEADERS = ("retry-after", "x-arco-tx-id")
+FORWARDED_RESPONSE_HEADERS = ("retry-after", "x-arco-tx-id", "www-authenticate")
 
 
 @app.post("/internal/event")
@@ -87,7 +87,9 @@ async def officer_proxy(path: str, request: Request) -> Response:
         async with _upstream_client() as client:
             upstream = await client.request(
                 request.method, url, content=await request.body(),
-                headers={"content-type": request.headers.get("content-type", "application/json")})
+                headers={"content-type": request.headers.get("content-type", "application/json"),
+                         **({"authorization": request.headers["authorization"]}
+                            if "authorization" in request.headers else {})})
     except httpx.TimeoutException:
         return _upstream_error(504, "upstream_timeout",
                                "SEJUVE tardó demasiado en responder. Intenta de nuevo.")
