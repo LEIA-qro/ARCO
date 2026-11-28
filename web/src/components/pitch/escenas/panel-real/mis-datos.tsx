@@ -8,7 +8,7 @@
  * simulación con relojes reales. El paso de la lista es de presentación y recibe todo por props.
  */
 import { Clock, Flag, UserRound } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "cn";
 import { FormularioDenuncia } from "@/components/mis-datos/denuncia";
@@ -85,10 +85,31 @@ export const SOLO_FORMULARIO = `${COMUN} [&_main>div>div:first-child]:hidden`;
 /** selectores de lo que el cursor toca en el cierre (para `usePuntos`) */
 export const SEL_MIS_DATOS = { fila: "main li > button", denunciar: "[data-denunciar]" } as const;
 
-/** Pinta `children` dentro de un nodo real ya montado (el primero que cumple `selector` bajo `raiz`). */
-function Injerto({ raiz, selector, dep, children }: { raiz: RefObject<HTMLElement | null>; selector: string; dep: unknown; children: ReactNode }) {
+/**
+ * Pinta `children` dentro de un nodo real ya montado (el primero que cumple `selector` bajo `raiz`).
+ *
+ * `raiz` es el ELEMENTO (un estado puesto con ref de callback), no un `RefObject`: los efectos de un
+ * hijo corren antes de que React le ponga el ref a su padre, así que con `useRef` aquí `raiz.current`
+ * era `null` en el primer efecto y el injerto no aparecía nunca si nada más volvía a dispararlo (pasaba
+ * al llegar al cierre con las consultas ya cargadas: sin desplegable, sin botón, sin perfil). Además se
+ * observa el DOM: si el nodo destino llega después o React lo reemplaza, el injerto lo sigue.
+ */
+function Injerto({ raiz, selector, alInjertar, children }: { raiz: HTMLElement | null; selector: string; alInjertar?: () => void; children: ReactNode }) {
   const [nodo, setNodo] = useState<Element | null>(null);
-  useLayoutEffect(() => setNodo(raiz.current?.querySelector(selector) ?? null), [raiz, selector, dep]);
+  useLayoutEffect(() => {
+    if (!raiz) return;
+    const buscar = () => setNodo((previo) => (previo && previo.isConnected && raiz.contains(previo) && previo.matches(selector) ? previo : raiz.querySelector(selector)));
+    buscar();
+    const mo = new MutationObserver(buscar);
+    mo.observe(raiz, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [raiz, selector]);
+  // avisa cuando el injerto ya está en el DOM (para volver a medir lo que el cursor va a tocar)
+  const aviso = useRef(alInjertar);
+  aviso.current = alInjertar;
+  useLayoutEffect(() => {
+    if (nodo) aviso.current?.();
+  }, [nodo]);
   return nodo ? createPortal(children, nodo) : null;
 }
 
@@ -122,26 +143,26 @@ function Desplegable({ abre, children }: { abre: (c: Cuadro) => number; children
  * La lista con UNA incidencia (el intento bloqueado), el perfil de la persona y la tarjeta que se
  * despliega con «Denunciar esta consulta».
  */
-export function CuerpoIncidencia({ consultas, abre }: { consultas: ConsultaCiudadana[]; abre: (c: Cuadro) => number }) {
-  const raiz = useRef<HTMLDivElement>(null);
+export function CuerpoIncidencia({ consultas, abre, alInjertar }: { consultas: ConsultaCiudadana[]; abre: (c: Cuadro) => number; alInjertar?: () => void }) {
+  const [raiz, setRaiz] = useState<HTMLDivElement | null>(null);
   const lista = consultas.filter((c) => c.desenlace === "bloqueada");
   return (
-    <div ref={raiz} className="contents">
+    <div ref={setRaiz} className="contents">
       <MarcoMisDatos>
         <TusConsultas consultas={lista} curpMascara={curpVisible(PERSONA.curp)} onAbrir={nada} onSalir={nada} />
       </MarcoMisDatos>
       {/* el perfil: quién está viendo sus datos */}
-      <Injerto raiz={raiz} selector="main > div > div:first-child" dep={lista.length}>
+      <Injerto raiz={raiz} selector="main > div > div:first-child">
         <span className="order-first grid size-11 shrink-0 place-items-center rounded-full bg-secondary text-brand dark:text-signal-ink">
           <UserRound className="size-6" aria-hidden="true" />
         </span>
       </Injerto>
       {/* el reloj de la pastilla de la fecha */}
-      <Injerto raiz={raiz} selector="main li time" dep={lista.length}>
+      <Injerto raiz={raiz} selector="main li time">
         <Clock className="order-first size-4 shrink-0" aria-hidden="true" />
       </Injerto>
       {/* la acción, dentro de la misma tarjeta */}
-      <Injerto raiz={raiz} selector="main li" dep={lista.length}>
+      <Injerto raiz={raiz} selector="main li" alInjertar={alInjertar}>
         <Desplegable abre={abre}>
           <Button data-denunciar className={cn(BOTON_PRINCIPAL, "gap-2")}>
             <Flag className="size-5" aria-hidden="true" />
