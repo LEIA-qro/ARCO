@@ -1,11 +1,16 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { useQueryParam, usePanelEvents } from "../lib/hooks";
-import { EvidencePanel, IsoControlList, useEvidence } from "./evidence";
+import { useNodoVista } from "../bitacora/nodo-vista";
+import { useQueryParam } from "../lib/hooks";
+import { useHubAudit } from "../lib/ledger";
+import { Desfase } from "../shell/desfase";
+import { EvidencePanel, useEvidence } from "./evidence";
 
+/** Paquete de evidencia del nodo de la sesión. `?estado=generado` lo arma al abrir (para revisar). */
 export function EvidencePage() {
-  const c = useEvidence();
-  const events = usePanelEvents();
+  const nv = useNodoVista();
+  useHubAudit();
+  const c = useEvidence({ node: nv.node, ritmo: false });
   const estado = useQueryParam("estado");
   const ran = useRef(false);
   useEffect(() => {
@@ -14,14 +19,9 @@ export function EvidencePage() {
     void c.generate(true);
   }, [estado, c]);
   return (
-    <div className="px-5 py-6 md:px-8 md:py-8">
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <EvidencePanel c={c} />
-        <aside>
-          <h2 className="mb-2 text-[15px] font-semibold">Controles con evidencia</h2>
-          <IsoControlList events={events} />
-        </aside>
-      </div>
+    <div className="max-w-5xl space-y-6 px-5 py-6 md:px-8 md:py-8">
+      <Desfase id="evidencia-cli" />
+      <EvidencePanel c={c} />
     </div>
   );
 }

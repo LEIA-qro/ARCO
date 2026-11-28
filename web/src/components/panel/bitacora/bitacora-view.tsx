@@ -1,6 +1,6 @@
 "use client";
 import { motion, useReducedMotion } from "motion/react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, CornerDownRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -9,11 +9,11 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { groupTransactions } from "@/lib/arco/derive";
 import { nodeLabel, purposeLabel, reasonLabel } from "@/lib/arco/labels";
 import type { AuditEntry } from "@/lib/arco/types";
-import { IsoControlList } from "../evidencia/evidence";
-import { fmtHora, usePanelEvents } from "../lib/hooks";
-import { ledgerEntries, useHubAudit, type LedgerNode } from "../lib/ledger";
-import { getPanelStore } from "../lib/source";
+import { fmtHora, usePanelEvents, useQueryParam } from "../lib/hooks";
+import { LEDGER_NODES, ledgerEntries, useHubAudit, type LedgerNode } from "../lib/ledger";
 import { TxScore } from "../red/tx-sheet";
+import { Desfase } from "../shell/desfase";
+import { SelectorNodo, useNodoVista } from "./nodo-vista";
 
 type Filter = "todo" | "permitidas" | "bloqueadas" | "incidentes" | "alertas";
 
@@ -46,17 +46,25 @@ const peerOf = (e: AuditEntry) => ("peer" in e ? e.peer : null);
 const txOf = (e: AuditEntry) => ("tx_id" in e ? e.tx_id : null);
 const alertOf = (e: AuditEntry) => ("alert" in e ? e.alert : false);
 
-export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
+/**
+ * Bitácora de un nodo (R4: la de su dependencia; R6: selector de nodo en la simulación). `?q=` abre
+ * la búsqueda con un tx_id (lo usan Ataques y la ficha de Incidentes).
+ */
+export function BitacoraView() {
+  const nv = useNodoVista();
+  const node = nv.node;
   const { error } = useHubAudit();
   const events = usePanelEvents();
   const reduce = useReducedMotion();
   const [filter, setFilter] = useState<Filter>("todo");
   const [q, setQ] = useState("");
-  const [iso, setIso] = useState<string | null>(null);
+  const qInicial = useQueryParam("q");
+  useEffect(() => {
+    if (qInicial) setQ(qInicial);
+  }, [qInicial]);
   const [sel, setSel] = useState<AuditEntry | null>(null);
   const entries = ledgerEntries(node);
   const txs = useMemo(() => groupTransactions(events), [events]);
-  const isoByTx = useMemo(() => new Map(txs.map((t) => [t.tx_id, t.iso])), [txs]);
 
   // filas presentes al montar: no se animan (el historial no se anima)
   const seen = useRef<Set<number> | null>(null);
@@ -71,27 +79,27 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
         if (filter === "bloqueadas" && e.decision !== "deny") return false;
         if (filter === "incidentes" && e.decision !== "incident") return false;
         if (filter === "alertas" && !alertOf(e)) return false;
-        if (iso) {
-          const t = txOf(e);
-          if (!t || !(isoByTx.get(t) ?? []).includes(iso)) return false;
-        }
         if (qq) {
           const hay = [txOf(e), "subject_pseudonym" in e ? e.subject_pseudonym : "", e.hash].join(" ").toLowerCase();
           if (!hay.includes(qq)) return false;
         }
         return true;
       });
-  }, [entries, filter, q, iso, isoByTx]);
+  }, [entries, filter, q]);
   const rows = matched.slice(0, 200);
 
   const selTx = sel && txOf(sel) ? txs.find((t) => t.tx_id === txOf(sel)) ?? null : null;
-  const hub = getPanelStore().source === "hub";
+  const hub = nv.hub;
 
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
       {hub && error && <p className="mb-4 text-blocked">No se pudo leer la bitácora del nodo: {error}</p>}
-      <div className="grid gap-8 2xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <section className="min-w-0">
+      {nv.elige && (
+        <div className="mb-4">
+          <SelectorNodo n={nv} />
+        </div>
+      )}
+      <section className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-3">
             <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
               <TabsList>
@@ -102,11 +110,6 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
                 <TabsTrigger value="alertas">Alertas</TabsTrigger>
               </TabsList>
             </Tabs>
-            {iso && (
-              <button type="button" className="rounded-md border px-2 py-1 font-mono text-xs hover:bg-muted" onClick={() => setIso(null)}>
-                {iso} ✕
-              </button>
-            )}
             <span className="ml-auto font-mono text-sm text-muted-foreground tabular">
               {matched.length} de {entries.length}
             </span>
@@ -171,12 +174,7 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
               </TableBody>
             </Table>
           </div>
-        </section>
-        <aside>
-          <h2 className="mb-2 text-[15px] font-semibold">Controles ISO con evidencia</h2>
-          <IsoControlList events={events} onPick={(c) => setIso(c === iso ? null : c)} active={iso} />
-        </aside>
-      </div>
+      </section>
 
       <Sheet open={Boolean(sel)} onOpenChange={(v) => !v && setSel(null)}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
@@ -187,7 +185,7 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
                   <DecisionBadge e={sel} /> <Direction e={sel} />
                 </SheetTitle>
                 <SheetDescription>
-                  seq {sel.seq} · {peerOf(sel) ? nodeLabel(peerOf(sel)) : "se resolvió en SEJUVE"}
+                  seq {sel.seq} · {peerOf(sel) ? nodeLabel(peerOf(sel)) : `se resolvió en ${nodeLabel(node)}`}
                 </SheetDescription>
               </SheetHeader>
               <div className="space-y-6 px-4 pb-6">
@@ -205,7 +203,7 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
                     </div>
                   ))}
                 </dl>
-                <Reconcile e={sel} />
+                <Reconcile e={sel} node={node} hub={hub} />
               </div>
             </>
           )}
@@ -215,11 +213,13 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
   );
 }
 
-function Reconcile({ e }: { e: AuditEntry }) {
-  const peer = peerOf(e) as LedgerNode | null;
+/** La contraparte registra el mismo tx_id (solo simulación: con hub solo se lee SEJUVE). */
+function Reconcile({ e, node, hub }: { e: AuditEntry; node: LedgerNode; hub: boolean }) {
+  const p = peerOf(e);
   const t = txOf(e);
-  if (!peer || !t || peer === "sejuve") return null;
-  if (getPanelStore().source === "hub") return <p className="text-sm text-muted-foreground">Desde la web solo se lee la bitácora de SEJUVE.</p>;
+  if (!p || !t || p === node || !(LEDGER_NODES as readonly string[]).includes(p)) return null;
+  const peer = p as LedgerNode;
+  if (hub) return <Desfase id="proxy-sejuve" />;
   const other = ledgerEntries(peer).filter((x) => "tx_id" in x && x.tx_id === t);
   const reqMatch = other.some((x) => "req_hash" in x && "req_hash" in e && x.req_hash === e.req_hash);
   return (

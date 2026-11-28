@@ -82,13 +82,15 @@ export function kindLabel(kind: string): string {
 
 /** `node/auth.py` y `node/app.py`: errores de sesión y de permiso por rol. */
 export type AuthCode = "LOGIN_FAILED" | "ROLE_FORBIDDEN";
+/** `node/app.py`: el custodio contestó algo que no pasa la validación (PR 68). */
+export type CustodianCode = "INVALID_RESPONSE";
 
 /**
  * `reason` de los eventos, `code` de los Deny y `detail` de los HTTP ≠ 2xx. Incluye todo
  * `DenyCode` de common/schemas.py (FOLIO_MISSING y FOLIO_SUBJECT_MISMATCH todavía no los emite
  * nadie), los códigos del registro firmado (registry/trust.py) y el `reason` del evento `attack`.
  */
-export const REASON_LABELS: Record<DenyCode | ConfigCode | AuthCode | "unauthorized_purpose", string> = {
+export const REASON_LABELS: Record<DenyCode | ConfigCode | AuthCode | CustodianCode | "unauthorized_purpose", string> = {
   POLICY_NO_PURPOSE: "No hay política para ese propósito",
   PREDICATE_NOT_ALLOWED: "Pregunta no permitida por la política",
   SUBJECT_FIELDS_NOT_ALLOWED: "Se enviaron datos que la política no permite",
@@ -104,6 +106,7 @@ export const REASON_LABELS: Record<DenyCode | ConfigCode | AuthCode | "unauthori
   unauthorized_purpose: "Consulta sin propósito autorizado",
   LOGIN_FAILED: "Usuario, contraseña o código incorrectos",
   ROLE_FORBIDDEN: "Tu rol no permite esta acción",
+  INVALID_RESPONSE: "La dependencia dio una respuesta inválida",
   CONFIG_BAD_FORMAT: "Registro firmado mal formado",
   CONFIG_BAD_SIGNATURE: "Firma del registro inválida",
   CONFIG_QUORUM: "El registro no tiene las firmas requeridas (2 de 3)",

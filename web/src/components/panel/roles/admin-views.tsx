@@ -1,32 +1,60 @@
 "use client";
+import { useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { nodeLabel } from "@/lib/arco/labels";
-import { usePanelHubStatus } from "../lib/hooks";
+import { CONFIG_FIRMADA, QUORUM, QUORUM_MINIMO } from "@/lib/arco/config-firmada";
+import { isArcoApiError, refreshRegistry } from "@/lib/arco/client";
+import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
+import type { NodeId } from "@/lib/arco/types";
+import { FIRMANTE_LABELS, useSesion } from "@/lib/sesion/sesion";
+import { Desfase } from "../shell/desfase";
+import { fmtHora, usePanelHubStatus } from "../lib/hooks";
 import { usePanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
 
 /**
- * Solo cifras que salen de config/global_config.yaml v1 y config/nodes.json (lo que el nodo ya
- * validó) o del propio panel. El nodo todavía no expone su estado (falta GET /api/node/status):
- * nada de alcance de pares ni vencimiento de certificados.
+ * Nodo (R5). Versión, vigencia y firmas salen de `CONFIG_FIRMADA` (copia de config/global_config.yaml);
+ * el nodo todavía no expone su estado, así que no hay alcance de pares ni vencimiento de certificados.
+ * La única acción es refrescar la configuración: `POST /api/officer/registry/refresh` con hub.
  */
-const ISSUED = 1795819222;
-const EXPIRES = 1796424022;
-const NODES = [
-  { id: "sejuve", peer: 9001, local: 8001 },
-  { id: "registro_civil", peer: 9002, local: 8002 },
-  { id: "cea", peer: 9003, local: 8003 },
-  { id: "finanzas", peer: 9004, local: 8004 },
-] as const;
 const fmtFecha = (s: number) => new Date(s * 1000).toLocaleString("es-MX", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+const NODOS = Object.entries(CONFIG_FIRMADA.nodes) as [NodeId, (typeof CONFIG_FIRMADA.nodes)[NodeId]][];
+const GRUPO = Math.max(...Object.values(QUORUM).map((g) => g?.length ?? 0));
+
+type Refresco = { estado: "listo" } | { estado: "enviando" } | { estado: "ok"; version: number; at: number } | { estado: "rechazada"; at: number } | { estado: "error"; texto: string; at: number };
+
+async function refrescar(): Promise<{ version: number }> {
+  if (getPanelStore().source === "hub") return refreshRegistry();
+  // simulación: el registro vuelve a ofrecer la misma configuración y el nodo la verifica
+  await new Promise((r) => setTimeout(r, 500));
+  return { version: CONFIG_FIRMADA.version };
+}
 
 export function NodoView() {
   const s = usePanelState();
+  const sesion = useSesion();
   const hub = usePanelHubStatus();
   const mock = getPanelStore().source === "mock";
-  const days = Math.max(0, Math.floor((EXPIRES - Date.now() / 1000) / 86400));
+  const [r, setR] = useState<Refresco>({ estado: "listo" });
+  const days = Math.max(0, Math.floor((CONFIG_FIRMADA.expires_at - Date.now() / 1000) / 86400));
   const tech = s.alerts.filter((a) => a.type === "incidente").length;
+  const firmantes = CONFIG_FIRMADA.signatures.map((x) => FIRMANTE_LABELS[x.signer]);
+  const este = sesion?.dependencia ?? null;
+
+  const onRefrescar = async () => {
+    setR({ estado: "enviando" });
+    try {
+      const { version } = await refrescar();
+      setR({ estado: "ok", version, at: Date.now() });
+    } catch (e) {
+      if (isArcoApiError(e) && e.code === "CONFIG_UPDATE_REJECTED") setR({ estado: "rechazada", at: Date.now() });
+      else setR({ estado: "error", texto: isArcoApiError(e) ? (e.code ? reasonLabel(e.code) : e.kind === "red" ? "sin conexión con el nodo" : e.message) : String(e), at: Date.now() });
+    }
+  };
+
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
       {s.mock.configExpired && (
@@ -34,28 +62,47 @@ export function NodoView() {
           <p className="font-medium text-blocked">La configuración firmada venció: el nodo rechaza consultas hasta renovarla.</p>
         </div>
       )}
-      <dl className="mb-8 grid gap-x-10 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button onClick={() => void onRefrescar()} disabled={r.estado === "enviando"}>
+          {r.estado === "enviando" ? <Spinner /> : <RefreshCw />} Refrescar configuración
+        </Button>
+        <p role="status" className="text-[15px]">
+          {r.estado === "ok" && (
+            <>
+              <span className="font-medium">Configuración v{r.version} verificada</span> <span className="font-mono text-sm text-muted-foreground">{fmtHora(r.at)}</span>
+            </>
+          )}
+          {r.estado === "rechazada" && <span className="font-medium text-blocked">El registro ofreció una configuración inválida; se conserva la anterior.</span>}
+          {r.estado === "error" && <span className="font-medium text-blocked">No se pudo refrescar: {r.texto}.</span>}
+        </p>
+      </div>
+      <dl className="mb-4 grid gap-x-10 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
         <div>
           <dt className="text-[13px] text-muted-foreground">Configuración</dt>
-          <dd className="text-4xl font-semibold tracking-tight">v1</dd>
-          <dd className="text-sm text-muted-foreground">Emitida {fmtFecha(ISSUED)}</dd>
+          <dd className="text-4xl font-semibold tracking-tight">v{CONFIG_FIRMADA.version}</dd>
+          <dd className="text-sm text-muted-foreground">Emitida {fmtFecha(CONFIG_FIRMADA.issued_at)}</dd>
         </div>
         <div>
           <dt className="text-[13px] text-muted-foreground">Vence</dt>
           <dd className={`text-4xl font-semibold tracking-tight tabular ${s.mock.configExpired ? "text-blocked" : ""}`}>{s.mock.configExpired ? "vencida" : `${days} días`}</dd>
-          <dd className="font-mono text-sm text-muted-foreground">{fmtFecha(EXPIRES)}</dd>
+          <dd className="font-mono text-sm text-muted-foreground">{fmtFecha(CONFIG_FIRMADA.expires_at)}</dd>
         </div>
         <div>
           <dt className="text-[13px] text-muted-foreground">Firmas</dt>
-          <dd className="text-4xl font-semibold tracking-tight">2 de 3</dd>
-          <dd className="text-sm text-muted-foreground">STI · DPO SEJUVE</dd>
+          <dd className="text-4xl font-semibold tracking-tight">
+            {firmantes.length} de {GRUPO}
+          </dd>
+          <dd className="text-sm text-muted-foreground">
+            {firmantes.join(" · ")} · mínimo {QUORUM_MINIMO}
+          </dd>
         </div>
         <div>
           <dt className="text-[13px] text-muted-foreground">Incidentes técnicos</dt>
           <dd className={`text-4xl font-semibold tracking-tight tabular ${tech ? "text-blocked" : ""}`}>{tech}</dd>
-          {!mock && <dd className="text-sm text-muted-foreground">Hub {hub.state === "abierto" ? "conectado" : hub.state.replace("_", " ")}</dd>}
+          {!mock && <dd className="text-sm text-muted-foreground">Hub {hub.state === "abierto" ? "conectado" : "sin conexión"}</dd>}
         </div>
       </dl>
+      <Desfase id="config-estatica" className="mb-8" />
       <h2 className="mb-2 text-[15px] font-semibold">Nodos del registro</h2>
       <div className="overflow-x-auto rounded-lg border">
         <Table className="text-[15px]">
@@ -64,21 +111,19 @@ export function NodoView() {
               <TableHead>Nodo</TableHead>
               <TableHead>Puerto de pares (mTLS)</TableHead>
               <TableHead>API local</TableHead>
-              <TableHead>Llave de firma</TableHead>
               <TableHead>Estado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {NODES.map((n) => {
-              const off = s.mock.offline.includes(n.id as never);
+            {NODOS.map(([id, n]) => {
+              const off = s.mock.offline.includes(id);
               return (
-                <TableRow key={n.id} className="h-12">
+                <TableRow key={id} className="h-12">
                   <TableCell className="font-medium">
-                    {nodeLabel(n.id)} {n.id === "sejuve" && <Badge variant="secondary">este nodo</Badge>}
+                    {nodeLabel(id)} {id === este && <Badge variant="secondary">este nodo</Badge>}
                   </TableCell>
-                  <TableCell className="font-mono">:{n.peer}</TableCell>
-                  <TableCell className="font-mono">:{n.local}</TableCell>
-                  <TableCell className="font-mono text-sm">Ed25519</TableCell>
+                  <TableCell className="font-mono">:{n.peer_port}</TableCell>
+                  <TableCell className="font-mono">:{n.local_port}</TableCell>
                   <TableCell>{off ? <span className="font-medium text-muted-foreground">no responde (escena simulada)</span> : "En el registro"}</TableCell>
                 </TableRow>
               );
@@ -86,6 +131,7 @@ export function NodoView() {
           </TableBody>
         </Table>
       </div>
+      {!mock && <Desfase id="proxy-sejuve" className="mt-4" />}
     </div>
   );
 }

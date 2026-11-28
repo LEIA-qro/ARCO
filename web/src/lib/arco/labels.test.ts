@@ -117,7 +117,7 @@ describe("kinds y reasons", () => {
   });
 
   it("cada DenyCode y ConfigCode tiene texto y no sobra ninguno", () => {
-    expect(sorted(Object.keys(REASON_LABELS))).toEqual(sorted([...DENY_CODES, ...CONFIG_CODES, "unauthorized_purpose", "LOGIN_FAILED", "ROLE_FORBIDDEN"]));
+    expect(sorted(Object.keys(REASON_LABELS))).toEqual(sorted([...DENY_CODES, ...CONFIG_CODES, "unauthorized_purpose", "LOGIN_FAILED", "ROLE_FORBIDDEN", "INVALID_RESPONSE"]));
   });
 
   it("CONFIG_CODES sigue a registry/ y node/", () => {
