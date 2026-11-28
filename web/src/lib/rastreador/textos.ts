@@ -9,6 +9,8 @@ import type { ConsultaCiudadana } from "./tipos";
 export const T = {
   marca: "Mis datos",
   demo: "Demostración con datos de ejemplo. El servicio real aún no está conectado.",
+  /** rótulo del CAPTCHA simulado (sin hub): se genera en el navegador y no protege nada */
+  captchaDemo: "Demostración",
 
   // 1 · identifícate
   titulo: "Consulta quién ha revisado tus datos",
