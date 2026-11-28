@@ -1,6 +1,6 @@
-# ARCO (Arquitectura de Resguardo y Consulta Oficial)
+# ARCO
 
-ARCO es un conector de verificación de mínima divulgación entre dependencias del Gobierno del Estado de Querétaro. En lugar de que el ciudadano entregue copias de sus documentos (acta de nacimiento, recibo de agua, etc.) en cada trámite, la dependencia que necesita confirmar un requisito le pregunta directamente a la dependencia que tiene el dato, y esta contesta solo sí o no, con una respuesta firmada. Es decir, se verifica sin copiar. Esto importa porque en Querétaro cada persona hace en promedio 12.6 trámites, pagos o solicitudes de servicios públicos al año, el primer lugar nacional (INEGI, ENCIG 2025), y cada copia que se queda en una carpeta o en un correo es una copia más que se puede filtrar.
+ARCO (Arquitectura de Resguardo y Consulta Oficial) es un conector de verificación de mínima divulgación entre dependencias del Gobierno del Estado de Querétaro. En lugar de que el ciudadano entregue copias de sus documentos (acta de nacimiento, recibo de agua, etc.) en cada trámite, la dependencia que necesita confirmar un requisito le pregunta directamente a la dependencia que tiene el dato, y esta contesta solo sí o no, con una respuesta firmada. Es decir, se verifica sin copiar. Esto importa porque en Querétaro cada persona hace en promedio 12.6 trámites, pagos o solicitudes de servicios públicos al año, el primer lugar nacional (INEGI, ENCIG 2025), y cada copia que se queda en una carpeta o en un correo es una copia más que se puede filtrar.
 
 Proyecto del equipo Overfitters para el Hackathon Querétaro Digital 2026.
 
