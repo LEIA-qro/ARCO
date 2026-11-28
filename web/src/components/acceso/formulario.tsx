@@ -85,8 +85,11 @@ export function reducer(s: S, a: A): S {
     case "captcha": {
       // escribir borra el error; un desafío nuevo no (la persona tiene que ver por qué cambió)
       const escribiendo = !!a.valor && a.valor.id === s.captcha?.id;
+      // si ya llegó un desafío nuevo, la conexión volvió: el aviso "sin conexión" sobra
+      const volvio = !!a.valor && !escribiendo && s.error === "SIN_CONEXION";
       return {
         ...s,
+        error: volvio ? null : s.error,
         captcha: a.valor,
         captchaTipo: a.valor?.kind ?? s.captchaTipo,
         captchaFallo: escribiendo ? null : s.captchaFallo,
@@ -320,13 +323,6 @@ export function FormularioAcceso({
                       : s.vacios.captcha
                         ? s.captchaTipo === "imagen" ? TC.vacioImagen : TC.vacioTexto
                         : null
-                  }
-                  rotulo={
-                    // mismo rótulo que el mapa: sin hub, todo el acceso es una simulación
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
-                      <span className="size-1.5 rounded-full border border-current" aria-hidden="true" />
-                      {T.simulacion}
-                    </span>
                   }
                 />
               </div>

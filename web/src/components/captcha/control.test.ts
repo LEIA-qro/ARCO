@@ -118,4 +118,28 @@ describe("control del CAPTCHA", () => {
     await vi.advanceTimersByTimeAsync(200_000);
     expect(pedidos).toHaveLength(1);
   });
+
+  it("límite (429): espera el Retry-After real y luego pide otro solo, anunciándolo", async () => {
+    let falla = true;
+    const pedidos: string[] = [];
+    const fuente: FuenteCaptcha = {
+      modo: "servidor",
+      pedir: async (_p, kind) => {
+        pedidos.push(kind);
+        if (falla) throw new CaptchaError("RATE_LIMIT", 300);
+        return { challenge_id: "ok", kind, image: null, prompt: "¿Cuánto es dos más dos?", expires_in: 120 } satisfies Desafio;
+      },
+      verificar: async () => ({ pass: "p", expires_in: 120 }),
+    };
+    const c = crearControlCaptcha({ fuente, purpose: "login", tipoInicial: "texto" });
+    c.iniciar();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(c.get()).toMatchObject({ fase: "error", fallo: "RATE_LIMIT", esperaS: 300 });
+    falla = false;
+    await vi.advanceTimersByTimeAsync(299_000);
+    expect(pedidos).toHaveLength(1); // nada antes de tiempo
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(c.get()).toMatchObject({ fase: "listo", anuncio: "Nueva pregunta.", esperaS: null });
+    c.destruir();
+  });
 });

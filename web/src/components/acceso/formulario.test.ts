@@ -18,6 +18,17 @@ const credenciales = (s = INICIAL) =>
   ].reduce((acc, a) => reducer(acc, a as Parameters<typeof reducer>[1]), s);
 
 describe("formulario de acceso con CAPTCHA", () => {
+  it("el aviso de sin conexión se va cuando llega un desafío nuevo (la conexión volvió)", () => {
+    let s = reducer(credenciales(), { type: "fallo", error: "SIN_CONEXION" });
+    expect(s.error).toBe("SIN_CONEXION");
+    s = reducer(s, { type: "captcha", valor: null });
+    expect(s.error).toBe("SIN_CONEXION");
+    s = reducer(s, { type: "captcha", valor: { ...captcha, id: "d2", respuesta: "" } });
+    expect(s.error).toBeNull();
+    const otro = reducer(reducer(credenciales(), { type: "fallo", error: "CREDENCIALES" }), { type: "captcha", valor: { ...captcha, id: "d3", respuesta: "" } });
+    expect(otro.error).toBe("CREDENCIALES"); // los demás avisos se quedan
+  });
+
   it("el CAPTCHA resuelto en el paso 1 se conserva en el paso del código (no se pide dos veces)", () => {
     const s = reducer(credenciales(), { type: "paso", paso: "codigo" });
     expect(s.paso).toBe("codigo");

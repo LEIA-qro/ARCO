@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { CaptchaVista, type VistaProps } from "./captcha";
 import type { EstadoControl } from "./control";
 
-const IMG = "data:image/svg+xml;base64,PHN2Zy8+";
+const IMG = "data:image/png;base64,iVBORw0KGgo=";
 const listo = (kind: "imagen" | "texto", extra: Partial<EstadoControl> = {}): EstadoControl => ({
   fase: "listo",
   kind,
   desafio: { challenge_id: "d1", kind, image: kind === "imagen" ? IMG : null, prompt: kind === "imagen" ? "Escribe los 5 caracteres" : "¿Cuánto es siete más cuatro?", expires_in: 120 },
   vence: 120_000,
   fallo: null,
+  esperaS: null,
   anuncio: "",
   vencio: false,
   serie: 1,
@@ -30,6 +31,7 @@ describe("vista del CAPTCHA", () => {
     expect(h).toMatch(/<label[^>]*>Escribe los 5 caracteres<\/label>/);
     expect(h).toContain('autoComplete="off"');
     expect(h).toContain('aria-label="Otra imagen"');
+    expect(h).not.toContain('title="Otra imagen"'); // un solo nombre accesible
     expect(h).toContain("No puedo ver la imagen");
     expect(h).toContain('aria-live="polite"');
   });
@@ -67,5 +69,20 @@ describe("vista del CAPTCHA", () => {
     const rotulo = <span>Modo demo</span>;
     expect(html({ estado: listo("imagen"), rotulo })).not.toContain("Modo demo");
     expect(html({ estado: listo("imagen"), rotulo, simulado: true })).toContain("Modo demo");
+  });
+
+  it("429: el error del control no lo tapa el de campo vacío y dice el plazo real", () => {
+    const h = html({ estado: { ...listo("texto"), fase: "error", desafio: null, fallo: "RATE_LIMIT", esperaS: 300 }, error: "Escribe la respuesta." });
+    expect(h).toContain("Te mostramos otra en 5 min.");
+    expect(h).not.toContain("Escribe la respuesta.");
+    const i = html({ estado: { ...listo("imagen"), fase: "error", desafio: null, fallo: "RATE_LIMIT", esperaS: 40 } });
+    expect(i).toContain("Te mostramos otra en 40 s.");
+  });
+
+  it("No puedo ver la imagen: anillo de foco opaco (≥ 3:1)", () => {
+    const h = html({ estado: listo("imagen") });
+    const boton = h.match(/<button[^>]*>No puedo ver la imagen<\/button>/)![0];
+    expect(boton).toContain("focus-visible:ring-ring");
+    expect(boton).not.toContain("ring-ring/50");
   });
 });

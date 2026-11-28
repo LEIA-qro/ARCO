@@ -5,9 +5,11 @@
  *   <Captcha purpose="login" | "tracker" value={estado} onChange={…} disabled? error? ref={…} />
  *   estado: { id, respuesta, kind, vence } | null   ·   ref: { recargar(), enfocar() }
  *
- * La imagen llega como `data:image/svg+xml;base64,…` y se muestra con `<img>` (CSP
- * `img-src 'self' data:`); nunca se inserta el SVG en el DOM. Sin reloj visible: al vencer pide
- * otro y lo anuncia. Con la fuente simulada (demostración sin backend) se rotula con `rotulo`.
+ * La imagen llega como `data:image/png;base64,…` del nodo (tinta oscura sobre fondo transparente)
+ * o `data:image/svg+xml;base64,…` del simulador, y se muestra con `<img>` (CSP `img-src 'self'
+ * data:`); nunca se inserta marcado en el DOM. En oscuro se invierte con CSS. Sin reloj visible: al
+ * vencer pide otro y lo anuncia. Con la fuente simulada (demostración sin backend) se rotula con
+ * `rotulo`, pero solo después de montar: el HTML estático no sabe si habrá hub.
  */
 import { RotateCw } from "lucide-react";
 import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
@@ -47,7 +49,7 @@ export interface CaptchaProps {
   ref?: Ref<CaptchaHandle>;
 }
 
-const INICIAL: EstadoControl = { fase: "cargando", kind: "imagen", desafio: null, vence: null, fallo: null, anuncio: "", vencio: false, serie: 0 };
+const INICIAL: EstadoControl = { fase: "cargando", kind: "imagen", desafio: null, vence: null, fallo: null, esperaS: null, anuncio: "", vencio: false, serie: 0 };
 const nada = () => () => {};
 
 export function Captcha({ purpose, value, onChange, disabled, error, fuente, rotulo, claseEntrada, claseEtiqueta, enfocarAlCargar, tipoInicial, ref }: CaptchaProps) {
@@ -67,8 +69,13 @@ export function Captcha({ purpose, value, onChange, disabled, error, fuente, rot
       onDesafio: (d) => cambio.current(d ? { id: d.desafio.challenge_id, respuesta: "", kind: d.desafio.kind, vence: d.vence } : null),
     });
     setCtl(c);
-    c.iniciar();
-    return () => c.destruir();
+    // un tick después: si el árbol se vuelve a montar enseguida (al leer la URL, StrictMode), el
+    // montaje descartado no gasta un desafío del cupo
+    const t = setTimeout(() => c.iniciar(), 0);
+    return () => {
+      clearTimeout(t);
+      c.destruir();
+    };
   }, [fuente, purpose]);
 
   const [inicial] = useState<EstadoControl>(() => ({ ...INICIAL, kind: tipoInicial ?? "imagen" }));
@@ -96,7 +103,8 @@ export function Captcha({ purpose, value, onChange, disabled, error, fuente, rot
       disabled={disabled}
       error={error}
       rotulo={rotulo}
-      simulado={(fuente ?? (ctl ? fuenteCaptcha() : null))?.modo === "simulado"}
+      // antes de montar no se sabe (el HTML estático y el primer render deben coincidir)
+      simulado={!!ctl && (fuente ?? fuenteCaptcha()).modo === "simulado"}
       claseEntrada={claseEntrada}
       claseEtiqueta={claseEtiqueta}
       entradaRef={entradaRef}
@@ -139,7 +147,8 @@ export function CaptchaVista({ estado, value, disabled, error, rotulo, simulado,
   const { fase, kind, desafio } = estado;
   const imagen = kind === "imagen";
   const cargando = fase === "cargando";
-  const mensajeError = error ?? (fase === "error" && estado.fallo ? textoFalloCaptcha(estado.fallo, kind) : null);
+  // si no se pudo cargar el desafío, eso va primero: "escribe los caracteres" no se puede cumplir
+  const mensajeError = (fase === "error" && estado.fallo ? textoFalloCaptcha(estado.fallo, kind, estado.esperaS) : null) ?? error;
   const etiqueta = desafio?.prompt ?? (imagen ? `Escribe los 5 caracteres` : TC.cargando);
   // un `value` de otro desafío (o de antes de recargar) no cuenta
   const actual = value && desafio && value.id === desafio.challenge_id ? value : null;
@@ -153,7 +162,6 @@ export function CaptchaVista({ estado, value, disabled, error, rotulo, simulado,
       onClick={onRecargar}
       disabled={disabled || cargando}
       aria-label={nombreRecarga}
-      title={nombreRecarga}
       className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/20"
     >
       <RotateCw className={cn("size-[18px]", cargando && "motion-safe:animate-spin")} aria-hidden="true" />
@@ -215,7 +223,7 @@ export function CaptchaVista({ estado, value, disabled, error, rotulo, simulado,
           type="button"
           onClick={onAlternar}
           disabled={disabled || cargando}
-          className="-mx-1 inline-flex min-h-11 w-fit items-center rounded-md px-1 text-sm font-medium text-signal-ink underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:text-brand-3"
+          className="-mx-1 inline-flex min-h-11 w-fit items-center rounded-md px-1 text-sm font-medium text-signal-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 dark:text-brand-3"
         >
           {imagen ? TC.noVeo : TC.usarImagen}
         </button>

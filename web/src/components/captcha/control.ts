@@ -15,6 +15,8 @@ export interface EstadoControl {
   vence: number | null;
   /** fallo al pedir el desafío (red, límite) */
   fallo: FalloCaptcha | null;
+  /** con `RATE_LIMIT`: segundos hasta que el control pide otro solo (`Retry-After`) */
+  esperaS: number | null;
   /** texto para `aria-live="polite"`; vacío en la primera carga */
   anuncio: string;
   /** el último cambio fue por vencimiento (se dice también en pantalla, sin reloj) */
@@ -47,8 +49,11 @@ export interface OpcionesControl {
   tipoInicial?: TipoCaptcha;
 }
 
+/** si un 429 llega sin `Retry-After` */
+const ESPERA_POR_OMISION_S = 30;
+
 export function crearControlCaptcha({ fuente, purpose, onDesafio, now = Date.now, margenMs = 3000, tipoInicial = "imagen" }: OpcionesControl): ControlCaptcha {
-  let estado: EstadoControl = { fase: "cargando", kind: tipoInicial, desafio: null, vence: null, fallo: null, anuncio: "", vencio: false, serie: 0 };
+  let estado: EstadoControl = { fase: "cargando", kind: tipoInicial, desafio: null, vence: null, fallo: null, esperaS: null, anuncio: "", vencio: false, serie: 0 };
   const subs = new Set<() => void>();
   let turno = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -66,7 +71,7 @@ export function crearControlCaptcha({ fuente, purpose, onDesafio, now = Date.now
   async function cargar(kind: TipoCaptcha, anuncio: string, vencio: boolean) {
     const t = ++turno;
     limpiar();
-    fijar({ fase: "cargando", kind, desafio: null, vence: null, fallo: null, vencio });
+    fijar({ fase: "cargando", kind, desafio: null, vence: null, fallo: null, esperaS: null, vencio });
     onDesafio?.(null);
     try {
       const d = await fuente.pedir(purpose, kind);
@@ -77,7 +82,11 @@ export function crearControlCaptcha({ fuente, purpose, onDesafio, now = Date.now
       timer = setTimeout(() => recargar("vencio"), Math.max(1000, d.expires_in * 1000 - margenMs));
     } catch (e) {
       if (!vivo || t !== turno) return;
-      fijar({ fase: "error", fallo: e instanceof CaptchaError ? e.codigo : falloCaptcha(e), anuncio: "" });
+      const fallo = e instanceof CaptchaError ? e.codigo : falloCaptcha(e);
+      // con el límite de emisión, se pide otro solo cuando el servidor lo permite (y se anuncia)
+      const esperaS = fallo === "RATE_LIMIT" ? Math.min(600, Math.max(1, (e instanceof CaptchaError && e.esperaS) || ESPERA_POR_OMISION_S)) : null;
+      fijar({ fase: "error", fallo, esperaS, anuncio: "" });
+      if (esperaS !== null) timer = setTimeout(() => void cargar(kind, kind === "imagen" ? TC.nueva : TC.nuevaPregunta, false), esperaS * 1000);
     }
   }
 

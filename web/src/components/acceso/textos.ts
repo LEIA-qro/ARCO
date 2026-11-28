@@ -22,7 +22,6 @@ export const T = {
 
   demoTab: "Modo demo",
   /** rótulo del CAPTCHA simulado (sin hub): se dibuja en el navegador y no protege nada */
-  simulacion: "Simulación",
   accesoTab: "Acceso",
   demoTitulo: "Entrar como",
   entrando: "Entrando…",

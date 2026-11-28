@@ -22,7 +22,7 @@ export type TipoCaptcha = "imagen" | "texto";
 export interface Desafio {
   challenge_id: string;
   kind: TipoCaptcha;
-  /** `data:image/svg+xml;base64,…` en `imagen`; null en `texto` */
+  /** `data:image/png;base64,…` del nodo (o `data:image/svg+xml` del simulador) en `imagen`; null en `texto` */
   image: string | null;
   /** "Escribe los 5 caracteres" | "¿Cuánto es siete más cuatro?" */
   prompt: string;
@@ -48,7 +48,8 @@ export function esCodigoCaptcha(v: unknown): v is CaptchaCodigo {
 export type FalloCaptcha = CaptchaCodigo | "RATE_LIMIT" | "SIN_CONEXION" | "GENERICO";
 
 export class CaptchaError extends Error {
-  constructor(readonly codigo: FalloCaptcha) {
+  /** `esperaS`: el `Retry-After` de un 429, en segundos (null si no vino) */
+  constructor(readonly codigo: FalloCaptcha, readonly esperaS: number | null = null) {
     super(codigo);
     this.name = "CaptchaError";
   }
@@ -97,7 +98,7 @@ export function crearFuenteServidor(opts?: RequestOptions): FuenteCaptcha {
     try {
       return await p;
     } catch (e) {
-      throw new CaptchaError(falloCaptcha(e));
+      throw new CaptchaError(falloCaptcha(e), isArcoApiError(e) ? e.retryAfterS : null);
     }
   };
   return {
@@ -137,8 +138,13 @@ export const TC = {
   vacioTexto: "Escribe la respuesta.",
 } as const;
 
-/** Texto del error de un CAPTCHA, para el campo (`aria-describedby`). */
-export function textoFalloCaptcha(f: FalloCaptcha, kind: TipoCaptcha): string {
+/** "40 s" o "5 min", para decir cuánto falta en un 429. */
+export function plazo(s: number): string {
+  return s < 90 ? `${Math.ceil(s)} s` : `${Math.ceil(s / 60)} min`;
+}
+
+/** Texto del error de un CAPTCHA, para el campo (`aria-describedby`). `esperaS`: el `Retry-After` de un 429. */
+export function textoFalloCaptcha(f: FalloCaptcha, kind: TipoCaptcha, esperaS?: number | null): string {
   const cosa = kind === "imagen" ? "la nueva imagen" : "la nueva pregunta";
   switch (f) {
     case "CAPTCHA_INVALID":
@@ -149,7 +155,7 @@ export function textoFalloCaptcha(f: FalloCaptcha, kind: TipoCaptcha): string {
     case "CAPTCHA_REQUIRED":
       return `Resuelve ${cosa} para continuar.`;
     case "RATE_LIMIT":
-      return "Pediste demasiadas seguidas. Espera un minuto.";
+      return esperaS ? `Pediste demasiadas seguidas. Te mostramos otra en ${plazo(esperaS)}.` : "Pediste demasiadas seguidas. Te mostramos otra en un momento.";
     case "SIN_CONEXION":
       return "No pudimos cargarla. Revisa la conexión.";
     case "GENERICO":

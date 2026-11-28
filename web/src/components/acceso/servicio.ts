@@ -24,7 +24,8 @@
  * - `?hub=caido` en la URL → el hub no responde a nada (indicador al pie y alerta al enviar).
  * - `?modo-demo=no` → sin pestaña de Modo demo.
  */
-import { crearFuenteServidor, esCodigoCaptcha, type CaptchaCodigo, type FuenteCaptcha } from "@/lib/arco/captcha";
+import { esCodigoCaptcha, type CaptchaCodigo, type FuenteCaptcha } from "@/lib/arco/captcha";
+import { fuenteServidor } from "@/components/captcha/fuente";
 import { simuladorCaptcha, type SimuladorCaptcha } from "@/lib/arco/captcha-simulado";
 import { isArcoApiError, login as hubLogin, session as hubSession, type CaptchaRespuesta } from "@/lib/arco/client";
 import type { Dependencia, FirmanteId, RolId } from "@/lib/permisos/tipos";
@@ -108,7 +109,7 @@ export function createHubAcceso(opts: { now?: () => number } = {}): AccesoServic
         return isArcoApiError(e) && e.kind === "http" && e.status === 401;
       }
     },
-    captcha: crearFuenteServidor(),
+    captcha: fuenteServidor(), // estable: recrear el servicio no pide otro desafío
     login: async ({ usuario, contrasena, codigo, captcha }) => {
       try {
         return desdeLogin(await hubLogin({ username: usuario.trim(), password: contrasena, totp: codigo, captcha }), now());
