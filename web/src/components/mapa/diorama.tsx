@@ -67,6 +67,12 @@ export interface PropsDiorama {
   conductor?: ConductorScroll;
   /** capa de nombres de municipios (apagada por omisión) */
   nombres?: boolean;
+  /**
+   * Instante del guion fijado desde fuera (el pitch lo usa al congelar o con movimiento reducido).
+   * Un número congela ahí y gana sobre `?t=`; `null` = no leer `?t=` (el pitch usa `?t=` para sus
+   * propios segundos). Sin la prop, manda `?t=` como siempre.
+   */
+  instante?: number | null;
   /** entre la placa y las marcas (bruma, degradados de contraste) */
   fondo?: ReactNode;
   /** encima de todo (logo, créditos) */
@@ -74,9 +80,10 @@ export interface PropsDiorama {
   className?: string;
 }
 
-export function Diorama({ zonaSegura, quieto = false, conductor, nombres = false, fondo, children, className }: PropsDiorama) {
+export function Diorama({ zonaSegura, quieto = false, conductor, nombres = false, instante: fijo, fondo, children, className }: PropsDiorama) {
   const reduce = useReducedMotion();
-  const instante = useInstante();
+  const deUrl = useInstante();
+  const instante = fijo !== undefined ? fijo : deUrl;
   const muestra = useMuestra();
   const estatico = reduce || quieto;
   const congelado = instante ?? (estatico && !conductor ? T_QUIETO : null);
