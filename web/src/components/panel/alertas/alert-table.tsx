@@ -2,7 +2,7 @@
 /**
  * Bandeja de alertas e incidentes y el diálogo para cerrarlos con nota. Lo usan Alertas (Lote A) e
  * Incidentes (Lote B). Contrato congelado: `AlertTable({ items, onOpen?, onAttend })` y
- * `AttendDialog({ a, onClose })`. La nota se guarda solo en la pestaña (`<Desfase id="nota-local">`).
+ * `AttendDialog({ a, onClose })`. La nota vive en memoria y se pierde al recargar (`<Desfase id="nota-memoria">`).
  */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -29,8 +29,8 @@ export function AttendDialog({ a, onClose }: { a: AlertItem | null; onClose: () 
           <DialogTitle>Cerrar la alerta con una nota</DialogTitle>
           <DialogDescription>{a ? alertTitle(a) : ""}</DialogDescription>
         </DialogHeader>
-        <Desfase id="nota-local" />
-        <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Qué se revisó y qué se decidió" rows={4} />
+        <Desfase id="nota-memoria" />
+        <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Qué se revisó y qué se decidió" rows={4} className="max-h-[40vh] overflow-y-auto" />
         <DialogFooter>
           <Button variant="outline" onClick={close}>
             Cancelar
@@ -79,7 +79,7 @@ export function AlertTable({ items, onOpen, onAttend }: { items: AlertItem[]; on
               onKeyDown={onOpen ? (k) => k.target === k.currentTarget && (k.key === "Enter" || k.key === " ") && (k.preventDefault(), onOpen(a)) : undefined}
             >
               <TableCell className="font-mono tabular">{fmtHora(a.at)}</TableCell>
-              <TableCell>
+              <TableCell className="whitespace-normal">
                 <span className="font-medium">{alertTitle(a)}</span>
                 {a.note && <span className="block text-sm break-words whitespace-normal text-muted-foreground">Nota: {a.note}</span>}
               </TableCell>
