@@ -62,11 +62,11 @@ export function buildFiles(events: readonly HubEvent[], node: LedgerNode, fuente
   const content: Record<(typeof ARCHIVOS)[number], string | { motivo: string }> = {
     "audit_log.jsonl": entries.map((e) => JSON.stringify(e)).join("\n") + (entries.length ? "\n" : ""),
     "chain_verification.json": JSON.stringify({ ...chain, verified_at: new Date().toISOString(), signature: null }, null, 2),
-    "reconciliation.json": hub ? { motivo: "con hub no se leen las otras bitácoras" } : JSON.stringify({ node, against: LEDGER_NODES.filter((n) => n !== node), differences: conciliar(node) }, null, 2),
-    "checkpoints.json": hub ? { motivo: "el testigo no se expone por la API" } : JSON.stringify(cp ? [{ node, seq: cp.seq, head_hash: cp.head, ts: cp.ts }] : [], null, 2),
+    "reconciliation.json": hub ? { motivo: "desde la web solo se lee la bitácora de SEJUVE" } : JSON.stringify({ node, against: LEDGER_NODES.filter((n) => n !== node), differences: conciliar(node) }, null, 2),
+    "checkpoints.json": hub ? { motivo: "la web no puede leer el testigo del nodo" } : JSON.stringify(cp ? [{ node, seq: cp.seq, head_hash: cp.head, ts: cp.ts }] : [], null, 2),
     "policy_snapshot.yaml": policySnapshot(),
     "incidentes.json": JSON.stringify(events.filter((e) => e.kind === "incident" && (e.node === node || e.peer === node)), null, 2),
-    "pentest_report.html": { motivo: "sale de python -m attacks.run" },
+    "pentest_report.html": { motivo: "lo entrega el equipo de pruebas" },
   };
   return ARCHIVOS.map((name) => {
     const c = content[name];
