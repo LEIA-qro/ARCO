@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CONFIG_FIRMADA, QUORUM, QUORUM_MINIMO } from "@/lib/arco/config-firmada";
+import { CONFIG_FIRMADA, QUORUM_MINIMO } from "@/lib/arco/config-firmada";
 import { ArcoApiError, isArcoApiError, refreshRegistry } from "@/lib/arco/client";
 import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
 import type { NodeId } from "@/lib/arco/types";
@@ -22,7 +22,6 @@ import { getPanelStore } from "../lib/source";
  */
 const fmtFecha = (s: number) => new Date(s * 1000).toLocaleString("es-MX", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 const NODOS = Object.entries(CONFIG_FIRMADA.nodes) as [NodeId, (typeof CONFIG_FIRMADA.nodes)[NodeId]][];
-const GRUPO = Math.max(...Object.values(QUORUM).map((g) => g?.length ?? 0));
 
 type Refresco = { estado: "listo" } | { estado: "enviando" } | { estado: "ok"; version: number; at: number } | { estado: "rechazada"; at: number } | { estado: "error"; texto: string; at: number };
 
@@ -94,17 +93,16 @@ export function NodoView() {
         </div>
         <div>
           <dt className="text-[13px] text-muted-foreground">Firmas</dt>
-          <dd className="text-4xl font-semibold tracking-tight">
-            {firmantes.length} de {GRUPO}
+          {/* "de 3" no decía de qué: el grupo de quórum es por custodio; lo que cuenta es el mínimo */}
+          <dd className="text-4xl font-semibold tracking-tight tabular">
+            {firmantes.length} <span className="text-base font-normal tracking-normal text-muted-foreground">· mínimo {QUORUM_MINIMO}</span>
           </dd>
-          <dd className="text-sm text-muted-foreground">
-            {firmantes.join(" · ")} · mínimo {QUORUM_MINIMO}
-          </dd>
+          <dd className="text-sm text-muted-foreground">{firmantes.join(" · ")}</dd>
         </div>
         <div>
           <dt className="text-[13px] text-muted-foreground">Incidentes técnicos</dt>
           <dd className={`text-4xl font-semibold tracking-tight tabular ${tech ? "text-blocked" : ""}`}>{tech}</dd>
-          {!mock && <dd className="text-sm text-muted-foreground">Hub {hub.state === "abierto" ? "conectado" : "sin conexión"}</dd>}
+          {!mock && <dd className="text-sm text-muted-foreground">{hub.state === "abierto" ? "Conectado al nodo" : "Sin conexión con el nodo"}</dd>}
         </div>
       </dl>
       <Desfase id="config-estatica" className="mb-8" />

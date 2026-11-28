@@ -138,7 +138,7 @@ export function SelectorRol({
                 }}
                 className={cn(
                   "group/rol flex h-10 min-w-0 cursor-pointer items-center gap-2 rounded-md border border-border px-2.5 sm:pl-3 text-left text-[0.9375rem] font-medium text-foreground/85 outline-none transition-colors select-none",
-                  "hover:bg-muted/70 focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "hover:bg-muted/70 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                   "data-checked:border-foreground data-checked:bg-muted data-checked:font-semibold data-checked:text-foreground",
                   "data-disabled:cursor-default data-disabled:opacity-60",
                   impar && "col-span-2",
@@ -160,7 +160,7 @@ export function SelectorRol({
         </RadioGroup>
       </div>
 
-      <div className="overflow-hidden rounded-lg bg-muted">
+      <div className="rounded-lg bg-muted">
         <Frase rol={valor} deshabilitado={quieto} />
         {children}
       </div>
