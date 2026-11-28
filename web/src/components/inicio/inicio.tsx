@@ -27,8 +27,9 @@ const TEXTO_ABAJO = "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28";
 /**
  * Sección donde manda el contenido: ocupa todo el ancho y atenúa el mapa con su propio fondo, que entra
  * y sale con el scroll (un degradado de la sección, sin JavaScript). El mapa sigue detrás, en segundo plano.
+ * En claro el velo es más cerrado: la maqueta del mapa puede ser oscura también en ese tema.
  */
-const CONTENIDO = "min-h-[120svh] py-[18svh] [background:linear-gradient(to_bottom,transparent,color-mix(in_oklab,var(--background)_93%,transparent)_24%,color-mix(in_oklab,var(--background)_93%,transparent)_76%,transparent)]";
+const CONTENIDO = "min-h-[120svh] py-[18svh] [--velo:97%] dark:[--velo:93%] [background:linear-gradient(to_bottom,transparent,color-mix(in_oklab,var(--background)_var(--velo),transparent)_24%,color-mix(in_oklab,var(--background)_var(--velo),transparent)_76%,transparent)]";
 const SECCIONES = [
   { id: "inicio", Momento: MomentoInicio, ancla: MOMENTOS.estado, alto: "min-h-svh pt-[50svh] pb-[4svh] lg:py-28", ancho: false },
   { id: "hoy", Momento: MomentoHoy, ancla: MOMENTOS.estado, alto: CONTENIDO, ancho: true },
