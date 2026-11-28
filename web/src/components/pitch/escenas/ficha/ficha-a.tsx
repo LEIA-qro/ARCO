@@ -54,7 +54,6 @@ const CALLE = { x0: X_CON_S + CON.d / 2 + 18, x1: X_CON_D - CON.d / 2 - 18, ida:
 const SISTEMA = { x: DUENA.x + 286, y: REC.y + 118, w: 150, h: 126 };
 const FILAS = [0.82, 0.58, 0.9, 0.66];
 const FILA_LEIDA = 1;
-const HUB = { x: 960 - 380, y: 512, w: 760, h: 122 };
 const BITACORA_Y = REC.y + REC.h + 26;
 
 /* ---------- abajo ---------- */
@@ -147,14 +146,6 @@ function FichaA() {
   const abajoY = useValor((c) => mezcla(18, 0, c.rampa(0, 1.6, 2.3)));
 
   const ancho = CALLE.x1 - CALLE.x0;
-  // las ligas del hub: del borde inferior de cada conector a la esquina de arriba de la caja
-  const liga = (xc: number, xh: number) => {
-    const dx = xh - xc;
-    const dy = HUB.y - CON.y;
-    const n = Math.hypot(dx, dy);
-    const k = CON.d / 2 + 8;
-    return `M${(xc + (dx / n) * k).toFixed(1)} ${(CON.y + (dy / n) * k).toFixed(1)}L${xh} ${HUB.y}`;
-  };
 
   return (
     <div className="absolute inset-0 bg-background text-foreground">
@@ -211,20 +202,9 @@ function FichaA() {
         </motion.div>
       ))}
 
-      {/* las bitácoras y el hub que observa */}
+      {/* las bitácoras (la caja punteada del hub y sus ligas salieron: Felipe, 2026-11-28) */}
       <Bitacora x={SEJUVE.x + 4} o={red} />
       <Bitacora x={DUENA.x + 100} o={red} />
-      <motion.svg className="absolute inset-0" width={1920} height={1080} viewBox="0 0 1920 1080" style={{ opacity: red }} aria-hidden="true">
-        <path d={liga(X_CON_S, HUB.x)} className="fill-none stroke-muted-foreground/70" strokeWidth={3} strokeDasharray="2 10" strokeLinecap="round" />
-        <path d={liga(X_CON_D, HUB.x + HUB.w)} className="fill-none stroke-muted-foreground/70" strokeWidth={3} strokeDasharray="2 10" strokeLinecap="round" />
-      </motion.svg>
-      <motion.div
-        className="absolute rounded-[24px] border-[3px] border-dashed border-muted-foreground/60 px-9 pt-[22px] text-center"
-        style={{ left: HUB.x, top: HUB.y, width: HUB.w, height: HUB.h, opacity: red }}
-      >
-        <p className="text-[32px] leading-none font-semibold tracking-tight">Hub de la demo</p>
-        <p className="mt-[12px] text-[28px] leading-none text-muted-foreground">sirve la web y muestra la red: solo metadatos</p>
-      </motion.div>
 
       {/* ---------- stack y criptografía ---------- */}
       <motion.div className="absolute inset-0" style={{ opacity: abajo, y: abajoY }}>
