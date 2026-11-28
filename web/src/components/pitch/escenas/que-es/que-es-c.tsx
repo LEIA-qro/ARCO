@@ -15,11 +15,11 @@
  * (`node/predicates.py`) y solo ejecuta predicados con nombre.
  */
 import { motion } from "motion/react";
-import { ArcoGlyph } from "@/components/brand/logo";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import type { Cuadro, Escena } from "../../tipos";
 import { PREGUNTA_CEA, PREGUNTA_RC } from "../solucion/comun";
+import { ConectorArco } from "../conector";
 import { Si, Viajero } from "./piezas";
 
 const BEATS = [
@@ -32,7 +32,8 @@ const BEATS = [
 
 const Y = 540;
 const RECINTO = { x: 1010, y: 150, w: 814, h: 780 };
-const CONECTOR = { x: RECINTO.x - 100, w: 200, h: 240 };
+/** el conector: un círculo centrado en la frontera del recinto (la pieza común, `../conector`) */
+const CONECTOR = { x: RECINTO.x - 120, w: 240, h: 240 };
 const SISTEMA = { x: 1430, y: 300, w: 330, h: 480 };
 const FILAS = [0.82, 0.6, 0.9, 0.7, 0.5, 0.76];
 const FILA_LEIDA = 2;
@@ -93,7 +94,6 @@ function QueEsC() {
   const conector = useValor((c) => c.rampa(1, 0, 0.5));
   const conectorY = useValor((c) => mezcla(-60, 0, c.rampa(1, 0, 0.7)));
   const lectura = useValor((c) => c.rampa(1, 0.6, 1.2, "inOut"));
-  const lecturaO = useValor((c) => c.rampa(1, 0.9, 1.4));
   const sejuve = useValor((c) => c.rampa(2, 0.4, 0.9));
   const calle = useValor((c) => c.rampa(2, 0.5, 1.0, "inOut"));
   const si = useValor((c) => c.rampa(3, 1.1, 1.3, "lineal"));
@@ -103,12 +103,14 @@ function QueEsC() {
   const si2Escala = useValor((c) => mezcla(0.7, 1, c.rampa(4, 2.5, 3.0)));
   const esRC = useValor((c) => 1 - cambio(c));
   const esCEA = useValor(cambio);
-  const cero = useValor((c) => c.rampa(4, 2.8, 3.2));
+  const cero = useValor((c) => c.rampa(4, 2.75, 3.0, "lineal"));
+  const ceroEscala = useValor((c) => mezcla(0.9, 1, c.rampa(4, 2.75, 3.2)));
+  const ceroY = useValor((c) => mezcla(24, 0, c.rampa(4, 2.75, 3.2)));
   // hasta que llega SEJUVE, el recinto ocupa el centro; luego se hace a un lado
   const corre = useValor((c) => mezcla(-400, 0, c.rampa(2, 0, 0.8, "inOut")));
   const x0 = X_SEJUVE + 20;
-  const x1 = CONECTOR.x - 30;
-  const xL0 = CONECTOR.x + CONECTOR.w + 24;
+  const x1 = CONECTOR.x - 16;
+  const xL0 = CONECTOR.x + CONECTOR.w + 10;
   const xL1 = SISTEMA.x - 24;
   return (
     <div className="absolute inset-0 bg-background">
@@ -159,17 +161,6 @@ function QueEsC() {
         />
         <Viajero x0={xL0} x1={xL1} y={Y} prog={lee} r={12} />
         <Viajero x0={xL0} x1={xL1} y={Y} prog={lee2} r={12} />
-        <motion.p
-          className="absolute text-center text-[30px] leading-none text-muted-foreground"
-          style={{
-            left: xL0 - 20,
-            width: xL1 - xL0 + 40,
-            top: Y - 58,
-            opacity: lecturaO,
-          }}
-        >
-          solo lectura
-        </motion.p>
       </motion.div>
 
       {/* la calle: por aquí solo pasan la pregunta y el sí */}
@@ -214,12 +205,13 @@ function QueEsC() {
       >
         <Si px={104} className="justify-end w-full" />
       </motion.div>
+      {/* el remate: una sola línea de texto (misma línea base), el 0 alineado a la derecha con los dos «Sí» */}
       <motion.p
-        className="absolute flex items-baseline gap-5 text-[40px] leading-none text-muted-foreground"
-        style={{ left: X_SEJUVE, top: 800, opacity: cero }}
+        className="absolute flex origin-left items-baseline justify-between text-[60px] leading-none font-medium tracking-tight whitespace-nowrap"
+        style={{ left: X_SEJUVE, width: RENGLON.ancho, top: 742, opacity: cero, scale: ceroEscala, y: ceroY }}
       >
         Documentos copiados
-        <span className="text-[72px] font-semibold text-foreground tabular-nums">0</span>
+        <span className="text-[176px] leading-[0.8] font-semibold tracking-[-0.04em] tabular-nums">0</span>
       </motion.p>
 
       {/* el conector, montado sobre la frontera */}
@@ -233,18 +225,7 @@ function QueEsC() {
           y: conectorY,
         }}
       >
-        <div
-          className="grid place-items-center rounded-[36px] bg-signal text-signal-foreground shadow-2xl shadow-black/40"
-          style={{ width: CONECTOR.w, height: CONECTOR.h }}
-        >
-          <ArcoGlyph className="size-[124px]" aria-hidden="true" />
-        </div>
-        <p
-          className="absolute text-[40px] leading-none font-semibold tracking-tight whitespace-nowrap"
-          style={{ left: CONECTOR.w / 2 + 30, top: CONECTOR.h + 30 }}
-        >
-          Conector ARCO
-        </p>
+        <ConectorArco diametro={CONECTOR.w} />
       </motion.div>
     </div>
   );
