@@ -4,7 +4,7 @@
  * principal usa el azul de marca (igual que la pantalla de acceso).
  */
 export const BOTON_PRINCIPAL =
-  "h-12 w-full rounded-lg bg-brand text-[17px] font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(0_0_0/0.16),0_8px_18px_-10px_var(--brand)] hover:bg-brand/90 dark:bg-brand-3 dark:text-background dark:shadow-none dark:hover:bg-brand-3/90 disabled:opacity-60";
+  "h-12 w-full rounded-lg bg-brand text-[17px] font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(0_0_0/0.16),0_8px_18px_-10px_var(--brand)] hover:bg-brand/90 dark:bg-brand-3 dark:text-background dark:shadow-none dark:hover:bg-brand-3/90 disabled:opacity-60 aria-disabled:opacity-60";
 
 /** Botón secundario de texto (Salir, Atrás): 44 px de alto. */
 export const BOTON_TEXTO = "h-11 gap-1.5 px-3 text-[15px] font-medium text-foreground";

@@ -26,8 +26,21 @@ interface Observado {
   /** true = se comportó como se esperaba */
   ok: boolean;
   texto: string;
-  /** dónde quedó: nodo de la bitácora y qué buscar en ella */
-  registro: { node: LedgerNode; q: string; texto: string } | null;
+  /** dónde quedó: enlaces a la bitácora (o a Integridad, para un borrado) */
+  registros: Registro[];
+}
+
+interface Registro {
+  href: string;
+  /** "Bitácora de SEJUVE" */
+  donde: string;
+  /** "tx 6a16514d9b6d…" (mono) */
+  texto?: string;
+}
+
+/** enlace a la bitácora de un nodo filtrada por `q` */
+function enBitacora(node: LedgerNode, q: string, texto: string): Registro {
+  return { href: `/panel/bitacora?q=${encodeURIComponent(q)}${node !== "sejuve" ? `&nodo=${node}` : ""}`, donde: `Bitácora de ${nodeLabel(node)}`, texto };
 }
 
 type Estado = { fase: "listo" } | { fase: "corriendo" } | { fase: "hecho"; obs: Observado } | { fase: "error"; texto: string };
@@ -82,7 +95,10 @@ export function AtaquesView() {
       const r = await unauthorizedPredial({ folio: newFolio(), purpose_code: PURPOSE, curp: MOCK_APPLICANTS.elegible.curp });
       ultimoTx.current = r.tx_id;
       const ok = r.code !== "ALLOW";
-      return { ok, texto: ok ? `Rechazada: ${reasonLabel(r.code)}.` : "Finanzas contestó: el ataque no se bloqueó.", registro: { node: "sejuve", q: r.tx_id, texto: `tx ${r.tx_id.slice(0, 12)}…` } };
+      const tx = `tx ${r.tx_id.slice(0, 12)}…`;
+      // con el hub, la web solo lee la bitácora de SEJUVE
+      const registros = [enBitacora("sejuve", r.tx_id, tx), ...(hub ? [] : [enBitacora("finanzas", r.tx_id, tx)])];
+      return { ok, texto: ok ? `Rechazada: ${reasonLabel(r.code)}.` : "Finanzas contestó: el ataque no se bloqueó.", registros };
     }
     if (id === "rafaga") {
       const t0 = nowS();
@@ -92,7 +108,7 @@ export function AtaquesView() {
       return {
         ok: detenidas > 0,
         texto: detenidas ? `${detenidas} detenidas en SEJUVE: ${reasonLabel("RATE_LIMIT").toLowerCase()}.` : "Ninguna se detuvo.",
-        registro: r.tx_id ? { node: "sejuve", q: r.tx_id, texto: `tx ${r.tx_id.slice(0, 12)}…` } : null,
+        registros: r.tx_id ? [enBitacora("sejuve", r.tx_id, `tx ${r.tx_id.slice(0, 12)}…`)] : [],
       };
     }
     if (id === "firma") {
@@ -105,20 +121,28 @@ export function AtaquesView() {
       return {
         ok: Boolean(e),
         texto: e ? `Rechazada: ${reasonLabel("BAD_SIGNATURE").toLowerCase()}. Incidente en Registro Civil.` : "Registro Civil no registró nada.",
-        registro: e ? { node: "registro_civil", q: e.hash, texto: `seq ${e.seq}` } : null,
+        registros: e ? [enBitacora("registro_civil", e.hash, `seq ${e.seq}`)] : [],
       };
     }
     // borrado: la última transacción de SEJUVE (la del ataque anterior, si lo hubo)
     const tx = ultimoTx.current ?? ultimaTx("sejuve");
-    if (!tx) return { ok: false, texto: "La bitácora de SEJUVE está vacía: no hay qué borrar.", registro: null };
+    if (!tx) return { ok: false, texto: "La bitácora de SEJUVE está vacía: no hay qué borrar.", registros: [] };
     const seq = tamperDelete("sejuve", tx);
     ultimoTx.current = null;
-    if (seq === null) return { ok: false, texto: "Esa entrada ya no estaba.", registro: null };
+    if (seq === null) return { ok: false, texto: "Esa entrada ya no estaba.", registros: [] };
     const r = await integRef.current.run(true);
+    // mismas palabras que Integridad ("Falta la entrada N"); la revisión se detiene en la primera
+    // ruptura, que puede ser de un borrado anterior
+    const falta = r.missing.length ? `falta la entrada ${r.missing.join(", ")}` : `ruptura en seq ${r.breakAt}`;
     return {
       ok: !r.ok,
-      texto: r.ok ? `Se borró seq ${seq} y la cadena no lo detectó.` : `Se borró seq ${seq}. ${r.by === "testigo" ? "El testigo" : "La cadena"} lo detecta: ruptura en seq ${r.breakAt}.`,
-      registro: { node: "sejuve", q: tx, texto: `tx ${tx.slice(0, 12)}…` },
+      texto: r.ok
+        ? `Se borró seq ${seq} y la cadena no lo detectó.`
+        : r.missing.includes(seq)
+          ? `Se borró seq ${seq}. La revisión de la cadena lo detecta: ${falta}.`
+          : `Se borró seq ${seq}. La cadena ya estaba rota antes: ${falta}.`,
+      // la entrada ya no está en la bitácora: donde se ve el hueco es Integridad
+      registros: [{ href: "/panel/integridad", donde: `Integridad de ${nodeLabel("sejuve")}` }],
     };
   }
 
@@ -138,14 +162,20 @@ export function AtaquesView() {
                 {e.fase === "hecho" && (
                   <p role="status" className="text-[15px]">
                     <span className={cn("font-medium", e.obs.ok ? "text-foreground" : "text-blocked")}>Observado:</span> {e.obs.texto}
-                    {e.obs.registro && (
-                      <>
-                        {" "}
-                        <Link href={`/panel/bitacora?q=${encodeURIComponent(e.obs.registro.q)}${e.obs.registro.node !== "sejuve" ? `&nodo=${e.obs.registro.node}` : ""}`} className="font-medium underline underline-offset-4">
-                          Bitácora de {nodeLabel(e.obs.registro.node)} · <span className="font-mono text-sm">{e.obs.registro.texto}</span>
+                    {e.obs.registros.map((g, i) => (
+                      <span key={g.href}>
+                        {i > 0 ? " · " : " "}
+                        <Link href={g.href} className="font-medium whitespace-nowrap underline underline-offset-4">
+                          {g.donde}
+                          {g.texto && (
+                            <>
+                              {" · "}
+                              <span className="font-mono text-sm">{g.texto}</span>
+                            </>
+                          )}
                         </Link>
-                      </>
-                    )}
+                      </span>
+                    ))}
                   </p>
                 )}
                 {e.fase === "error" && (
@@ -157,7 +187,15 @@ export function AtaquesView() {
                 {bloqueado && <p className="text-sm text-muted-foreground">Solo existe en la simulación.</p>}
               </div>
               <div className="md:pt-0.5">
-                <Button variant="outline" className="w-full md:w-auto" disabled={bloqueado || e.fase === "corriendo"} onClick={() => void lanzar(a.id)}>
+                {/* sigue enfocable mientras corre: un botón disabled suelta el foco al body */}
+                <Button
+                  variant="outline"
+                  className="w-full md:w-auto md:min-w-34"
+                  disabled={bloqueado || e.fase === "corriendo"}
+                  focusableWhenDisabled={!bloqueado}
+                  aria-busy={e.fase === "corriendo"}
+                  onClick={() => void lanzar(a.id)}
+                >
                   {e.fase === "corriendo" ? <Spinner /> : <Play />} {e.fase === "hecho" ? "Lanzar otra vez" : "Lanzar"}
                 </Button>
               </div>

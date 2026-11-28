@@ -70,7 +70,7 @@ export function EventosView() {
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <ToggleGroup value={[filtro]} onValueChange={(v) => v[0] && setFiltro(v[0] as Filtro)} variant="outline" aria-label="Filtrar eventos">
+        <ToggleGroup value={[filtro]} onValueChange={(v) => v[0] && setFiltro(v[0] as Filtro)} variant="outline" aria-label="Filtrar eventos" className="flex-wrap">
           {FILTROS.map((f) => (
             <ToggleGroupItem key={f.v} value={f.v} className="gap-2 px-3">
               {f.label} <span className="font-mono text-xs text-muted-foreground tabular">{cuenta[f.v]}</span>

@@ -118,7 +118,15 @@ async function mockOne(c: CustodianId, req: VerifyRequest): Promise<CustodianOut
   return { status: "allow", key, value, tx_id, assertion: assertionFor(c, tx_id, key, value), signedAt: Date.now() };
 }
 
+/** Ya pasó la espera del límite: se libera y, en la simulación, la cuota de la hora vuelve a 0. */
+export function liberarLimiteVencido() {
+  const { limitUntil } = getPanelState();
+  if (limitUntil === null || limitUntil > Date.now()) return;
+  setPanelState(getPanelStore().source === "mock" ? { limitUntil: null, quotaUsed: 0 } : { limitUntil: null });
+}
+
 async function mockVerify(req: VerifyRequest, onPartial: (c: CustodianId, o: CustodianOutcome) => void) {
+  liberarLimiteVencido();
   const s = getPanelState();
   const store = getPanelStore();
   await sleep(180);

@@ -90,6 +90,7 @@ export function Portal() {
   const consulta =
     resultado && abierta ? (abierta === "__primera__" ? resultado.consultas[0] : resultado.consultas.find((c) => c.clave === abierta)) : undefined;
   const hecha = consulta ? denunciadas[consulta.clave] : undefined;
+  const clavesDenunciadas = useMemo(() => new Set(Object.keys(denunciadas)), [denunciadas]);
 
   // lo que el manejador de popstate necesita saber sin volver a suscribirse
   const datos = useRef({ vista, resultado, consulta, borrador, hecha });
@@ -413,7 +414,16 @@ export function Portal() {
       />
     );
   } else {
-    pantalla = <TusConsultas ref={tituloRef} consultas={resultado.consultas} curpMascara={resultado.curpMascara} onAbrir={abrirDetalle} onSalir={salir} />;
+    pantalla = (
+      <TusConsultas
+        ref={tituloRef}
+        consultas={resultado.consultas}
+        curpMascara={resultado.curpMascara}
+        denunciadas={clavesDenunciadas}
+        onAbrir={abrirDetalle}
+        onSalir={salir}
+      />
+    );
   }
 
   return (
