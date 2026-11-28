@@ -953,6 +953,23 @@
           ],
           "elegida_por": [],
           "recomendada": false
+        },
+        {
+          "id": "valor-g",
+          "nombre": "La superficie se encoge",
+          "tipo": "datos",
+          "se_ve": "Una franja de tinta cubre las cuatro dependencias que guardan el expediente; se retira una a una hasta quedar sobre la dueña, y entra «USD 2.76 M» por brecha.",
+          "pasa": [
+            "Hoy: la franja cubre las cuatro",
+            "Con ARCO se retira hasta la dueña",
+            "Entra la cifra con su fuente"
+          ],
+          "pieza_real": "nueva",
+          "costo": "bajo",
+          "riesgo": "La cifra llega al final: si el presentador se adelanta, la franja queda sin número.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
         }
       ],
       "porque": "Prueba con un clic real que la evidencia existe, mete la ruptura dentro del paquete y deja el dinero como una sola cifra.",
