@@ -88,7 +88,7 @@ def test_api_rejects_closed_folio_and_binding_survives_node_restart(arco):
     from node.app import Node, create_local_app
     assert call(arco["local"], BODY).status_code == 200
     restarted = Node("sejuve")
-    app = create_local_app("sejuve", restarted)
+    app = arco["signed_in"](create_local_app("sejuve", restarted))
     blocked = call(app, {**BODY, "curp": "XXAB900101MQTXXXA2"})
     assert blocked.json()["detail"] == "FOLIO_SUBJECT_MISMATCH"
     with restarted.expedientes.connect() as db:
