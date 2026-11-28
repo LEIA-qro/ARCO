@@ -167,7 +167,7 @@ export const FormularioDenuncia = forwardRef<HTMLHeadingElement, PropsFormulario
             rows={3}
             aria-invalid={!!errores.descripcion || undefined}
             aria-describedby={describe("descripcion", `${id("descripcion")}-cuenta`)}
-            className="min-h-28 rounded-lg bg-background px-3.5 py-3 text-[17px] leading-snug md:text-[17px] dark:bg-input/20"
+            className="min-h-28 resize-none rounded-lg bg-background px-3.5 py-3 text-[17px] leading-snug md:text-[17px] dark:bg-input/20"
           />
           <p id={`${id("descripcion")}-cuenta`} className={cn("text-right text-sm tabular text-muted-foreground", restantes < 50 && "text-foreground")}>
             {restantes === 1 ? "Queda 1 carácter" : `Quedan ${restantes} caracteres`}
