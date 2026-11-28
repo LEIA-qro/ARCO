@@ -43,13 +43,19 @@ def code(fn, *args) -> str:
 
 
 # ---------------------------------------------------------------- the store
-def test_correct_answer_passes_once_and_ignores_case_and_spaces(store):
+def wrong_for(answer: str) -> str:
+    """A well-formed selection that is not the right one: the right tiles plus one more."""
+    extra = next(i for i in range(cap.TILES) if str(i) not in answer.split(","))
+    return f"{answer},{extra}"
+
+
+def test_correct_answer_passes_once_in_any_order_and_with_spaces(store):
     s, _ = store
     issued = s.issue("login", "imagen", "c")
     assert len(base64.urlsafe_b64decode(issued["challenge_id"] + "==")) >= 16  # >= 128 bits
     assert issued["kind"] == "imagen" and issued["expires_in"] == 120 and issued["prompt"]
     answer = answer_of(s, issued["challenge_id"])
-    s.check(issued["challenge_id"], " ".join(answer.lower()), "login")
+    s.check(issued["challenge_id"], " , ".join(reversed(answer.split(","))), "login")
     assert code(s.check, issued["challenge_id"], answer, "login") == "CAPTCHA_USED"
 
 
@@ -57,8 +63,39 @@ def test_wrong_answer_is_invalid_and_still_consumes_the_challenge(store):
     s, _ = store
     issued = s.issue("login", "imagen", "c")
     answer = answer_of(s, issued["challenge_id"])
-    assert code(s.check, issued["challenge_id"], "WRONG", "login") == "CAPTCHA_INVALID"
+    assert code(s.check, issued["challenge_id"], wrong_for(answer), "login") == "CAPTCHA_INVALID"
     assert code(s.check, issued["challenge_id"], answer, "login") == "CAPTCHA_USED"
+
+
+def test_only_the_exact_set_of_tiles_passes(store):
+    """Zero tolerance: one tile missing, one extra, a repeated tile or junk are all INVALID."""
+    s, _ = store
+    for n in range(40):
+        issued = s.issue("login", "imagen", f"c{n}")
+        right = answer_of(s, issued["challenge_id"]).split(",")
+        extra = next(str(i) for i in range(cap.TILES) if str(i) not in right)
+        attempts = [right[1:], right + [extra], right[:-1] + [extra], right + right[:1],
+                    [str(i) for i in range(cap.TILES)], ["9"], right + ["-1"], ["x"], right + [""],
+                    ["٣"], [",".join(right) + ";"], ["0" + right[0]] + right[1:]]
+        bad = ",".join(attempts[n % len(attempts)])
+        assert code(s.check, issued["challenge_id"], bad, "login") == "CAPTCHA_INVALID", bad
+
+
+def test_grid_answers_are_spread_so_a_blind_guess_stays_under_one_percent():
+    assert cap.GUESSES == 246 and 1 / cap.GUESSES < 0.01
+    sizes, positions, targets = {2: 0, 3: 0, 4: 0}, [0] * cap.TILES, set()
+    for _ in range(3000):
+        target, tiles, answer = cap.grid()
+        chosen = [int(i) for i in answer.split(",")]
+        assert chosen == sorted(set(chosen)) and len(tiles) == cap.TILES
+        assert [i for i, t in enumerate(tiles) if t == target] == chosen  # no other tile shows it
+        sizes[len(chosen)] += 1
+        targets.add(target)
+        for i in chosen:
+            positions[i] += 1
+    # sizes follow the number of subsets (36 : 84 : 126), so no single subset is more likely
+    assert 0.10 < sizes[2] / 3000 < 0.20 and 0.29 < sizes[3] / 3000 < 0.40 and 0.45 < sizes[4] / 3000 < 0.58
+    assert max(positions) / min(positions) < 1.25 and targets == set(cap.CATEGORIAS)
 
 
 def test_expired_challenge(store):
@@ -73,7 +110,7 @@ def test_expired_challenge(store):
 def test_missing_or_unknown_challenge(store):
     s, _ = store
     assert code(s.check, None, None, "login") == "CAPTCHA_REQUIRED"
-    assert code(s.check, "x" * 32, "ABCDE", "login") == "CAPTCHA_USED"
+    assert code(s.check, "x" * 32, "0,1", "login") == "CAPTCHA_USED"
     issued = s.issue("login", "imagen", "c")
     answer = answer_of(s, issued["challenge_id"])
     assert code(s.check, issued["challenge_id"], None, "login") == "CAPTCHA_REQUIRED"
@@ -213,7 +250,7 @@ def test_verify_gives_a_single_use_pass_for_its_purpose(store):
         assert s.consume_pass(token, "tracker") is False
     assert s.consume_pass(None, "tracker") is False and s.consume_pass("forged", "tracker") is False
     bad = s.issue("tracker", "imagen", "c")
-    assert code(s.verify, bad["challenge_id"], "WRONG", "tracker") == "CAPTCHA_INVALID"
+    assert code(s.verify, bad["challenge_id"], "0,1,2,3,4,5", "tracker") == "CAPTCHA_INVALID"
     assert s._passes == {}
 
 
@@ -232,31 +269,77 @@ def _png_parts(uri: str) -> tuple[bytes, list[tuple[bytes, bytes]]]:
     return png, chunks
 
 
-def test_image_is_a_bitmap_png_with_no_structure_to_read():
+def _pixels(chunks) -> bytes:
+    w, h, depth, color, *_ = struct.unpack(">IIBBBBB", chunks[0][1])
+    assert (w, h, depth, color) == (cap_png.SIZE, cap_png.SIZE, 8, 2)  # 8-bit RGB
+    raw = zlib.decompress(b"".join(data for kind, data in chunks if kind == b"IDAT"))
+    assert len(raw) == h * (1 + 3 * w) and all(raw[y * (1 + 3 * w)] == 0 for y in range(h))
+    return raw
+
+
+def test_tiles_are_plain_pixels_with_nothing_to_read_and_never_repeat():
     seen = set()
-    for _ in range(30):
-        answer = "".join(cap.secrets.choice(cap.ALPHABET) for _ in range(5))
-        png, chunks = _png_parts(cap_png.render(answer, cap.GLYPHS))
-        assert [k for k, _ in chunks] == [b"IHDR", b"IDAT", b"IEND"]  # no text chunks, nothing else
-        w, h, depth, color, *_ = struct.unpack(">IIBBBBB", chunks[0][1])
-        assert (w, h, depth, color) == (cap_png.WIDTH, cap_png.HEIGHT, 8, 4)  # gray + alpha
-        raw = zlib.decompress(chunks[1][1])
-        assert len(raw) == h * (1 + 2 * w)
-        alpha = [raw[y * (1 + 2 * w) + 2 + 2 * x] for y in range(h) for x in range(w)]
-        inked = sum(a > 128 for a in alpha) / len(alpha)
-        assert 0.04 < inked < 0.4  # there is something drawn, and it isn't a blob
-        assert answer.encode() not in png and len(png) < 12_000
-        seen.add(png)
-    same = {cap_png.render_png("AAAAA", cap.GLYPHS) for _ in range(3)}
-    assert len(same) == 3  # the same answer never gives the same bytes
+    for category in cap.CATEGORIAS:
+        for _ in range(3):
+            png = cap_png.render_tile(category)
+            _, chunks = _png_parts(cap_png.data_uri(png))
+            assert [k for k, _ in chunks] == [b"IHDR", b"IDAT", b"IEND"]  # no text chunks, no metadata
+            raw = _pixels(chunks)
+            assert len(set(raw)) > 40 and len(png) < 20_000  # a picture, and a small one
+            for word in (category, cap.FIGURAS[category]["nombre"].split()[-1]):
+                assert word.encode() not in png
+            seen.add(png)
+    assert len(seen) == 3 * len(cap.CATEGORIAS)  # the same object never gives the same bytes
+
+
+def test_every_tile_of_a_challenge_has_the_same_size_whatever_it_shows(store):
+    """Neither the length of a tile nor its order tells which ones are right."""
+    s, _ = store
+    for n in range(6):
+        issued = s.issue("login", "imagen", f"c{n}")
+        assert len(issued["images"]) == cap.TILES == len(set(issued["images"]))
+        assert len({len(uri) for uri in issued["images"]}) == 1
+        for uri in issued["images"]:
+            png, chunks = _png_parts(uri)
+            assert [k for k, _ in chunks] == [b"IHDR", b"IDAT", b"paDd", b"IEND"]
+            assert len(png) % cap_png.PAD_STEP == 0
+            _pixels(chunks)
+    tiles = [cap_png.render_tile("llave") for _ in range(2)]
+    assert cap_png.pad_to(tiles[0], len(tiles[0])) == tiles[0]
+    with pytest.raises(ValueError):
+        cap_png.pad_to(tiles[0], len(tiles[0]) + 5)
+
+
+def test_no_picture_is_used_twice_and_the_payload_never_carries_the_answer(store):
+    s, _ = store
+    seen: set[str] = set()
+    for n in range(8):
+        issued = s.issue("login", "imagen", f"c{n}")
+        assert set(issued) == {"challenge_id", "kind", "image", "images", "prompt", "target", "expires_in"}
+        answer = answer_of(s, issued["challenge_id"])
+        assert issued["image"] is None and issued["prompt"] == cap.PROMPT + issued["target"]
+        assert issued["target"] in {f["nombre"] for f in cap.FIGURAS.values()}
+        # the only strings outside the pictures are the id, the kind and the prompt
+        outside = json.dumps({k: v for k, v in issued.items() if k != "images"})
+        assert answer not in outside
+        assert not seen & set(issued["images"])
+        seen |= set(issued["images"])
+    assert len(seen) == 8 * cap.TILES
+
+
+def test_web_copy_of_the_figures_matches_the_server():
+    """The demonstration mode draws the same objects from a JSON dump of node/captcha_figuras.py."""
+    copy = config.ROOT / "web" / "src" / "lib" / "arco" / "captcha-figuras.json"
+    assert json.loads(copy.read_text(encoding="utf-8")) == json.loads(json.dumps(cap.FIGURAS)), \
+        "run: python -m node.captcha_figuras > web/src/lib/arco/captcha-figuras.json"
 
 
 def test_drawing_cost_is_bounded():
     import time
     start = time.perf_counter()
-    for _ in range(10):
-        cap_png.render_png("WMWMW", cap.GLYPHS)  # widest glyphs
-    assert (time.perf_counter() - start) / 10 < 0.1  # ~7 ms on a laptop; generous for slow CI
+    for _ in range(3):
+        cap_png.render_tiles(["puente", "reloj", "candado"] * 3)  # the objects with most strokes
+    assert (time.perf_counter() - start) / 3 < 0.6  # ~50 ms per challenge on a laptop; generous for slow CI
 
 
 # ---------------------------------------------------------------- through the node API
@@ -294,11 +377,16 @@ def test_challenge_endpoint_shape_and_no_answer_in_response(node_api):
     client, app = node_api["client"], node_api["app"]
     resp = client.post("/api/captcha/challenge", json={"purpose": "login"})
     body = resp.json()
-    assert resp.status_code == 200 and set(body) == {"challenge_id", "kind", "image", "prompt", "expires_in"}
-    assert body["kind"] == "imagen" and body["image"].startswith("data:image/png;base64,")
-    assert answer_of(app.state.captcha, body["challenge_id"]) not in resp.text.split('"image"')[0]
+    assert resp.status_code == 200
+    assert set(body) == {"challenge_id", "kind", "image", "images", "prompt", "target", "expires_in"}
+    assert body["kind"] == "imagen" and body["image"] is None and len(body["images"]) == cap.TILES
+    assert all(uri.startswith("data:image/png;base64,") for uri in body["images"])
+    assert body["prompt"].startswith("Selecciona todas las imágenes con ")
+    assert resp.headers["cache-control"] == "no-store"  # the pictures are never cached
+    assert answer_of(app.state.captcha, body["challenge_id"]) not in resp.text.split('"images"')[0]
     text = client.post("/api/captcha/challenge", json={"purpose": "tracker", "kind": "texto"}).json()
-    assert text["image"] is None and text["prompt"].startswith("¿Cuánto es ")
+    assert text["image"] is None and text["images"] is None and text["target"] is None
+    assert text["prompt"].startswith("¿Cuánto es ")
     for bad in ({"purpose": "admin"}, {"purpose": "login", "kind": "audio"}, {"purpose": "login", "x": 1}):
         assert client.post("/api/captcha/challenge", json=bad).status_code == 422
 
@@ -315,7 +403,7 @@ def test_wrong_captcha_never_reaches_credentials_or_the_lockout(node_api):
     login, challenge, failures = node_api["login"], node_api["challenge"], node_api["failures"]
     for _ in range(8):  # more than the 5 that lock an account
         cid, _answer = challenge()
-        resp = login((cid, "WRONG"), password="synthetic-wrong-password")
+        resp = login((cid, "0,1,2,3,4,5"), password="synthetic-wrong-password")
         assert resp.status_code == 400 and resp.json()["detail"] == "CAPTCHA_INVALID"
     assert failures() == 0
     assert login(challenge()).status_code == 200
@@ -336,7 +424,7 @@ def test_locked_account_answers_the_same_captcha_error_as_any_other(node_api):
     for attempt in range(5):
         assert login(challenge(), password="synthetic-wrong-password").status_code == (429 if attempt == 4 else 401)
     for user in ("operator", "unknownuser"):  # locked, or not even an account: same CAPTCHA answer
-        resp = login((challenge()[0], "WRONG"), username=user)
+        resp = login((challenge()[0], "0,1,2,3,4,5"), username=user)
         assert resp.status_code == 400 and resp.json()["detail"] == "CAPTCHA_INVALID"
     locked = login(challenge())
     assert locked.status_code == 429 and locked.json()["detail"] == "LOGIN_LOCKED"
@@ -364,11 +452,11 @@ def test_verify_endpoint_and_events_carry_no_secrets(node_api):
                                                     "purpose": "login"}).status_code == 422
     node_api["clock"][0] += 61  # one CAPTCHA incident per client per minute (H7)
     wrong_cid, wrong_answer = challenge()
-    node_api["login"]((wrong_cid, "WRONG"))
+    node_api["login"]((wrong_cid, wrong_for(wrong_answer)))
     reasons = [e["reason"] for e in node_api["events"]]
     assert "CAPTCHA_USED" in reasons and "CAPTCHA_INVALID" in reasons
     dump = str(node_api["events"]) + str(node_api["node"].audit.entries())
-    for secret in (cid, cid[:8], answer, wrong_cid, wrong_answer, "operator"):
+    for secret in (cid, cid[:8], wrong_cid, "operator", "captcha_answer", "data:image"):
         assert secret not in dump
 
 

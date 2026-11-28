@@ -249,7 +249,7 @@ function registrar(p, origen) {
         const d = JSON.parse(r.body);
         const pedido = JSON.parse(r.postData || "{}");
         if (d.kind === "imagen") emitidos.push(Date.now());
-        reg.desafios.push({ id: d.challenge_id, kind: d.kind, purpose: pedido.purpose, prompt: d.prompt, image: d.image, expires_in: d.expires_in, t: Date.now() });
+        reg.desafios.push({ id: d.challenge_id, kind: d.kind, purpose: pedido.purpose, prompt: d.prompt, image: d.images?.[0] ?? null, expires_in: d.expires_in, t: Date.now() });
       }
     } catch {}
     r.listo = true;
@@ -297,7 +297,7 @@ async function esperarDesafio(reg, { desde = 0, purpose, kind, distintoDe } = {}
 
 /**
  * El desafío que la página MUESTRA (no el último pedido: la página puede pedir más de uno). Se
- * reconoce por la imagen (src) o, en el de texto, por la pregunta de la etiqueta.
+ * reconoce por la primera imagen de la cuadrícula (src) o, en el de texto, por la pregunta de la etiqueta.
  */
 async function enPantalla(p, reg, purpose, { distintoDe, kind, ms = 15000 } = {}) {
   const fin = Date.now() + ms;
@@ -321,10 +321,13 @@ const H = `
 const vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
 const nombre = (e) => [e.textContent, e.getAttribute("aria-label"), e.getAttribute("title")].filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
 const porTexto = (sel, t) => [...document.querySelectorAll(sel)].filter(vis).find((e) => nombre(e).includes(t));
-const imgCaptcha = () => [...document.querySelectorAll("img")].find((e) => vis(e) && /^data:image\\/(png|svg\\+xml);base64,/.test(e.getAttribute("src") || ""));
+const casillas = () => [...document.querySelectorAll('[data-slot="captcha"] input[type="checkbox"]')];
+const imgsCaptcha = () => [...document.querySelectorAll('[data-slot="captcha"] img')].filter((e) => vis(e) && /^data:image\\/(png|svg\\+xml);base64,/.test(e.getAttribute("src") || ""));
+const imgCaptcha = () => imgsCaptcha()[0];
 const CONOCIDOS = new Set(["acceso-usuario", "acceso-contrasena", "md-curp", "md-folio"]);
 const etiqueta = (e) => [...(e.labels || [])].map((l) => l.textContent).join(" ") + " " + (e.getAttribute("aria-label") || "");
 const campoCaptcha = () => {
+  if (casillas().length) return casillas()[0]; // cuadrícula de imágenes: la primera casilla
   const c = [...document.querySelectorAll("input")].filter((e) => vis(e) && !CONOCIDOS.has(e.id) && e.autocomplete !== "one-time-code"
     && ["text", "search", "tel", "number", ""].includes((e.getAttribute("type") || "").toLowerCase()));
   return c.find((e) => /imagen|caracter|respuesta|resultado|pregunta|captcha|verificaci/i.test(etiqueta(e))) || c[0] || null;
@@ -343,6 +346,18 @@ async function escribirCodigo(p, secreto, { conRaton = true } = {}) {
   const previo = await p.eval(q("otp().value.length"));
   for (let i = 0; i < previo; i++) await p.tecla("Backspace");
   await p.teclear(await codigoFresco(secreto));
+}
+
+/** Resuelve el desafío en pantalla: clic en las casillas de la respuesta, o escribe la del de texto. */
+async function resolver(p, respuesta, kind) {
+  if (kind === "texto") {
+    await p.clic(q("campoCaptcha()"), "campo del CAPTCHA");
+    await p.teclear(respuesta);
+    return;
+  }
+  for (const i of respuesta.split(",")) await p.clic(q(`casillas()[${Number(i)}].closest("label")`), `casilla ${i}`);
+  const marcadas = await p.eval(q(`casillas().flatMap((c, i) => (c.checked ? [i] : [])).join(",")`));
+  afirmar(marcadas === respuesta, `quedaron marcadas ${marcadas}, se quería ${respuesta}`);
 }
 
 async function tabHasta(p, predicado, max = 60) {
@@ -383,7 +398,7 @@ async function main() {
   try {
     await esperarDemo(hub, proc, join(tmp, "run_all.log"));
     console.log(`  demo arriba en ${hub} (registro: ${join(tmp, "run_all.log")})`);
-    const U = { api: "e2e_api", api2: "e2e_api_b", ui: "e2e_ui", mal: "e2e_mal", texto: "e2e_texto" };
+    const U = { api: "e2e_api", api2: "e2e_api_b", ui: "e2e_ui", mal: "e2e_mal", texto: "e2e_texto", teclado: "e2e_teclado" };
     const C = cuentas(python, o.checkout, env, "crear", Object.values(U));
     const fallos = (u) => cuentas(python, o.checkout, env, "fallos", [u]);
     const api = crearApi(hub);
@@ -425,24 +440,33 @@ async function main() {
       afirmar(fallos(U.api) === 0, "sin CAPTCHA contó un fallo de contraseña");
     }, { requiereGancho: false });
 
-    await prueba("desafío de imagen: forma, PNG sin estructura que leer", async () => {
+    await prueba("desafío de imágenes: 9 PNG del mismo tamaño, sin nada que leer", async () => {
       const d = await desafio(PROPOSITO_LOGIN, "imagen");
       afirmar(/^[A-Za-z0-9_-]{22,}$/.test(d.challenge_id), "challenge_id no es opaco urlsafe de ≥128 bits");
-      afirmar(d.kind === "imagen" && typeof d.prompt === "string" && d.expires_in > 0, "faltan kind/prompt/expires_in");
-      afirmar(d.image?.startsWith("data:image/png;base64,"), "image no es data:image/png;base64");
-      const png = Buffer.from(d.image.split(",")[1], "base64");
-      afirmar(png.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), "no tiene la firma PNG");
-      afirmar(png.toString("latin1", 12, 16) === "IHDR", "falta IHDR");
-      const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
-      afirmar(w >= 120 && h >= 40, `dimensiones raras: ${w}×${h}`);
+      afirmar(d.kind === "imagen" && d.expires_in > 0, "faltan kind/expires_in");
+      afirmar(d.prompt?.startsWith("Selecciona todas las imágenes con ") && d.prompt.endsWith(d.target), "prompt/target no son la instrucción");
+      afirmar(Array.isArray(d.images) && d.images.length === 9 && new Set(d.images).size === 9, "images no son 9 imágenes distintas");
+      const firma = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const tamanos = new Set();
+      for (const uri of d.images) {
+        afirmar(uri.startsWith("data:image/png;base64,"), "una casilla no es data:image/png;base64");
+        const png = Buffer.from(uri.split(",")[1], "base64");
+        afirmar(png.subarray(0, 8).equals(firma) && png.toString("latin1", 12, 16) === "IHDR", "una casilla no es un PNG");
+        afirmar(png.readUInt32BE(16) === png.readUInt32BE(20) && png.readUInt32BE(16) >= 96, "dimensiones raras");
+        afirmar(!/tEXt|iTXt|zTXt|eXIf/.test(png.toString("latin1")), "el PNG trae texto o metadatos");
+        tamanos.add(png.length);
+      }
+      afirmar(tamanos.size === 1, `las casillas no pesan lo mismo (${[...tamanos].join(", ")}): el tamaño delataría algo`);
       const r = await gancho.respuesta(archivoGancho, d.challenge_id);
-      afirmar(!png.toString("latin1").toUpperCase().includes(r.toUpperCase()), "la respuesta aparece literal en el PNG");
-      return `${png.length} bytes, ${w}×${h}, expira en ${d.expires_in} s`;
+      afirmar(/^\d(,\d){1,3}$/.test(r), `la respuesta no son 2 a 4 casillas: ${r}`);
+      const fuera = JSON.stringify({ ...d, images: null });
+      afirmar(!fuera.includes(r), "la respuesta viaja en la carga útil");
+      return `9 × ${[...tamanos][0]} bytes, expira en ${d.expires_in} s`;
     }, { requiereGancho: false });
 
     await prueba("desafío de texto: pregunta sin imagen", async () => {
       const d = await desafio(PROPOSITO_LOGIN, "texto");
-      afirmar(d.kind === "texto" && d.image === null && d.prompt?.trim(), "texto debe traer prompt y image null");
+      afirmar(d.kind === "texto" && d.image === null && d.images === null && d.prompt?.trim(), "texto debe traer prompt y sin imágenes");
       const r = await gancho.respuesta(archivoGancho, d.challenge_id);
       afirmar(/^\d+$/.test(r), "la respuesta de texto no es numérica");
       return d.prompt;
@@ -472,7 +496,7 @@ async function main() {
       afirmar(r2.status === 400 && r2.detail === "CAPTCHA_USED", `misma con la buena: ${r2.status} ${r2.detail}`);
     });
     await prueba("desafío desconocido → CAPTCHA_USED", async () => {
-      const r = await login(U.api, { captcha: { id: "x".repeat(32), answer: "ABCDE" } });
+      const r = await login(U.api, { captcha: { id: "x".repeat(32), answer: "0,1" } });
       afirmar(r.status === 400 && r.detail === "CAPTCHA_USED", `llegó ${r.status} ${r.detail}`);
     }, { requiereGancho: false });
     await prueba("propósito cruzado: rastreador ↛ login y login ↛ rastreador", async () => {
@@ -525,17 +549,16 @@ async function main() {
       await cupo(4);
       const t0 = Date.now();
       await p.ir(acceso);
-      await p.esperar(q("!!imgCaptcha() && !!campoCaptcha()"), 10000, "imagen y campo del CAPTCHA");
+      await p.esperar(q("imgsCaptcha().length === 9 && casillas().length === 9"), 10000, "cuadrícula de 9 imágenes con sus casillas");
       const d = await enPantalla(p, reg, PROPOSITO_LOGIN);
-      const alt = await p.eval(q("imgCaptcha().alt"));
+      const nombres = await p.eval(q(`casillas().map((c, i) => c.getAttribute("aria-label") + "|" + imgsCaptcha()[i].alt)`));
+      afirmar(nombres.every((n, i) => n === `Imagen ${i + 1} de 9|`), `el nombre de una casilla dice más que su posición: ${nombres.join(" · ")}`);
       const r = await gancho.respuesta(archivoGancho, d.id);
-      afirmar(!alt.toUpperCase().includes(r.toUpperCase()), "el alt de la imagen revela la respuesta");
       await p.clic(`document.getElementById("acceso-usuario")`);
       await p.teclear(U.ui);
       await p.clic(`document.getElementById("acceso-contrasena")`);
       await p.teclear(C[U.ui].password);
-      await p.clic(q("campoCaptcha()"), "campo del CAPTCHA");
-      await p.teclear(r);
+      await resolver(p, r, d.kind);
       await p.clic(q(`porTexto("button", "Continuar")`), "botón Continuar");
       await p.esperar(q("!!otp()"), 8000, "paso del código TOTP");
       afirmar(!(await p.eval(q("!!imgCaptcha() || !!campoCaptcha()"))), "el paso TOTP muestra otra vez el CAPTCHA");
@@ -546,7 +569,7 @@ async function main() {
       const enviados = peticiones(reg, /\/api\/officer\/auth\/login/, t0);
       afirmar(enviados.length === 1, `se mandaron ${enviados.length} peticiones de login (debe ser una)`);
       const b = JSON.parse(enviados[0].postData || "{}");
-      afirmar(b.captcha_id === d.id && b.captcha_answer && b.totp, "la petición de login no lleva captcha_id/captcha_answer/totp juntos");
+      afirmar(b.captcha_id === d.id && b.captcha_answer === r && b.totp, "la petición de login no lleva captcha_id/captcha_answer/totp juntos");
       afirmar(reg.desafios.filter((x) => x.t >= t0).length === pedidos, "se pidió otro desafío en el paso TOTP");
       cuerpoLogin = enviados[0].postData;
       await p.esperar(`location.pathname.startsWith("/panel")`, 10000, "llegar a /panel");
@@ -561,13 +584,13 @@ async function main() {
       afirmar(r.status === 400 && r.detail === "CAPTCHA_USED", `llegó ${r.status} ${r.detail}`);
     });
 
-    await prueba("UI: 'Otra imagen' pide un desafío nuevo", async () => {
+    await prueba("UI: 'Otro reto' pide un desafío nuevo", async () => {
       await cupo(4);
       const t0 = Date.now();
       await p.ir(acceso);
       const d1 = await enPantalla(p, reg, PROPOSITO_LOGIN);
       const src1 = await p.eval(q("imgCaptcha().src"));
-      await p.clic(q(`porTexto("button", "Otra imagen")`), "botón Otra imagen");
+      await p.clic(q(`porTexto("button", "Otro reto")`), "botón Otro reto");
       const d2 = await enPantalla(p, reg, PROPOSITO_LOGIN, { distintoDe: d1.id });
       await p.esperar(q(`imgCaptcha() && imgCaptcha().src !== ${JSON.stringify(src1)}`), 5000, "imagen distinta");
       return `${d1.id.slice(0, 6)}… → ${d2.id.slice(0, 6)}…`;
@@ -583,8 +606,7 @@ async function main() {
       await p.teclear(U.mal);
       await p.clic(`document.getElementById("acceso-contrasena")`);
       await p.teclear(C[U.mal].password);
-      await p.clic(q("campoCaptcha()"));
-      await p.teclear(gancho.incorrecta(r, d.kind));
+      await resolver(p, gancho.incorrecta(r, d.kind), d.kind);
       await p.clic(q(`porTexto("button", "Continuar")`));
       await p.esperar(q("!!otp()"), 8000, "paso del código TOTP");
       const t1 = Date.now();
@@ -608,8 +630,7 @@ async function main() {
         await p.clic(`document.getElementById("acceso-contrasena")`);
         await p.teclear(C[U.mal].password);
       }
-      await p.clic(q("campoCaptcha()"));
-      await p.teclear(await gancho.respuesta(archivoGancho, nuevo.id));
+      await resolver(p, await gancho.respuesta(archivoGancho, nuevo.id), nuevo.kind);
       await p.clic(q(`porTexto("button", "Continuar")`));
       await p.esperar(q("!!otp()"), 8000, "paso del código TOTP");
       const t2 = Date.now();
@@ -617,6 +638,33 @@ async function main() {
       const ok = await esperarRespuesta(reg, /\/api\/officer\/auth\/login/, t2);
       afirmar(ok.status === 200, `reintento con el desafío nuevo: ${ok.status}`);
       return `aviso: "${avisos[0].slice(0, 60)}"`;
+    });
+
+    await prueba("UI: cuadrícula de imágenes solo con teclado (Tab y Espacio), con foco visible", async () => {
+      await cupo(4);
+      await p.ir(acceso);
+      const d = await enPantalla(p, reg, PROPOSITO_LOGIN);
+      const r = (await gancho.respuesta(archivoGancho, d.id)).split(",").map(Number);
+      await tabHasta(p, `document.activeElement?.id === "acceso-usuario"`);
+      await p.teclear(U.teclado);
+      await tabHasta(p, `document.activeElement?.id === "acceso-contrasena"`);
+      await p.teclear(C[U.teclado].password);
+      for (let i = 0; i < 9; i++) {
+        await tabHasta(p, `document.activeElement === casillas()[${i}]`, 6);
+        const foco = await p.eval(q(`(() => { const l = document.activeElement.closest("label"); const s = getComputedStyle(l); return l.matches(":has(:focus-visible)") && s.boxShadow !== "none"; })()`));
+        afirmar(foco, `la casilla ${i + 1} no muestra el foco`);
+        if (r.includes(i)) await p.tecla("Space");
+      }
+      const marcadas = await p.eval(q(`casillas().flatMap((c, i) => (c.checked ? [i] : [])).join(",")`));
+      afirmar(marcadas === r.join(","), `con el teclado quedaron ${marcadas}, se quería ${r.join(",")}`);
+      await p.tecla("Enter");
+      await p.esperar(q("!!otp()"), 8000, "paso del código TOTP");
+      const t2 = Date.now();
+      await escribirCodigo(p, C[U.teclado].secret, { conRaton: false });
+      if (!peticiones(reg, /\/api\/officer\/auth\/login/, t2).length) await p.tecla("Enter");
+      const res = await esperarRespuesta(reg, /\/api\/officer\/auth\/login/, t2);
+      afirmar(res.status === 200, `login: ${res.status} ${res.body?.slice(0, 80)}`);
+      await p.esperar(`location.pathname.startsWith("/panel")`, 10000, "llegar a /panel");
     });
 
     await prueba("UI: alternativa de texto de principio a fin, solo con teclado", async () => {
@@ -628,7 +676,7 @@ async function main() {
       await p.teclear(U.texto);
       await tabHasta(p, `document.activeElement?.id === "acceso-contrasena"`);
       await p.teclear(C[U.texto].password);
-      await tabHasta(p, `document.activeElement?.tagName === "BUTTON" && nombre(document.activeElement).includes("No puedo ver la imagen")`, 15);
+      await tabHasta(p, `document.activeElement?.tagName === "BUTTON" && nombre(document.activeElement).includes("No puedo ver las imágenes")`, 20);
       const t1 = Date.now();
       await p.tecla("Enter");
       const d = await enPantalla(p, reg, PROPOSITO_LOGIN, { kind: "texto" });
@@ -658,8 +706,7 @@ async function main() {
       identidad = await p.eval(`({ curp: document.getElementById("md-curp").value, folio: document.getElementById("md-folio").value })`);
       afirmar(identidad.curp.startsWith("XX") && identidad.folio, "el ejemplo no llenó CURP sintética y folio");
       const d = await enPantalla(p, reg, PROPOSITO_RASTREADOR);
-      await p.clic(q("campoCaptcha()"));
-      await p.teclear(await gancho.respuesta(archivoGancho, d.id));
+      await resolver(p, await gancho.respuesta(archivoGancho, d.id), d.kind);
       const t1 = Date.now();
       await p.clic(q(`porTexto("button[type=submit]", "Consultar")`), "botón Consultar");
       const v = await esperarRespuesta(reg, /\/api\/officer\/captcha\/verify/, t1);

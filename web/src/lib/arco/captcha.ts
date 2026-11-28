@@ -22,10 +22,17 @@ export type TipoCaptcha = "imagen" | "texto";
 export interface Desafio {
   challenge_id: string;
   kind: TipoCaptcha;
-  /** `data:image/png;base64,…` del nodo (o `data:image/svg+xml` del simulador) en `imagen`; null en `texto` */
+  /** siempre null: quedó del desafío de caracteres; las imágenes van en `images` */
   image: string | null;
-  /** "Escribe los 5 caracteres" | "¿Cuánto es siete más cuatro?" */
+  /**
+   * En `imagen`: las 9 casillas de la cuadrícula de 3 × 3, en orden de lectura, como
+   * `data:image/png;base64,…` del nodo (o `data:image/svg+xml` del simulador). null en `texto`.
+   */
+  images: string[] | null;
+  /** "Selecciona todas las imágenes con una llave" | "¿Cuánto es siete más cuatro?" */
   prompt: string;
+  /** en `imagen`, lo que hay que buscar ("una llave"), para destacarlo; null en `texto` */
+  target: string | null;
   /** segundos */
   expires_in: number;
 }
@@ -108,7 +115,11 @@ export function crearFuenteServidor(opts?: RequestOptions): FuenteCaptcha {
   };
 }
 
-/** Lo que el componente guarda del desafío vigente (contrato del issue 91, más `vence`). */
+/**
+ * Lo que el componente guarda del desafío vigente (contrato del issue 91, más `vence`).
+ * `respuesta`: en `imagen`, las casillas elegidas como índices separados por comas ("0,4,7");
+ * en `texto`, lo que la persona escribió.
+ */
 export interface EstadoCaptcha {
   id: string;
   respuesta: string;
@@ -117,7 +128,27 @@ export interface EstadoCaptcha {
   vence: number;
 }
 
-/** Respuesta lista para mandar: hay desafío, no venció y la persona escribió algo. */
+/** Casillas de la cuadrícula: 3 × 3. */
+export const CASILLAS = 9;
+
+/** "4,0,7" → [0, 4, 7] (sin repetidos ni basura). */
+export function casillasElegidas(respuesta: string): number[] {
+  const vistos = new Set<number>();
+  for (const parte of respuesta.split(",")) {
+    const n = Number(parte.trim());
+    if (parte.trim() !== "" && Number.isInteger(n) && n >= 0 && n < CASILLAS) vistos.add(n);
+  }
+  return [...vistos].sort((a, b) => a - b);
+}
+
+/** Marca o desmarca una casilla y devuelve la respuesta en su forma canónica ("0,4,7"). */
+export function alternarCasilla(respuesta: string, i: number): string {
+  const actuales = casillasElegidas(respuesta);
+  const sin = actuales.filter((n) => n !== i);
+  return (sin.length === actuales.length ? [...actuales, i].sort((a, b) => a - b) : sin).join(",");
+}
+
+/** Respuesta lista para mandar: hay desafío, no venció y la persona eligió o escribió algo. */
 export function captchaListo(c: EstadoCaptcha | null, ahora: number = Date.now()): c is EstadoCaptcha {
   return !!c && c.respuesta.trim().length > 0 && c.vence > ahora;
 }
@@ -125,16 +156,20 @@ export function captchaListo(c: EstadoCaptcha | null, ahora: number = Date.now()
 // ---------------------------------------------------------------- textos
 
 export const TC = {
-  altImagen: "Imagen con caracteres distorsionados",
-  otraImagen: "Otra imagen",
+  /** antes de lo que hay que buscar: "Selecciona todas las imágenes con" + "una llave" */
+  instruccion: "Selecciona todas las imágenes con",
+  /** nombre accesible de cada casilla; nunca dice qué muestra */
+  casilla: (i: number, total: number) => `Imagen ${i} de ${total}`,
+  otraImagen: "Otro reto",
   otraPregunta: "Otra pregunta",
-  noVeo: "No puedo ver la imagen",
-  usarImagen: "Usar imagen",
+  noVeo: "No puedo ver las imágenes",
+  usarImagen: "Usar imágenes",
   cargando: "Cargando…",
-  nueva: "Nueva imagen.",
+  verificando: "Verificando…",
+  nueva: "Nuevo reto.",
   nuevaPregunta: "Nueva pregunta.",
-  vencio: "Venció. Te mostramos otra.",
-  vacioImagen: "Escribe los caracteres de la imagen.",
+  vencio: "Venció. Te mostramos otro.",
+  vacioImagen: "Selecciona las imágenes que correspondan.",
   vacioTexto: "Escribe la respuesta.",
 } as const;
 
@@ -143,22 +178,25 @@ export function plazo(s: number): string {
   return s < 90 ? `${Math.ceil(s)} s` : `${Math.ceil(s / 60)} min`;
 }
 
-/** Texto del error de un CAPTCHA, para el campo (`aria-describedby`). `esperaS`: el `Retry-After` de un 429. */
+/** Texto del error de un CAPTCHA, junto al reto (`aria-describedby`). `esperaS`: el `Retry-After` de un 429. */
 export function textoFalloCaptcha(f: FalloCaptcha, kind: TipoCaptcha, esperaS?: number | null): string {
-  const cosa = kind === "imagen" ? "la nueva imagen" : "la nueva pregunta";
+  const imagen = kind === "imagen";
+  const cosa = imagen ? "el nuevo reto" : "la nueva pregunta";
   switch (f) {
     case "CAPTCHA_INVALID":
-      return kind === "imagen" ? "No coincide. Prueba con la nueva imagen." : "No es correcta. Responde la nueva pregunta.";
+      return imagen ? "La selección no coincide. Intenta con el nuevo reto." : "No es correcta. Responde la nueva pregunta.";
     case "CAPTCHA_EXPIRED":
       return `Venció antes de enviarse. Resuelve ${cosa}.`;
     case "CAPTCHA_USED":
     case "CAPTCHA_REQUIRED":
       return `Resuelve ${cosa} para continuar.`;
-    case "RATE_LIMIT":
-      return esperaS ? `Pediste demasiadas seguidas. Te mostramos otra en ${plazo(esperaS)}.` : "Pediste demasiadas seguidas. Te mostramos otra en un momento.";
+    case "RATE_LIMIT": {
+      const cuando = esperaS ? `en ${plazo(esperaS)}` : "en un momento";
+      return imagen ? `Pediste demasiados seguidos. Te mostramos otro ${cuando}.` : `Pediste demasiadas seguidas. Te mostramos otra ${cuando}.`;
+    }
     case "SIN_CONEXION":
-      return "No pudimos cargarla. Revisa la conexión.";
+      return imagen ? "No pudimos cargarlo. Revisa la conexión." : "No pudimos cargarla. Revisa la conexión.";
     case "GENERICO":
-      return "No pudimos cargarla. Pide otra.";
+      return imagen ? "No pudimos cargarlo. Pide otro." : "No pudimos cargarla. Pide otra.";
   }
 }

@@ -11,7 +11,7 @@ function fuenteFalsa(opts: { fallar?: CaptchaError } = {}) {
       pedidos.push(kind);
       if (opts.fallar) throw opts.fallar;
       n++;
-      return { challenge_id: `d${n}`, kind, image: kind === "imagen" ? "data:image/svg+xml;base64,PHN2Zy8+" : null, prompt: kind === "imagen" ? "Escribe los 5 caracteres" : "¿Cuánto es dos más dos?", expires_in: 120 } satisfies Desafio;
+      return { challenge_id: `d${n}`, kind, image: null, images: kind === "imagen" ? Array.from({ length: 9 }, () => "data:image/svg+xml;base64,PHN2Zy8+") : null, prompt: kind === "imagen" ? "Selecciona todas las imágenes con una llave" : "¿Cuánto es dos más dos?", target: kind === "imagen" ? "una llave" : null, expires_in: 120 } satisfies Desafio;
     },
     verificar: async () => ({ pass: "p", expires_in: 120 }),
   };
@@ -42,10 +42,10 @@ describe("control del CAPTCHA", () => {
     c.recargar();
     await vi.advanceTimersByTimeAsync(0);
     expect(c.get().desafio?.challenge_id).toBe("d2");
-    expect(c.get().anuncio).toBe("Nueva imagen.");
+    expect(c.get().anuncio).toBe("Nuevo reto.");
   });
 
-  it("No puedo ver la imagen: cambia a la pregunta de texto y de regreso", async () => {
+  it("No puedo ver las imágenes: cambia a la pregunta de texto y de regreso", async () => {
     const { fuente, pedidos } = fuenteFalsa();
     const c = crearControlCaptcha({ fuente, purpose: "tracker" });
     c.iniciar();
@@ -78,7 +78,7 @@ describe("control del CAPTCHA", () => {
     await vi.advanceTimersByTimeAsync(116_999);
     expect(c.get().desafio?.challenge_id).toBe("d1");
     await vi.advanceTimersByTimeAsync(1);
-    expect(c.get()).toMatchObject({ fase: "listo", vencio: true, anuncio: "Venció. Te mostramos otra." });
+    expect(c.get()).toMatchObject({ fase: "listo", vencio: true, anuncio: "Venció. Te mostramos otro." });
     expect(c.get().desafio?.challenge_id).toBe("d2");
   });
 
@@ -92,7 +92,7 @@ describe("control del CAPTCHA", () => {
     const c = crearControlCaptcha({ fuente, purpose: "login" });
     c.iniciar();
     c.recargar();
-    const base = { image: null, prompt: "x", expires_in: 120 } as const;
+    const base = { image: null, images: null, prompt: "x", target: null, expires_in: 120 } as const;
     resolver[1]({ ...base, challenge_id: "nuevo", kind: "imagen" });
     await vi.advanceTimersByTimeAsync(0);
     resolver[0]({ ...base, challenge_id: "viejo", kind: "imagen" });
@@ -127,7 +127,7 @@ describe("control del CAPTCHA", () => {
       pedir: async (_p, kind) => {
         pedidos.push(kind);
         if (falla) throw new CaptchaError("RATE_LIMIT", 300);
-        return { challenge_id: "ok", kind, image: null, prompt: "¿Cuánto es dos más dos?", expires_in: 120 } satisfies Desafio;
+        return { challenge_id: "ok", kind, image: null, images: null, prompt: "¿Cuánto es dos más dos?", target: null, expires_in: 120 } satisfies Desafio;
       },
       verificar: async () => ({ pass: "p", expires_in: 120 }),
     };
