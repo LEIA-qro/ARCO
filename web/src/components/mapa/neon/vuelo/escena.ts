@@ -287,7 +287,11 @@ export function prepararMaqueta({ canvas, suelo, canto, volumenes }: Capas) {
   const sedes = ciudad.bloques.filter((b) => b.id);
   prepararTerreno(suelo, ciudad);
   let gpu = prepararVolumenes(volumenes, ciudad);
-  const perder = (event: Event) => event.preventDefault();
+  // perdido el contexto (la GPU se reinició, otro programa la tomó), la ciudad sigue en 2D hasta que vuelva
+  const perder = (event: Event) => {
+    event.preventDefault();
+    gpu = null;
+  };
   const restaurar = () => { gpu = prepararVolumenes(volumenes, ciudad); };
   volumenes.addEventListener("webglcontextlost", perder);
   volumenes.addEventListener("webglcontextrestored", restaurar);

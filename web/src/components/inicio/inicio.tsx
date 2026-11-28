@@ -2,9 +2,13 @@
 /**
  * Página de inicio, enfoque "territorio": toda la página ocurre sobre el mapa de Querétaro, fijo
  * detrás. Es la MISMA maqueta neon del acceso (`@/components/mapa`): ciudad, pines, rótulos y arcos,
- * con dos opciones del motor encendidas: el reloj lo gobierna el scroll (cada sección ancla un momento
- * del guion; al soltar el scroll el momento se resuelve) y el plano general limpio (arriba solo se ve
+ * con dos opciones del motor encendidas: el reloj lo gobierna el scroll por checkpoints (cada sección
+ * ancla un momento del guion; al entrar la sección, la animación corre sola hasta ese momento, sin
+ * importar cuánto se desplace) y el plano general limpio (arriba solo se ve
  * el mapa; pines y rótulos salen cuando la cámara baja a la capital).
+ *
+ * En escritorio "Hoy", "Qué es ARCO" y el cierre llevan, a la derecha, la escena del pitch que cuenta lo
+ * mismo (escena-pitch.tsx: problema-b, que-es-c y valor-h, montadas del pitch, sin copiarlas).
  *
  * Arriba, el estado completo respirando (inicio y "hoy"); al llegar a "qué es ARCO" la cámara entra
  * a la capital como en el acceso y corre la consulta a Registro Civil hasta su sí firmado; después, la
@@ -31,6 +35,8 @@ const TEXTO_ABAJO = "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28";
  * En claro el velo es más cerrado: la maqueta del mapa puede ser oscura también en ese tema.
  */
 const VELO = "[--velo:97%] dark:[--velo:96%] [background:linear-gradient(to_bottom,transparent,color-mix(in_oklab,var(--background)_var(--velo),transparent)_24%,color-mix(in_oklab,var(--background)_var(--velo),transparent)_76%,transparent)]";
+/** el mismo velo solo en escritorio (literal: Tailwind no arma clases en tiempo de ejecución) */
+const VELO_LG = "lg:[--velo:97%] lg:dark:[--velo:96%] lg:[background:linear-gradient(to_bottom,transparent,color-mix(in_oklab,var(--background)_var(--velo),transparent)_24%,color-mix(in_oklab,var(--background)_var(--velo),transparent)_76%,transparent)]";
 const CONTENIDO = `min-h-[120svh] py-[18svh] ${VELO}`;
 /**
  * "Hoy" va pegada al hero en escritorio: el mapa no cambia entre las dos (mismo instante del guion), así
@@ -40,7 +46,7 @@ const TRAS_HERO = `min-h-[120svh] py-[18svh] lg:min-h-0 lg:items-start lg:pt-[2s
 const SECCIONES = [
   { id: "inicio", Momento: MomentoInicio, ancla: MOMENTOS.estado, alto: "min-h-svh pt-[50svh] pb-[4svh] lg:py-28", ancho: false },
   { id: "hoy", Momento: MomentoHoy, ancla: MOMENTOS.estado, alto: TRAS_HERO, ancho: true },
-  { id: "arco", Momento: MomentoArco, ancla: MOMENTOS.firmado, alto: TEXTO_ABAJO, ancho: false },
+  { id: "arco", Momento: MomentoArco, ancla: MOMENTOS.firmado, alto: `${TEXTO_ABAJO} ${VELO_LG}`, ancho: true },
   { id: "bloqueo", Momento: MomentoBloqueo, ancla: MOMENTOS.bloqueo, alto: TEXTO_ABAJO, ancho: false },
   { id: "deja", Momento: MomentoDeja, ancla: MOMENTOS.resumen, alto: CONTENIDO, ancho: true },
   { id: "cierre", Momento: MomentoCierre, ancla: MOMENTOS.resumen, alto: CONTENIDO, ancho: true },
@@ -61,6 +67,9 @@ function zonaSegura(_: HTMLElement, w: number, h: number): Caja2 {
   }
   return { x0: lado, x1: w - lado, y0: 76, y1: Math.round(h * 0.5) };
 }
+
+/** En escritorio la página se queda en cada sección (imán de checkpoints); en celular el scroll es libre. */
+const CHECKPOINTS = { checkpoints: true } as const;
 
 /** En escritorio el estado llena el alto libre arriba (plano general más cerca); en celular, el de siempre. */
 const planoGeneral = (w: number) => (w >= 1024 ? 1.22 : 1);
@@ -97,7 +106,7 @@ export function Inicio() {
   useTemaInicio();
   const secciones = useRef<(HTMLElement | null)[]>([]);
   const conductor = useMemo(() => crearConductor(ANCLAS), []);
-  usarScroll(conductor, secciones);
+  usarScroll(conductor, secciones, CHECKPOINTS);
   const zona = useCallback(zonaSegura, []);
 
   return (
@@ -122,11 +131,6 @@ export function Inicio() {
           }
         />
       </div>
-      <p className="pointer-events-none fixed right-4 bottom-3 z-[1] inline-flex items-center gap-1.5 text-xs text-muted-foreground lg:text-white/55 md:right-8 md:bottom-5 md:text-sm">
-        <span className="size-1.5 rounded-full border border-current" aria-hidden="true" />
-        Simulación
-      </p>
-
       <ScrollProgress aria-hidden className="h-0.5 bg-brand bg-none dark:bg-signal" />
       <div className="fixed inset-x-0 top-0 z-20">
         <Cabecera />

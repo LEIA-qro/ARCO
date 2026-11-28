@@ -32,6 +32,7 @@ import { getPanelStore } from "@/components/panel/lib/source";
 import { SesionInyectada, sesionDemo, type Sesion } from "@/lib/sesion/sesion";
 import { ZONA, useLienzo } from "../../lienzo";
 import { PuertoUI } from "../../piezas";
+import { alCargarFuentes } from "../../piezas/fuentes";
 
 /** 1.5 → la app en una ventana de 1280×720: el texto de 16 px queda en 24 px del lienzo */
 export const ESCALA_PAGINA = 1.5;
@@ -97,7 +98,13 @@ export function PaginaReal({ nombre, ruta, sesion, marco = "panel", barra = true
           <PathnameContext.Provider value={ruta}>
             <SearchParamsContext.Provider value={SIN_BUSQUEDA}>
               <div className={cn("relative h-full w-full overflow-hidden", ALTO_DE_CAJA, quieto && SPINNER_QUIETO, className)}>
-                {marco === "panel" ? <PanelShell barra={barra}>{children}</PanelShell> : children}
+                {marco === "panel" ? (
+                  <PanelShell barra={barra} incrustado>
+                    {children}
+                  </PanelShell>
+                ) : (
+                  children
+                )}
                 <div ref={setCapa} data-flotante={nombre} className="pointer-events-none absolute inset-0" />
                 {capa && flotante?.(capa)}
               </div>
@@ -172,15 +179,14 @@ export function usePuntos<K extends string>(nombre: string, selectores: Readonly
       }
     };
     medir();
-    let vivo = true;
-    document.fonts?.ready.then(() => vivo && medir());
+    const bajaFuentes = alCargarFuentes(medir);
     // el layout cambia solo (la barra se colapsa, llega una fila): se vuelve a medir cuando se asienta
     const ro = new ResizeObserver(medir);
     pagina.querySelectorAll("main, [data-slot=sidebar-gap]").forEach((el) => ro.observe(el));
     pagina.addEventListener("transitionend", medir);
     const id = requestAnimationFrame(medir);
     return () => {
-      vivo = false;
+      bajaFuentes();
       ro.disconnect();
       pagina.removeEventListener("transitionend", medir);
       cancelAnimationFrame(id);

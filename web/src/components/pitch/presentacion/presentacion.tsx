@@ -7,12 +7,15 @@
  * la escena siguiente); ← · RePág · Retroceso = anterior (cruza a la escena previa, ya terminada);
  * Inicio / Fin; R reinicia la escena; F pantalla completa; Esc sale de ella; A automático; B o punto
  * = pantalla en negro; P abre la vista de presentador. F5 se ignora (hay clickers que lo mandan).
+ * Una tecla sostenida no repite; con el foco en un enlace (tras usarlo con el ratón) las teclas siguen
+ * siendo del clicker. Con la pantalla en negro, la primera tecla o clic solo la quita.
  *
  * Nada de esto re-renderiza una escena: el cursor, el indicador y el negro se escriben por ref, y el
  * avance de beat lo lleva el reloj de la escena. React solo repinta cuando cambia el juego de capas.
  */
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArcoLockup } from "@/components/brand/logo";
 import { Lienzo } from "../lienzo";
 import { EscenaViva } from "../motor/contexto";
@@ -31,45 +34,124 @@ const RUTA_LABORATORIO = "/pitch/laboratorio/";
 /** el cursor, el indicador y los enlaces se esconden tras este tiempo sin mover el puntero */
 const QUIETO_MS = 2000;
 
+/** abre la vista de presentador en su propia ventana (no en una pestaña que tape al público) */
+export function abrirPresentador() {
+  window.open(RUTA_PRESENTADOR, "arco-presentador", "popup,width=1180,height=780");
+}
+
 export function Presentacion() {
   useTemaPitch();
   const [arranque, setArranque] = useState<Arranque | null>(null);
   // la URL solo existe en el cliente (export estático)
   useLayoutEffect(() => setArranque(leerArranque(window.location.search, window.location.hash)), []);
-  if (!arranque) return <div className="fixed inset-0 bg-black" />;
+  // antes de hidratar (red lenta, equipo frío): la marca, tenue, para saber que la página está viva
+  if (!arranque)
+    return (
+      <div translate="no" className="fixed inset-0 grid place-items-center bg-black">
+        <ArcoLockup className="h-24 w-auto text-white/30" />
+      </div>
+    );
   return <Escenario arranque={arranque} />;
+}
+
+/**
+ * Lo que la ventana del público pide al navegador mientras está abierta (todo con respaldo silencioso):
+ * pantalla encendida (Wake Lock), sin ofrecer traducir y sin los «atrás» que no son teclas del clicker:
+ * el gesto del trackpad (overscroll) y los botones laterales del ratón. Cmd+← / Alt+← los frena el
+ * manejador de teclas.
+ */
+function useEscenarioProtegido(activo: boolean) {
+  useEffect(() => {
+    if (!activo) return;
+    const html = document.documentElement;
+    const antes = { translate: html.translate, overscroll: html.style.overscrollBehaviorX };
+    html.translate = false;
+    html.style.overscrollBehaviorX = "none";
+    window.name = "arco-pitch";
+
+    let candado: { release: () => Promise<void> } | null = null;
+    let vivo = true;
+    const pedirCandado = () => {
+      const wl = (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+      if (!wl || document.hidden) return;
+      wl.request("screen").then(
+        (c) => {
+          if (vivo) candado = c;
+          else void c.release().catch(() => {});
+        },
+        () => {},
+      );
+    };
+    pedirCandado();
+    // el navegador suelta el candado al ocultarse la pestaña: se pide de nuevo al volver
+    const alVolver = () => !document.hidden && pedirCandado();
+    document.addEventListener("visibilitychange", alVolver);
+
+    // botones 3 y 4 del ratón (atrás / adelante): Chromium navega al soltarlos, y se puede cancelar
+    const botonLateral = (e: MouseEvent) => {
+      if (e.button === 3 || e.button === 4) e.preventDefault();
+    };
+    window.addEventListener("mouseup", botonLateral);
+
+    return () => {
+      vivo = false;
+      html.translate = antes.translate;
+      html.style.overscrollBehaviorX = antes.overscroll;
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("mouseup", botonLateral);
+      void candado?.release().catch(() => {});
+    };
+  }, [activo]);
 }
 
 function Escenario({ arranque }: { arranque: Arranque }) {
   const control = useMemo(() => crearControl(arranque), [arranque]);
-  const vista = useSyncExternalStore(control.alPintar, () => control.vista, () => control.vista);
+  // el juego de capas: al instante si cambia lo que se ve; una pre-carga (invisible) se monta como
+  // transición, que React parte en trozos cortos en vez de una tarea larga que congele la escena
+  const [vista, setVista] = useState(control.vista);
+  useLayoutEffect(() => {
+    const pintar = () => {
+      const v = control.vista;
+      if (v.suave) startTransition(() => setVista(v));
+      else setVista(v);
+    };
+    pintar();
+    return control.alPintar(pintar);
+  }, [control]);
   const compartido = useMemo<RelojCompartido>(() => ({ origen: control.origen }), [control]);
   const raiz = useRef<HTMLDivElement>(null);
   const indicador = useRef<HTMLDivElement>(null);
   const negro = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => control.destruir(), [control]);
+  useEscenarioProtegido(!control.congelada);
 
-  // posición → indicador (por ref) y canal con la vista de presentador
+  // posición → indicador y negro (por ref) y canal con la vista de presentador
   useEffect(() => {
     const pintarIndicador = (e: EstadoPitch) => {
+      if (negro.current) negro.current.hidden = !e.negro;
       const el = indicador.current;
       if (!el) return;
       const escena = ESCENAS_PITCH[e.i];
       el.textContent = escena ? `${escena.id} · beat ${e.beat + 1}/${escena.beats.length} · escena ${e.i + 1}/${ESCENAS_PITCH.length}${e.auto ? " · auto" : ""}` : "";
     };
+    // la vista de presentador elige entre ventanas del público: prefiere la que se está viendo
+    const conVista = (e: EstadoPitch): EstadoPitch => ({ ...e, visible: !document.hidden });
     const canal = abrirCanal((m) => {
-      if (m.tipo === "hola") canal?.enviar(control.estado());
-      else if (m.tipo === "orden") control.orden(m.orden);
+      if (m.tipo === "hola") canal?.enviar(conVista(control.estado()));
+      else if (m.tipo === "orden") control.orden(m.orden, m.para);
     });
     pintarIndicador(control.estado());
-    canal?.enviar(control.estado());
+    canal?.enviar(conVista(control.estado()));
     const baja = control.alCambiar((e) => {
       pintarIndicador(e);
-      canal?.enviar(e);
+      canal?.enviar(conVista(e));
     });
+    const alVisibilidad = () => canal?.enviar(conVista(control.estado()));
+    document.addEventListener("visibilitychange", alVisibilidad);
     return () => {
       baja();
+      document.removeEventListener("visibilitychange", alVisibilidad);
       canal?.cerrar();
     };
   }, [control]);
@@ -90,12 +172,22 @@ function Escenario({ arranque }: { arranque: Arranque }) {
       if (aviso) clearTimeout(aviso);
       aviso = setTimeout(() => delete el.dataset.aviso, QUIETO_MS);
     };
+    // el foco llegó con Tab (alguien navega con el teclado): ese enlace conserva su Enter y su espacio
+    let tabulando = false;
     const tecla = (e: KeyboardEvent) => {
+      // Cmd+← / Cmd+[ / Alt+← (atrás del navegador) no sacan de la presentación
+      if ((e.metaKey || e.altKey) && (e.key === "ArrowLeft" || e.key === "[")) return void e.preventDefault();
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      // un enlace o botón con foco conserva su Enter y su espacio
-      if (e.target instanceof HTMLElement && e.target.closest("a, button")) return;
+      if (e.key === "Tab") tabulando = true;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (negro.current && !negro.current.hidden && k !== "b" && k !== ".") negro.current.hidden = true;
+      const enControl = e.target instanceof HTMLElement && e.target.closest("a, button");
+      if (enControl && tabulando && (k === "Enter" || k === " ")) return;
+      // una tecla sostenida (auto-repetición del sistema, ~30 por segundo) cuenta una sola vez
+      if (e.repeat) {
+        if (AVANZA.has(k) || RETROCEDE.has(k) || ["Home", "End", "r", "a", "b", ".", "f", "p", "F5"].includes(k)) e.preventDefault();
+        return;
+      }
+      window.getSelection()?.removeAllRanges();
       if (AVANZA.has(k)) control.siguiente();
       else if (RETROCEDE.has(k)) control.anterior();
       else if (k === "Home") control.inicio();
@@ -105,20 +197,26 @@ function Escenario({ arranque }: { arranque: Arranque }) {
       else if (k === "f") alternarPantallaCompleta();
       else if (k === "Escape") {
         if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-      } else if (k === "b" || k === ".") {
-        if (negro.current) negro.current.hidden = !negro.current.hidden;
-      } else if (k === "p") window.open(RUTA_PRESENTADOR, "arco-presentador", "popup,width=1180,height=780");
+      } else if (k === "b" || k === ".") control.alternarNegro();
+      else if (k === "p") abrirPresentador();
       else if (k !== "F5") return;
       e.preventDefault();
+      // el clicker no se queda «atorado» en un enlace: después de la tecla, el foco vuelve al documento
+      if (enControl && document.activeElement instanceof HTMLElement) document.activeElement.blur();
       if (!AVANZA.has(k) && !RETROCEDE.has(k) && k !== "f" && k !== "b" && k !== "." && k !== "F5") avisar();
+    };
+    const puntero = () => {
+      tabulando = false;
     };
     const hash = () => control.irAlHash(window.location.hash);
     window.addEventListener("keydown", tecla);
     window.addEventListener("pointermove", mover, { passive: true });
+    window.addEventListener("pointerdown", puntero, { passive: true });
     window.addEventListener("hashchange", hash);
     return () => {
       window.removeEventListener("keydown", tecla);
       window.removeEventListener("pointermove", mover);
+      window.removeEventListener("pointerdown", puntero);
       window.removeEventListener("hashchange", hash);
       if (quieto) clearTimeout(quieto);
       if (aviso) clearTimeout(aviso);
@@ -128,7 +226,15 @@ function Escenario({ arranque }: { arranque: Arranque }) {
   const enInicio = vista.capas.some((c) => c.papel === "actual" && c.i < 0);
   return (
     <RelojPresentacion.Provider value={compartido}>
-      <div ref={raiz} className="group/pitch fixed inset-0 cursor-none bg-black data-activo:cursor-auto" onClick={() => control.siguiente()}>
+      <div
+        ref={raiz}
+        translate="no"
+        className="group/pitch fixed inset-0 cursor-none bg-black select-none data-activo:cursor-auto"
+        // un doble clic es un clic (el segundo no avanza otra vez) y no selecciona texto
+        onClick={(e) => e.detail <= 1 && control.siguiente()}
+        onMouseDown={(e) => e.detail > 1 && e.preventDefault()}
+        onContextMenu={control.congelada ? undefined : (e) => e.preventDefault()}
+      >
         <Lienzo zonas={arranque.base.zonas}>
           {vista.capas.map((c) => (
             <CapaEscena key={c.clave} control={control} clave={c.clave} i={c.i} parametros={c.parametros} papel={c.papel} cruce={vista.cruce} />
@@ -136,11 +242,26 @@ function Escenario({ arranque }: { arranque: Arranque }) {
         </Lienzo>
         <div ref={negro} hidden aria-hidden="true" className="fixed inset-0 z-40 bg-black" />
         {!control.congelada && (
-          <div
-            ref={indicador}
-            aria-live="off"
-            className="pointer-events-none fixed top-3 left-3 z-50 rounded-md bg-black/70 px-3 py-1.5 font-mono text-[13px] text-white/85 tabular-nums opacity-0 transition-opacity duration-300 empty:hidden group-data-activo/pitch:opacity-100 group-data-aviso/pitch:opacity-100"
-          />
+          <div className="pointer-events-none fixed top-3 left-3 z-50 flex items-center gap-2">
+            {/* salir: solo aparece (y solo se puede pulsar) cuando se mueve el puntero */}
+            <Link
+              href="/"
+              prefetch={false}
+              tabIndex={-1}
+              aria-label="Salir de la presentación"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="pointer-events-none inline-flex items-center gap-1.5 rounded-md bg-black/70 py-1.5 pr-3 pl-2 text-[13px] text-white/85 opacity-0 transition-opacity duration-300 hover:bg-black/90 hover:text-white group-data-activo/pitch:pointer-events-auto group-data-activo/pitch:opacity-100"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              Salir
+            </Link>
+            <div
+              ref={indicador}
+              aria-live="off"
+              className="rounded-md bg-black/70 px-3 py-1.5 font-mono text-[13px] text-white/85 tabular-nums opacity-0 transition-opacity duration-300 empty:hidden group-data-activo/pitch:opacity-100 group-data-aviso/pitch:opacity-100"
+            />
+          </div>
         )}
         {enInicio && (
           <nav
@@ -148,10 +269,19 @@ function Escenario({ arranque }: { arranque: Arranque }) {
             onClick={(e) => e.stopPropagation()}
             className="fixed inset-x-0 bottom-5 z-50 flex justify-center gap-6 text-[13px] text-white/60 opacity-0 transition-opacity duration-300 group-data-activo/pitch:opacity-100 focus-within:opacity-100"
           >
-            <a href={RUTA_PRESENTADOR} target="arco-presentador" rel="opener" className={ENLACE}>
+            <a
+              href={RUTA_PRESENTADOR}
+              className={ENLACE}
+              onClick={(e) => {
+                // en su propia ventana, y sin quedarse con el foco (el clicker sigue avanzando)
+                e.preventDefault();
+                e.currentTarget.blur();
+                abrirPresentador();
+              }}
+            >
               Vista de presentador
             </a>
-            <Link href={RUTA_LABORATORIO} className={ENLACE}>
+            <Link href={RUTA_LABORATORIO} className={ENLACE} prefetch={false}>
               Laboratorio de escenas
             </Link>
           </nav>
@@ -196,17 +326,19 @@ const CapaEscena = memo(function CapaEscena({ control, clave, i, parametros, pap
           <EscenaViva escena={escena} parametros={parametros} pausada={papel === "espera"} alCambiarBeat={(b) => control.alBeat(clave, b)} alListo={(r) => control.alListo(clave, r)} />
         </LimiteEscena>
       ) : (
-        <PantallaInicial alMontar={() => control.alInicio(clave)} />
+        <PantallaInicial vacia={parametros.auto} alMontar={() => control.alInicio(clave)} />
       )}
     </div>
   );
 });
 
 /** Antes del primer clic: negro, la marca y una sola indicación. No es una diapositiva de título. */
-function PantallaInicial({ alMontar }: { alMontar: () => void }) {
+function PantallaInicial({ alMontar, vacia = false }: { alMontar: () => void; vacia?: boolean }) {
   const montar = useRef(alMontar);
   montar.current = alMontar;
   useEffect(() => montar.current(), []);
+  // en automático (el video de respaldo) solo dura lo que tarda en pre-cargarse el gancho: en negro
+  if (vacia) return <div className="absolute inset-0 bg-background" />;
   return (
     <div className="absolute inset-0 grid place-items-center bg-background">
       <div className="flex flex-col items-center">

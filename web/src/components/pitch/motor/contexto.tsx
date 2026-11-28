@@ -22,6 +22,8 @@ interface ContextoEscena {
   escena: Escena;
   reloj: Reloj;
   beat: number;
+  /** montada en espera (pre-carga): nada debe pintarse por su cuenta hasta que se vea */
+  pausada: boolean;
 }
 
 const Ctx = createContext<ContextoEscena | null>(null);
@@ -81,16 +83,25 @@ export function EscenaViva({ escena, parametros, alCambiarBeat, alListo, pausada
 
   useEffect(() => {
     if (pausada) return;
-    const visible = () => (document.hidden ? reloj.detener() : reloj.iniciar());
+    // con la pestaña oculta no hay cuadros: el tiempo de la escena sigue (los beats encadenados entran
+    // y la vista de presentador ve dónde va) porque un temporizador la pone al día con el reloj
+    let oculta: ReturnType<typeof setInterval> | null = null;
+    const visible = () => {
+      if (oculta) clearInterval(oculta);
+      oculta = document.hidden ? setInterval(() => reloj.alcanzar(), 250) : null;
+      if (!document.hidden) reloj.alcanzar();
+    };
     reloj.iniciar();
+    visible();
     document.addEventListener("visibilitychange", visible);
     return () => {
       reloj.detener();
+      if (oculta) clearInterval(oculta);
       document.removeEventListener("visibilitychange", visible);
     };
   }, [reloj, pausada]);
 
-  const valor = useMemo(() => ({ escena, reloj, beat }), [escena, reloj, beat]);
+  const valor = useMemo(() => ({ escena, reloj, beat, pausada }), [escena, reloj, beat, pausada]);
   const Componente = escena.Componente;
   return (
     <Ctx.Provider value={valor}>
@@ -108,10 +119,12 @@ function useCtx(): ContextoEscena {
 
 /** Beat actual y mandos de la escena. Re-renderiza solo al cambiar de beat. */
 export function useEscena() {
-  const { escena, reloj, beat } = useCtx();
+  const { escena, reloj, beat, pausada } = useCtx();
   return {
     escena,
     beat,
+    /** pre-cargada e invisible: lo que pinta con reloj propio (el mapa) se queda en un cuadro fijo */
+    pausada,
     n: escena.beats.length,
     congelado: reloj.congelado,
     reducido: reloj.cuadro.reducido,
@@ -153,4 +166,26 @@ export function useDiscreto<T>(fn: (c: Cuadro) => T, igual: (a: T, b: T) => bool
     }
   });
   return v;
+}
+
+/**
+ * Para escenas pesadas: `false` mientras la escena está pre-cargada (en espera) y todavía no pasa un
+ * momento ocioso después de montarse; `true` en cuanto se ve o pasado ese momento. Lo que se monta
+ * detrás de esta bandera (p. ej. el login con su mapa WebGL de la demo) va en una SEGUNDA tarea, no en
+ * la misma tarea larga que el resto de la escena. Si la escena se muestra antes, se monta en el mismo
+ * render en que aparece (nunca se ve un cuadro sin ella).
+ */
+export function useSegundoMontaje(): boolean {
+  const { pausada } = useCtx();
+  const [ocioso, setOcioso] = useState(!pausada);
+  useEffect(() => {
+    if (ocioso || !pausada) return;
+    if (typeof requestIdleCallback === "function") {
+      const id = requestIdleCallback(() => setOcioso(true), { timeout: 600 });
+      return () => cancelIdleCallback(id);
+    }
+    const id = setTimeout(() => setOcioso(true), 60);
+    return () => clearTimeout(id);
+  }, [ocioso, pausada]);
+  return ocioso || !pausada;
 }
