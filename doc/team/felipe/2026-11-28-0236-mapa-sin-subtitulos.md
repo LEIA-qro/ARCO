@@ -1,7 +1,7 @@
 # El mapa ya no escribe estados: todo se entiende por color, forma y movimiento
 
 - **Persona:** Felipe Pacheco Zamorano (con Claude)
-- **Fecha:** 2026-11-28 (hora en el nombre del archivo)
+- **Fecha:** 2026-11-28 02:36
 - **Issue / PR:** sigue a #133 / rama `cs/mapa-sin-subtitulos`, sin PR
 - **Archivos:** `web/src/components/mapa/neon/vuelo/{escena,rotulos-legacy,guion-acceso,escena-acceso,guion-neon,escena-guion}.ts`, `mapa/sedes.ts`, pruebas `guion-acceso.test.ts` y `subtitulos.test.ts` (nueva)
 
