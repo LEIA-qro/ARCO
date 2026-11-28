@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Clock, Minus, OctagonX, RefreshCw, ScanSearch, Unplug, UserRound } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { CONFIG_FIRMADA } from "@/lib/arco/config-firmada";
 import { nodeLabel, purposeLabel, reasonLabel } from "@/lib/arco/labels";
 import { MOCK_APPLICANTS } from "@/lib/arco/mock";
 import { ease } from "@/lib/motion";
-import type { CustodianId, CustodianOutcome, VerifyFailure } from "../lib/api";
+import { liberarLimiteVencido, type CustodianId, type CustodianOutcome, type VerifyFailure } from "../lib/api";
 import { fmtHora, useNow } from "../lib/hooks";
 import { usePanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
@@ -173,7 +173,9 @@ function FailureBand({ f, onRetry }: { f: VerifyFailure; onRetry: () => void }) 
 
 export function VerifyForm({ c, compact = false }: { c: VerifyController; compact?: boolean }) {
   const s = usePanelState();
-  const locked = !c.purpose || c.failure?.kind === "limite" || c.failure?.kind === "vencida" || (s.limitUntil !== null && s.limitUntil > Date.now());
+  // al abrir (o tras recargar) con una espera ya vencida: se libera de una vez
+  useEffect(() => liberarLimiteVencido(), []);
+  const locked = !c.purpose || c.failure?.kind === "vencida" || limiteVigente(s.limitUntil);
   const busy = c.phase === "consultando";
   return (
     <form
@@ -377,6 +379,10 @@ function LimitScreen({ until, limit }: { until: number; limit: number }) {
   const left = Math.max(0, until - now);
   const mm = Math.floor(left / 60000);
   const ss = Math.floor((left % 60000) / 1000);
+  // en 0:00 se libera el formulario (y en la simulación la cuota vuelve a 0)
+  useEffect(() => {
+    if (left === 0) liberarLimiteVencido();
+  }, [left]);
   return (
     <div role="alert" className="border-l-4 border-blocked py-2 pl-6">
       <h3 className="text-3xl font-semibold tracking-tight">Llegaste al límite de {limit} consultas por hora.</h3>
@@ -388,15 +394,20 @@ function LimitScreen({ until, limit }: { until: number; limit: number }) {
   );
 }
 
+/** La espera del límite no ha terminado (`limitUntil` lo fija el 429, de la simulación o del nodo). */
+function limiteVigente(limitUntil: number | null): limitUntil is number {
+  return limitUntil !== null && limitUntil > Date.now();
+}
+
 /** El límite de la hora está corriendo: por el último intento o porque ya venía de antes (recarga). */
-function limiteActivo(c: VerifyController, limitUntil: number | null): boolean {
-  return c.failure?.kind === "limite" || (limitUntil !== null && limitUntil > Date.now() && c.rows.length === 0);
+function limiteActivo(c: VerifyController, limitUntil: number | null): limitUntil is number {
+  return limiteVigente(limitUntil) && (c.failure?.kind === "limite" || c.rows.length === 0);
 }
 
 export function VerifyResult({ c, compact = false }: { c: VerifyController; compact?: boolean }) {
   const s = usePanelState();
   if (limiteActivo(c, s.limitUntil)) {
-    return <LimitScreen limit={s.quotaLimit} until={s.limitUntil ?? Date.now() + (c.failure?.kind === "limite" ? c.failure.retryAfterS * 1000 : 0)} />;
+    return <LimitScreen limit={s.quotaLimit} until={s.limitUntil} />;
   }
   if (c.rows.length === 0) return null;
   const sm = c.summary;
