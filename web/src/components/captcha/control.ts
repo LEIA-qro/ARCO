@@ -1,7 +1,7 @@
 /**
- * Lógica del componente CAPTCHA, sin React (se prueba con relojes falsos): pide desafíos, cambia
- * entre imagen y pregunta de texto, y al vencer pide otro solo y lo anuncia. Lo que escribe la
- * persona no vive aquí sino en el `value` del componente (lo controla el formulario).
+ * Lógica del componente CAPTCHA, sin React (se prueba con relojes falsos): pide desafíos de ALTCHA y,
+ * al vencer, pide otro solo y lo anuncia. La prueba de trabajo la hace `<altcha-widget>`; su
+ * resultado no vive aquí sino en el `value` del componente (lo controla el formulario).
  */
 import { CaptchaError, TC, falloCaptcha, type Desafio, type FalloCaptcha, type FuenteCaptcha, type PropositoCaptcha, type TipoCaptcha } from "@/lib/arco/captcha";
 
@@ -30,10 +30,8 @@ export interface ControlCaptcha {
   subscribe(fn: () => void): () => void;
   /** primera carga (sin anuncio) */
   iniciar(): void;
-  /** desafío nuevo del mismo tipo; `motivo` decide el anuncio */
+  /** desafío nuevo; `motivo` decide el anuncio */
   recargar(motivo?: "persona" | "vencio" | "fallo"): void;
-  /** imagen ⇄ pregunta de texto */
-  alternar(): void;
   destruir(): void;
 }
 
@@ -45,15 +43,13 @@ export interface OpcionesControl {
   now?: () => number;
   /** margen antes del vencimiento real para pedir otro (ms) */
   margenMs?: number;
-  /** quien eligió la pregunta de texto la conserva al volver a montar el formulario */
-  tipoInicial?: TipoCaptcha;
 }
 
 /** si un 429 llega sin `Retry-After` */
 const ESPERA_POR_OMISION_S = 30;
 
-export function crearControlCaptcha({ fuente, purpose, onDesafio, now = Date.now, margenMs = 3000, tipoInicial = "imagen" }: OpcionesControl): ControlCaptcha {
-  let estado: EstadoControl = { fase: "cargando", kind: tipoInicial, desafio: null, vence: null, fallo: null, esperaS: null, anuncio: "", vencio: false, serie: 0 };
+export function crearControlCaptcha({ fuente, purpose, onDesafio, now = Date.now, margenMs = 3000 }: OpcionesControl): ControlCaptcha {
+  let estado: EstadoControl = { fase: "cargando", kind: "altcha", desafio: null, vence: null, fallo: null, esperaS: null, anuncio: "", vencio: false, serie: 0 };
   const subs = new Set<() => void>();
   let turno = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -68,13 +64,13 @@ export function crearControlCaptcha({ fuente, purpose, onDesafio, now = Date.now
     timer = null;
   };
 
-  async function cargar(kind: TipoCaptcha, anuncio: string, vencio: boolean) {
+  async function cargar(anuncio: string, vencio: boolean) {
     const t = ++turno;
     limpiar();
-    fijar({ fase: "cargando", kind, desafio: null, vence: null, fallo: null, esperaS: null, vencio });
+    fijar({ fase: "cargando", desafio: null, vence: null, fallo: null, esperaS: null, vencio });
     onDesafio?.(null);
     try {
-      const d = await fuente.pedir(purpose, kind);
+      const d = await fuente.pedir(purpose);
       if (!vivo || t !== turno) return;
       const vence = now() + d.expires_in * 1000;
       fijar({ fase: "listo", kind: d.kind, desafio: d, vence, anuncio, vencio, serie: estado.serie + 1 });
@@ -86,14 +82,12 @@ export function crearControlCaptcha({ fuente, purpose, onDesafio, now = Date.now
       // con el límite de emisión, se pide otro solo cuando el servidor lo permite (y se anuncia)
       const esperaS = fallo === "RATE_LIMIT" ? Math.min(600, Math.max(1, (e instanceof CaptchaError && e.esperaS) || ESPERA_POR_OMISION_S)) : null;
       fijar({ fase: "error", fallo, esperaS, anuncio: "" });
-      if (esperaS !== null) timer = setTimeout(() => void cargar(kind, kind === "imagen" ? TC.nueva : TC.nuevaPregunta, false), esperaS * 1000);
+      if (esperaS !== null) timer = setTimeout(() => void cargar(TC.nueva, false), esperaS * 1000);
     }
   }
 
   function recargar(motivo: "persona" | "vencio" | "fallo" = "persona") {
-    const k = estado.kind;
-    const anuncio = motivo === "vencio" ? TC.vencio : k === "imagen" ? TC.nueva : TC.nuevaPregunta;
-    void cargar(k, anuncio, motivo === "vencio");
+    void cargar(motivo === "vencio" ? TC.vencio : TC.nueva, motivo === "vencio");
   }
 
   return {
@@ -102,12 +96,8 @@ export function crearControlCaptcha({ fuente, purpose, onDesafio, now = Date.now
       subs.add(fn);
       return () => subs.delete(fn);
     },
-    iniciar: () => void cargar(estado.kind, "", false),
+    iniciar: () => void cargar("", false),
     recargar,
-    alternar() {
-      const k: TipoCaptcha = estado.kind === "imagen" ? "texto" : "imagen";
-      void cargar(k, k === "imagen" ? TC.nueva : TC.nuevaPregunta, false);
-    },
     destruir() {
       vivo = false;
       limpiar();
