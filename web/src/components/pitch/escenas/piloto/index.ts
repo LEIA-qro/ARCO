@@ -9,5 +9,9 @@ import { pilotoC } from "./piloto-c";
 import { pilotoD } from "./piloto-d";
 import { pilotoE } from "./piloto-e";
 import { pilotoF } from "./piloto-f";
+import { pilotoG } from "./piloto-g";
+import { pilotoH } from "./piloto-h";
+import { pilotoI } from "./piloto-i";
+import { pilotoJ } from "./piloto-j";
 
-export const escenas: Escena[] = [pilotoA, pilotoB, pilotoC, pilotoD, pilotoE, pilotoF];
+export const escenas: Escena[] = [pilotoA, pilotoB, pilotoC, pilotoD, pilotoE, pilotoF, pilotoG, pilotoH, pilotoI, pilotoJ];
