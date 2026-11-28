@@ -5,6 +5,7 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { newFolio } from "@/lib/arco/client";
+import { normalizarFolio } from "./folio";
 import { CUENTA_CEA_RE, CURP_RE, FOLIO_RE } from "@/lib/arco/types";
 import { CUSTODIANS, maskCurp, PURPOSE, verifyApplicant, VerifyFailed, type CustodianId, type CustodianOutcome, type VerifyFailure } from "../lib/api";
 import { addTramite, markReview, type TramiteSummary } from "../lib/panel-state";
@@ -103,7 +104,7 @@ export function useVerify(): VerifyController {
   const busy = useRef(false);
 
   const setField = useCallback((f: Field, v: string) => {
-    const val = f === "curp" ? v.toUpperCase().replace(/\s/g, "").slice(0, 18) : f === "cuenta" ? v.replace(/\D/g, "").slice(0, 12) : v.trim().slice(0, 21);
+    const val = f === "curp" ? v.toUpperCase().replace(/\s/g, "").slice(0, 18) : f === "cuenta" ? v.replace(/\D/g, "").slice(0, 12) : normalizarFolio(v);
     if (f === "folio") setFolio(val);
     if (f === "curp") setCurp(val);
     if (f === "cuenta") setCuenta(val);
