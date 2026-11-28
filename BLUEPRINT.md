@@ -429,7 +429,7 @@ One generic node codebase launched via `python -m node.main <node_id>`, reading 
 | Records exposed | N full files | N verdicts + pseudonyms |
 | Fields per person | Official ID scan, CURP, address, photo, signature… (~20) | 1 boolean + 1 pseudonym that can't be linked |
 | Usable for identity theft | Yes | No |
-| Who must be notified | Unknown | Exact list by recomputing `HMAC(k_node, CURP)` over the custodian's DB (or SEJUVE's `expedientes.db`) to match `subject_pseudonym` entries in `audit.db` |
+| Who must be notified | Unknown | Exact list by recomputing `HMAC(k_node, CURP)` over the custodian's DB (or, at SEJUVE, matching `subject_pseudonym` in `expedientes.db` to the `folio` pointing to the trámite case file) |
 
 Label it: *"datos sintéticos, supuestos explícitos"*.
 
@@ -476,7 +476,7 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 | Responsabilidad; by design and by default | Arts. 23–24 (fr. VII–VIII) | Signed logs, evidence pack, access reviews; minimization is the default |
 | Security measures in a **sistema de gestión** | Arts. 25–28 | mTLS, E2EE, MFA, keys. Art. 28 requires the measures to be documented in a management system: the legal hook for an ISO 27001 ISMS |
 | Documento de seguridad | Arts. 29–30 | The evidence pack feeds its inventory, risk-analysis and monitoring sections |
-| Vulneraciones (breaches) | Arts. 31–35 (33 bitácora, 34 notice) | `incidentes.json` is the Art. 33 bitácora; recomputing `HMAC(k_node, CURP)` over the custodian's DB (or SEJUVE's `expedientes.db`, which exists only on SEJUVE) to match `subject_pseudonym` in `audit.db` identifies who to notify under Art. 34 (HMAC is not invertible) |
+| Vulneraciones (breaches) | Arts. 31–35 (33 bitácora, 34 notice) | `incidentes.json` is the Art. 33 bitácora; recomputing `HMAC(k_node, CURP)` over the custodian's DB — or, at SEJUVE, matching `subject_pseudonym` in `expedientes.db` (which exists only on SEJUVE and stores pseudonyms, not CURPs) to the `folio` pointing to the trámite case file — identifies who to notify under Art. 34 (HMAC is not invertible) |
 | Derechos ARCO | Arts. 37–51 | Access → citizen tracker; Rectification → at the custodian |
 | Transferencias | Arts. 59–64 (60 convenio, 61 receiver duty, 63 notice, 64 fr. II) | Each query logged as a transfer with its legal basis |
 | EIPD | Arts. 68–72 (69 fr. III; 70: file 30 days before go-live) | The architecture and audit design are the EIPD input; the pilot plan includes the 30 days |
