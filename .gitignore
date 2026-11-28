@@ -39,6 +39,7 @@ Thumbs.db
 node_modules/
 web/.next/
 web/out/
+web/public/altcha-pbkdf2.js
 *.tsbuildinfo
 next-env.d.ts
 
