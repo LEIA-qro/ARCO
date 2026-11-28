@@ -8,6 +8,10 @@ import { BorderBeam } from "@/components/magic/border-beam";
 import { Marquee } from "@/components/magic/marquee";
 import { NumberTicker } from "@/components/magic/number-ticker";
 import { TextAnimate } from "@/components/magic/text-animate";
+import { problemaB } from "@/components/pitch/escenas/problema/problema-b";
+import { queEsC } from "@/components/pitch/escenas/que-es/que-es-c";
+import { valorH } from "@/components/pitch/escenas/valor/valor-h";
+import { EscenaPitch } from "./escena-pitch";
 import { Reveal } from "@/components/motion/reveal";
 import hero from "./hero.module.css";
 
@@ -44,9 +48,14 @@ function Bloque({ children, ancho = "max-w-[34rem]", className }: { children: Re
 }
 
 /** Sección donde manda el contenido (el mapa queda atenuado detrás): ancho completo, sin velo propio. */
+/** escritorio: texto a la izquierda y la escena del pitch a la derecha */
+const DOS_COLUMNAS = "lg:grid lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:items-center lg:gap-x-[clamp(2.5rem,4vw,5rem)]";
+
 function Lienzo({ children, className }: { children: React.ReactNode; className?: string }) {
+  // con la escena del pitch al lado, en escritorio usa todo el ancho útil
+  const ancho = className?.includes(DOS_COLUMNAS) ? "max-w-[84rem] lg:max-w-[108rem]" : "max-w-[84rem]";
   return (
-    <div className={cn("w-full max-w-[84rem]", HALO)}>
+    <div className={cn("w-full", ancho, HALO)}>
       <Reveal className={cn("flex flex-col gap-8 md:gap-12", className)}>{children}</Reveal>
     </div>
   );
@@ -129,16 +138,24 @@ function Copias({ reverse }: { reverse?: boolean }) {
 /** Hoy: el problema. Cifra de doc/pitch-analytics.md (beat 1), con su fuente. */
 export function MomentoHoy() {
   return (
-    <Lienzo>
+    <Lienzo className={DOS_COLUMNAS}>
       <div className="flex flex-col gap-4 md:gap-5">
         <h2 className={TITULO}>Cada trámite pide tus documentos otra vez.</h2>
         <p className={APOYO}>Y cada dependencia se queda con su copia.</p>
+        <p className={cn(FUENTE, "hidden lg:block")}>12.6 trámites por persona al año en Querétaro, primer lugar nacional. INEGI, ENCIG 2025.</p>
       </div>
-      <div aria-hidden className="-ml-5 flex w-screen flex-col gap-3 [text-shadow:none] [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] sm:-ml-8 lg:-ml-[clamp(2rem,5vw,6rem)]">
+      {/* escritorio: la escena del pitch (barras, hojas, carpetas y ARCO 0) */}
+      <EscenaPitch
+        escena={problemaB}
+        etiqueta="Querétaro, 12.6 trámites por persona al año contra 9.5 del promedio nacional. Hoy cada trámite deja copias en cuatro carpetas; con ARCO, cero documentos copiados."
+        className="hidden lg:block"
+      />
+      {/* celular: las cintas y la cifra */}
+      <div aria-hidden className="-ml-5 flex w-screen flex-col gap-3 [text-shadow:none] [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] sm:-ml-8 lg:hidden">
         <Copias />
         <Copias reverse />
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 lg:hidden">
         <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
           <NumberTicker value={12.6} decimalPlaces={1} aria-label="12.6" className={cn(CIFRA, "text-[clamp(4rem,2rem+7vw,9rem)] tracking-[-0.04em]")} />
           <p className={cn(APOYO, "max-w-[24rem] pb-[0.4em]")}>trámites por persona al año. Querétaro, primer lugar nacional.</p>
@@ -149,17 +166,24 @@ export function MomentoHoy() {
   );
 }
 
-/** Qué es ARCO, en una frase. El mapa corre la consulta completa mientras se llega aquí. */
+/** Qué es ARCO, en una frase; en escritorio, la escena del conector del pitch. */
 export function MomentoArco() {
   return (
-    <Bloque>
-      <h2 className={TITULO}>ARCO conecta a las dependencias.</h2>
-      <Frase className={APOYO}>Una pregunta y la otra contesta sí o no, firmado. Ningún documento viaja.</Frase>
-      <p className={cn(TARJETA, "flex items-center gap-3 self-start px-4 py-3 text-base text-foreground md:text-lg")}>
-        <BadgeCheck aria-hidden className="size-5 shrink-0 text-ok" />
-        SEJUVE confirma la edad con Registro Civil, sin pedir papeles.
-      </p>
-    </Bloque>
+    <Lienzo className={DOS_COLUMNAS}>
+      <div className="flex flex-col gap-5 md:gap-6">
+        <h2 className={TITULO}>ARCO conecta a las dependencias.</h2>
+        <Frase className={APOYO}>Una pregunta y la otra contesta sí o no, firmado. Ningún documento viaja.</Frase>
+        <p className={cn(TARJETA, "flex items-center gap-3 self-start px-4 py-3 text-base text-foreground md:text-lg")}>
+          <BadgeCheck aria-hidden className="size-5 shrink-0 text-ok" />
+          SEJUVE confirma la edad con Registro Civil, sin pedir papeles.
+        </p>
+      </div>
+      <EscenaPitch
+        escena={queEsC}
+        etiqueta="El conector de ARCO se monta en la frontera de cada dependencia y solo lee su sistema. SEJUVE pregunta a Registro Civil si tiene entre 18 y 29 años y a CEA si vive en Querétaro; las dos contestan sí. Documentos copiados: 0."
+        className="hidden lg:block"
+      />
+    </Lienzo>
   );
 }
 
@@ -211,33 +235,41 @@ export function MomentoDeja() {
 /** Cierre: por qué importa. Cifras de doc/pitch-analytics.md (beat 3), cada una con su fuente y cohorte. */
 export function MomentoCierre() {
   return (
-    <Lienzo>
-      <h2 className="max-w-[16ch] text-balance text-[clamp(2.5rem,1rem+5vw,6rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-brand dark:text-foreground">
-        Una copia que no existe no se puede robar.
-      </h2>
-      <dl className="flex flex-wrap gap-x-16 gap-y-8">
-        <div className="flex max-w-[20rem] flex-col gap-2">
-          <dd className={cn(CIFRA, "whitespace-nowrap text-[clamp(2.25rem,1rem+3vw,4rem)]")}>
-            <span className="mr-[0.25em] text-[0.45em] font-medium tracking-normal text-muted-foreground">USD</span>
-            <NumberTicker value={2.76} decimalPlaces={2} aria-label="2.76" className="tracking-[-0.04em] text-inherit dark:text-inherit" /> M
-          </dd>
-          <dt className={FUENTE}>cuesta en promedio una brecha de datos en Latinoamérica. IBM, 2024.</dt>
+    <Lienzo className={DOS_COLUMNAS}>
+      <div className="flex flex-col gap-8 md:gap-12">
+        <h2 className="max-w-[16ch] text-balance text-[clamp(2.5rem,1rem+5vw,6rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-brand dark:text-foreground lg:text-[clamp(2.5rem,1rem+3.6vw,5rem)]">
+          Una copia que no existe no se puede robar.
+        </h2>
+        {/* celular: las dos cifras; en escritorio la cifra la cuenta la escena */}
+        <dl className="flex flex-wrap gap-x-16 gap-y-8 lg:hidden">
+          <div className="flex max-w-[20rem] flex-col gap-2">
+            <dd className={cn(CIFRA, "whitespace-nowrap text-[clamp(2.25rem,1rem+3vw,4rem)]")}>
+              <span className="mr-[0.25em] text-[0.45em] font-medium tracking-normal text-muted-foreground">USD</span>
+              <NumberTicker value={2.76} decimalPlaces={2} aria-label="2.76" className="tracking-[-0.04em] text-inherit dark:text-inherit" /> M
+            </dd>
+            <dt className={FUENTE}>cuesta en promedio una brecha de datos en Latinoamérica. IBM, 2024.</dt>
+          </div>
+          <div className="flex max-w-[20rem] flex-col gap-2">
+            <dd className={cn(CIFRA, "whitespace-nowrap text-[clamp(2.25rem,1rem+3vw,4rem)]")}>
+              <NumberTicker value={60} aria-label="60" className="tracking-[-0.04em] text-inherit dark:text-inherit" /> %
+            </dd>
+            <dt className={FUENTE}>de las brechas involucran el factor humano. Verizon DBIR, 2025.</dt>
+          </div>
+        </dl>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Link href="/acceso/" className={ACCION_PRINCIPAL}>
+            Entrar
+          </Link>
+          <Link href="/pitch/" className={ACCION_SECUNDARIA}>
+            Ver la presentación
+          </Link>
         </div>
-        <div className="flex max-w-[20rem] flex-col gap-2">
-          <dd className={cn(CIFRA, "whitespace-nowrap text-[clamp(2.25rem,1rem+3vw,4rem)]")}>
-            <NumberTicker value={60} aria-label="60" className="tracking-[-0.04em] text-inherit dark:text-inherit" /> %
-          </dd>
-          <dt className={FUENTE}>de las brechas involucran el factor humano. Verizon DBIR, 2025.</dt>
-        </div>
-      </dl>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Link href="/acceso/" className={ACCION_PRINCIPAL}>
-          Entrar
-        </Link>
-        <Link href="/pitch/" className={ACCION_SECUNDARIA}>
-          Ver la presentación
-        </Link>
       </div>
+      <EscenaPitch
+        escena={valorH}
+        etiqueta="USD 2.76 millones cuesta en promedio una brecha de datos en Latinoamérica (IBM, 2024). Hoy cuatro dependencias guardan el expediente; con ARCO, una."
+        className="hidden lg:block"
+      />
     </Lienzo>
   );
 }
