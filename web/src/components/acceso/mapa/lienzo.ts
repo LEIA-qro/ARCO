@@ -12,11 +12,15 @@
  * centrado en el panel de lado 1.2 × su diagonal: el giro de la cámara no lo descubre.
  *
  * El rasterizado va en un worker (OffscreenCanvas) con doble búfer: el hilo principal sigue moviendo el
- * búfer visible y cambia al otro cuando el worker avisa que ya está pintado. Sin OffscreenCanvas, se
- * pinta en el hilo principal (mismo dibujo, placa-raster.ts).
+ * búfer visible y cambia al otro cuando el worker avisa que ya está pintado. El worker es un archivo del
+ * mismo origen (web/public/mapa-worker.js), como pide la CSP del hub: nada de blob:, data: ni eval.
+ *
+ * Respaldo obligatorio: si no hay OffscreenCanvas, si el Worker no se puede crear, falla o no contesta
+ * en 1.5 s, se pinta en el hilo principal con el mismo dibujo (el mismo archivo, cargado como <script>)
+ * en otro par de canvas, con la misma lógica de redibujado poco frecuente. El mapa nunca queda vacío.
  */
 import { type Proyeccion } from "./escena";
-import { crearWorker, dibujarPlaca, type Datos, type Encargo } from "./placa-raster";
+import { RUTA_WORKER, cargarDibujoLocal, type DibujarPlaca, type Datos, type Encargo } from "./placa-raster";
 import { CONTORNO, LIMITES, VISTA } from "./queretaro";
 
 const DATOS: Datos = { contorno: CONTORNO, limites: LIMITES, km: VISTA.esc };
@@ -27,6 +31,7 @@ const CENTRO_ESTADO = { x: 500, y: 540 };
 const CAPITAL = DEMO.reduce((a, id) => ({ x: a.x + ANCLA[id].x / DEMO.length, y: a.y + ANCLA[id].y / DEMO.length }), { x: 0, y: 0 });
 
 type M2 = [number, number, number, number];
+type Pareja = [HTMLCanvasElement, HTMLCanvasElement];
 
 interface Ref {
   L: M2;
@@ -41,11 +46,11 @@ const LIENZOS = new WeakMap<HTMLCanvasElement, Lienzo>();
 
 export class Lienzo {
   /** un canvas solo se puede transferir al worker una vez: se reutiliza el mismo Lienzo por canvas */
-  static de(canvas: [HTMLCanvasElement, HTMLCanvasElement], raiz: HTMLElement) {
-    let l = LIENZOS.get(canvas[0]);
+  static de(paraWorker: Pareja, locales: Pareja, raiz: HTMLElement) {
+    let l = LIENZOS.get(paraWorker[0]);
     if (!l) {
-      l = new Lienzo(canvas, raiz);
-      LIENZOS.set(canvas[0], l);
+      l = new Lienzo(paraWorker, locales, raiz);
+      LIENZOS.set(paraWorker[0], l);
     }
     return l;
   }
@@ -61,27 +66,87 @@ export class Lienzo {
   private sigId = 0;
   private sucio = true;
   private worker: Worker | null = null;
+  /** respaldo en el hilo principal */
+  private dibujar: DibujarPlaca | null = null;
+  private local = false;
+  private espera: ReturnType<typeof setTimeout> | null = null;
+  private canvas: Pareja;
   private ultimo: { P: Proyeccion; cerca: number } | null = null;
   /** rasterizados hechos (para medir) */
   rasterizados = 0;
 
   private constructor(
-    private canvas: [HTMLCanvasElement, HTMLCanvasElement],
+    paraWorker: Pareja,
+    private locales: Pareja,
     private raiz: HTMLElement,
   ) {
+    this.canvas = paraWorker;
+    for (const c of [...paraWorker, ...locales]) c.style.visibility = "hidden";
     const offscreen = typeof OffscreenCanvas !== "undefined" && "transferControlToOffscreen" in HTMLCanvasElement.prototype;
-    if (offscreen) {
-      this.worker = crearWorker();
-      if (this.worker) {
-        const off = canvas.map((c) => c.transferControlToOffscreen());
-        this.worker.postMessage({ tipo: "lienzos", canvas: off, datos: DATOS }, off);
-        this.worker.onmessage = (ev: MessageEvent<{ id: number; buffer: number }>) => this.listo(ev.data.id, ev.data.buffer);
-      }
+    if (!offscreen) {
+      this.respaldo("sin OffscreenCanvas");
+      return;
     }
-    for (const c of canvas) c.style.visibility = "hidden";
+    // `?placa=local` fuerza el respaldo (revisión y medición)
+    if (new URLSearchParams(window.location.search).get("placa") === "local") {
+      this.respaldo("forzado con ?placa=local");
+      return;
+    }
+    try {
+      const w = new Worker(RUTA_WORKER);
+      w.onerror = () => this.respaldo("el worker falló");
+      w.onmessageerror = () => this.respaldo("mensaje ilegible del worker");
+      w.onmessage = (ev: MessageEvent<{ tipo?: string; id: number; buffer: number }>) => {
+        if (ev.data.tipo === "listo") return this.contesto();
+        this.listo(ev.data.id, ev.data.buffer);
+      };
+      const off = paraWorker.map((c) => c.transferControlToOffscreen());
+      w.postMessage({ tipo: "lienzos", canvas: off, datos: DATOS }, off);
+      this.worker = w;
+      this.esperar();
+    } catch {
+      this.respaldo("no se pudo crear el worker");
+    }
+  }
+
+  /** si el worker no contesta pronto, se pasa al respaldo */
+  private esperar() {
+    if (this.espera) clearTimeout(this.espera);
+    this.espera = setTimeout(() => this.respaldo("el worker no contestó"), 1500);
+  }
+
+  private contesto() {
+    if (this.espera) clearTimeout(this.espera);
+    this.espera = null;
+  }
+
+  /** dibujo en el hilo principal, en el otro par de canvas (los del worker ya no se pueden usar aquí) */
+  private respaldo(motivo: string) {
+    if (this.local) return;
+    this.local = true;
+    if (this.espera) clearTimeout(this.espera);
+    this.espera = null;
+    this.worker?.terminate();
+    this.worker = null;
+    for (const c of this.canvas) c.style.visibility = "hidden";
+    this.canvas = this.locales;
+    this.pendiente = null;
+    this.refs = [null, null];
+    this.activo = -1;
+    const [w, h] = [this.w, this.h];
+    this.w = 0;
+    if (w) this.tamano(w, h);
+    console.info(`Mapa del acceso: placa en el hilo principal (${motivo}).`);
+    cargarDibujoLocal().then((f) => {
+      this.dibujar = f;
+      if (!f) return console.error("Mapa del acceso: no se pudo cargar el dibujo de la placa.");
+      this.sucio = true;
+      if (this.ultimo) this.actualizar(this.ultimo.P, this.ultimo.cerca);
+    });
   }
 
   destruir() {
+    if (this.espera) clearTimeout(this.espera);
     this.worker?.terminate();
   }
 
@@ -95,7 +160,7 @@ export class Lienzo {
     for (const c of this.canvas) {
       c.style.width = `${this.S}px`;
       c.style.height = `${this.S}px`;
-      if (!this.worker) {
+      if (this.local) {
         c.width = Math.round(this.S * this.dpr);
         c.height = Math.round(this.S * this.dpr);
       }
@@ -162,6 +227,7 @@ export class Lienzo {
   }
 
   private encargar(P: Proyeccion, cerca: number) {
+    if (this.local && !this.dibujar) return;
     this.sucio = false;
     this.rasterizados++;
     const buffer = this.activo === 0 ? 1 : 0;
@@ -197,20 +263,22 @@ export class Lienzo {
       },
     };
     const ref: Ref = { L, q0: encargo.cara, fina: encargo.fina };
-    if (this.worker) {
+    if (this.worker && !this.local) {
       this.pendiente = { id: encargo.id, ref };
       this.worker.postMessage({ tipo: "pintar", encargo });
+      this.esperar();
       return;
     }
-    // sin worker: en el hilo principal
+    // respaldo: en el hilo principal
     const ctx = this.canvas[buffer].getContext("2d");
-    if (!ctx) return;
-    dibujarPlaca(ctx, encargo, DATOS);
+    if (!ctx || !this.dibujar) return;
+    this.dibujar(ctx, encargo, DATOS);
     this.pendiente = { id: encargo.id, ref };
     this.listo(encargo.id, buffer);
   }
 
   private listo(id: number, buffer: number) {
+    if (!this.local) this.contesto();
     if (!this.pendiente || this.pendiente.id !== id) return;
     this.refs[buffer] = this.pendiente.ref;
     this.pendiente = null;

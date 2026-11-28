@@ -59,6 +59,8 @@ export function MapaAcceso({ forzarQuieto = false, className }: { forzarQuieto?:
   const svg = useRef<SVGSVGElement>(null);
   const lienzoA = useRef<HTMLCanvasElement>(null);
   const lienzoB = useRef<HTMLCanvasElement>(null);
+  const localA = useRef<HTMLCanvasElement>(null);
+  const localB = useRef<HTMLCanvasElement>(null);
   const arriba = useRef<HTMLDivElement>(null);
   const abajo = useRef<HTMLParagraphElement>(null);
   // la única entrada de React: la fase del guion (cambia unas pocas veces por consulta)
@@ -68,13 +70,13 @@ export function MapaAcceso({ forzarQuieto = false, className }: { forzarQuieto?:
 
   useEffect(() => {
     const r = raiz.current;
-    if (!r || !svg.current || !lienzoA.current || !lienzoB.current) return;
+    if (!r || !svg.current || !lienzoA.current || !lienzoB.current || !localA.current || !localB.current) return;
     if (muestra) {
       const ro = new ResizeObserver(() => setLamina({ w: r.clientWidth, h: Math.round(r.clientHeight * 0.72) }));
       ro.observe(r);
       return () => ro.disconnect();
     }
-    const pintor = new Pintor(svg.current, [lienzoA.current, lienzoB.current], r);
+    const pintor = new Pintor(svg.current, [lienzoA.current, lienzoB.current], [localA.current, localB.current], r);
     const canvasA = lienzoA.current;
     const motor = crearMotor({
       pintar: (t, rx, ry) => {
@@ -144,9 +146,12 @@ export function MapaAcceso({ forzarQuieto = false, className }: { forzarQuieto?:
 
   return (
     <div ref={raiz} className={cn("relative h-full min-h-0 overflow-hidden", className)} data-fase={fase}>
-      {/* la placa: mapa de bits movido con una matriz CSS, en su propia capa (doble búfer) */}
+      {/* la placa: mapa de bits movido con una matriz CSS, en su propia capa (doble búfer en el worker) */}
       <canvas ref={lienzoA} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" aria-hidden="true" />
       <canvas ref={lienzoB} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" aria-hidden="true" />
+      {/* respaldo en el hilo principal si el worker no se puede usar (los de arriba ya se transfirieron) */}
+      <canvas ref={localA} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" aria-hidden="true" />
+      <canvas ref={localB} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" aria-hidden="true" />
       {/* bruma hacia el horizonte y apoyo de contraste para el logo y el crédito (sin cajas) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-muted via-muted/60 to-transparent dark:from-card dark:via-card/60" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-muted/80 to-transparent dark:from-card/80" />

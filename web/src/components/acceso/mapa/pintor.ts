@@ -104,10 +104,11 @@ export class Pintor {
 
   constructor(
     private svg: SVGSVGElement,
-    canvas: [HTMLCanvasElement, HTMLCanvasElement],
+    paraWorker: [HTMLCanvasElement, HTMLCanvasElement],
+    locales: [HTMLCanvasElement, HTMLCanvasElement],
     raiz: HTMLElement,
   ) {
-    this.lienzo = Lienzo.de(canvas, raiz);
+    this.lienzo = Lienzo.de(paraWorker, locales, raiz);
     svg.replaceChildren();
     const capa = () => crear("g", svg);
     const lCapital = capa();
