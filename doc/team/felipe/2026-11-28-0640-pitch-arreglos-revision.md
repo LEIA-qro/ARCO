@@ -55,7 +55,57 @@ Antes → después (Brave sin ventana, M4, 1920×1080):
 | JS por cuadro del login (×4, WebGL / 2D) | 5.7 / 9.5 ms | 2.9 / 5.7 ms |
 | Nitidez del formulario en vivo (laplaciano / bordes) | 2.85 / 17,330 (congelado 4.13 / 23,398) | 4.13 / 23,398 (igual que congelado) |
 
-RECORRIDO
+Recorrido final (`recorrido.mjs`, build con la base al día): ida y vuelta en las 6 fronteras ok, recarga a media demo
+conserva posición y reloj, → desde el presentador ok, 0 cuadros > 50 ms en el recorrido manual; `?auto=1` llega al
+último beat del cierre en 156 s con 1 cuadro > 50 ms (67 ms, la pre-carga de la demo en que-es-c/4); cero errores de
+consola y de CSP. 5 vueltas a la demo sin recargar (`vueltas.mjs`): nodos y oyentes constantes, contextos WebGL creados
+y soltados 1 a 1, heap +0.4 MB por vuelta (igual que la base). Puerto CDP 29458 (el 29158 chocó con otro agente).
+
+## Hallazgos
+
+| # | Hallazgo | Sev. | Estado |
+|---|---|---|---|
+| 1 | ←/R/Inicio/Fin durante un fundido | alta | arreglado y comprobado (`rafagas`: 24/24 casos sin cuadro oscuro) |
+| 2 | clicker muerto tras el enlace de presentador | alta | arreglado y comprobado (`entrada`, `foco`) |
+| 3 | tecla sostenida recorre todo | alta | arreglado y comprobado (público y presentador) |
+| 4 | «Hub sin conexión» heredado | alta | arreglado y comprobado (0 peticiones tras cargar; prueba en `source.test.ts`) |
+| 5 | layout apilado < 1024 px | alta | arreglado y comprobado (`t4`: misma geometría de 2560 a 931 px CSS y zoom 90–110 %) |
+| 6 | texto borroso con la cámara | alta | arreglado y comprobado (nitidez en vivo = congelado) |
+| 7 | sombras de rótulos sin caché | alta | arreglado (rama fusionada) y comprobado (JS por cuadro a la mitad) |
+| 8 | ← en el gancho pone el reloj en cero | alta | arreglado y comprobado (prueba unitaria) |
+| 9 | presentador sigue al público equivocado | alta | arreglado y comprobado (`dos`) |
+| 10 | enlace abre pestaña; oculto pide dos clics | alta | arreglado y comprobado (oculto: un clic por cruce); ventana vs pestaña sin comprobar sin pantalla |
+| 11 | error en `useCuadro` congela la escena | alta | arreglado y comprobado (`transitorio`, `errores formato`, prueba unitaria) |
+| 12 | foco en «Vista de presentador» | alta | arreglado y comprobado (= 2) |
+| 13 | ← al cuadro 0 reinicia el reloj | media | arreglado y comprobado (= 8) |
+| 14 | dos `/pitch/` | media | arreglado y comprobado (= 9) |
+| 15 | negro y avanzar a ciegas | media | arreglado y comprobado (`entrada` 5a–5h, 6e) |
+| 16 | pre-cargada pinta el mapa a 60 cps | media | arreglado y comprobado (240 → 0 pintados) |
+| 17 | ⌘K abre la paleta | media | arreglado y comprobado (`t3`) |
+| 18 | cuota heredada | media | ya no aplica (Verificar va `sinAyudas`, sin cuota) |
+| 19 | pre-montaje en una tarea larga | media | mejorado y comprobado (dos tareas, máx. 137–174 ms vs 180–315; en espera quieta, fuera del clic) |
+| 20 | Enter en «Anterior» retrocede | media | arreglado y comprobado (`entrada` 6b–6d) |
+| 21 | reabrir el público sin posición ni reloj | media | arreglado; comprobado por prueba unitaria (`?origen=` + hash), el botón no se probó por CDP |
+| 22 | desborde del presentador | media | arreglado y comprobado (`presentador-vis`, 1366×768 y 1280×720) |
+| 23 | `getContext` que lanza | media | arreglado y comprobado (`errores glthrow`, `perdida`) |
+| 24 | `BroadcastChannel` que lanza | media | arreglado y comprobado (`errores sincanal`, `sinalmacen`) |
+| 25 | selección por arrastre | media | arreglado y comprobado (`foco`) |
+| 26 | traducción del navegador | media | arreglado (atributos comprobados); traducción real sin comprobar |
+| 27 | doble clic / clic + tecla | baja | arreglado y comprobado |
+| 28 | recarga con `?escena=`; hash inválido | baja | arreglado y comprobado (`hash`) |
+| 29 | gesto atrás / Cmd+← | baja | arreglado sin poder comprobar (no hay gesto sin pantalla) |
+| 30 | pre-cargada al retroceder | baja | arreglado y comprobado (prueba unitaria; dentro de la zona de pre-carga se conserva a propósito) |
+| 31 | horas según zona horaria | baja | arreglado y comprobado (`t5`: 4 zonas, mismas horas) |
+| 32 | `Link` pre-carga rutas | baja | arreglado y comprobado (0 peticiones) |
+| 33 | oyentes por vuelta | baja | comprobado sin fuga en 5 vueltas (no hubo que cambiar nada aparte) |
+| 34 | /mis-datos/ al arrancar la cámara | baja | no arreglado: otro agente rehace los últimos beats de consulta-g |
+| 35 | `?auto=1` sin pre-carga del gancho | baja | arreglado y comprobado (auto entero, 1 cuadro > 50 ms) |
+| 36 | B/A desde el presentador | baja | arreglado; probado el negro por la orden siguiente, B/A por teclado de la vista sin script propio |
+| 37 | doble clic | baja | arreglado y comprobado (= 27) |
+| 38 | menú contextual | baja | arreglado y comprobado (`foco`) |
+| 39 | Wake Lock | baja | arreglado sin poder comprobar (sin pantalla) |
+| 40 | red lenta: negro sin indicio | baja | en parte: la marca tenue sale antes de hidratar; los clics previos se siguen perdiendo |
+| 41 | errores de consola sin red por `Link` | baja | arreglado (= 32) |
 
 ## Evidencia ISO / ley
 No aplica.
