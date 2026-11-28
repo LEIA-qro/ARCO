@@ -1,120 +1,86 @@
+import { pbkdf2, solveChallenge } from "altcha/lib";
 import { describe, expect, it } from "vitest";
-import { CaptchaError } from "./captcha";
-import { ACIERTOS, CATEGORIAS, FIGURAS, crearSimuladorCaptcha, dibujarCasilla, nuevoReto } from "./captcha-simulado";
+import { CaptchaError, type Desafio } from "./captcha";
+import { COSTO_SIMULADO, VIGENCIA_S, crearSimuladorCaptcha } from "./captcha-simulado";
 
-/** azar determinista para leer la respuesta desde la prueba */
-function semilla(n = 7) {
-  let s = n;
-  return () => ((s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+/** Lo que hace `<altcha-widget>`: resolver la prueba de trabajo y armar la carga útil en base64. */
+async function resolver(d: Desafio): Promise<string> {
+  const solution = await solveChallenge({ challenge: d.challenge, deriveKey: pbkdf2.deriveKey });
+  return btoa(JSON.stringify({ challenge: d.challenge, solution }));
 }
 
-/** el SVG dentro del data URI */
-function svgDe(uri: string) {
-  return atob(uri.replace("data:image/svg+xml;base64,", ""));
-}
+const editar = (carga: string, f: (d: { challenge: Desafio["challenge"]; solution: { counter: number } }) => void) => {
+  const d = JSON.parse(atob(carga));
+  f(d);
+  return btoa(JSON.stringify(d));
+};
 
-describe("CAPTCHA simulado (no es un control de seguridad)", () => {
-  it("cada casilla es un SVG sin texto, scripts ni referencias, y no nombra lo que muestra", () => {
-    const r = semilla();
-    for (const c of CATEGORIAS) {
-      const svg = dibujarCasilla(c, r);
-      expect(svg.startsWith("<svg")).toBe(true);
-      expect(svg).not.toMatch(/<text|<script|<foreignObject|href=|<image|url\((?!#[fg]\))/i);
-      expect(svg).not.toContain(c);
-      expect(svg).not.toMatch(/NaN|undefined/);
-      expect(dibujarCasilla(c, r)).not.toBe(svg); // la misma figura nunca sale igual
-    }
-    expect(CATEGORIAS).toHaveLength(8);
-    for (const f of Object.values(FIGURAS)) expect(f.nombre).toMatch(/^una? \S+$/);
+describe("CAPTCHA simulado (ALTCHA en el navegador; no es un control de seguridad)", () => {
+  it("emite un desafío de ALTCHA firmado, con su propósito y vigencia", async () => {
+    const sim = crearSimuladorCaptcha({ costo: 50 });
+    const d = await sim.pedir("login");
+    expect(d).toMatchObject({ kind: "altcha", expires_in: VIGENCIA_S });
+    expect(d.challenge_id).toMatch(/^sim-[0-9a-f]{24}$/);
+    expect(d.challenge.parameters).toMatchObject({ algorithm: "PBKDF2/SHA-256", cost: 50, data: { purpose: "login" } });
+    expect(d.challenge.signature).toBeTruthy();
+    expect(COSTO_SIMULADO).toBeGreaterThan(0);
   });
 
-  it("reto: 2 a 4 casillas correctas de 9, y solo esas muestran lo que se pide", () => {
-    const r = semilla(11);
-    const tamanos = new Set<number>();
-    for (let i = 0; i < 300; i++) {
-      const reto = nuevoReto(r);
-      const correctas = reto.respuesta.split(",").map(Number);
-      expect(reto.casillas).toHaveLength(9);
-      expect(reto.casillas.flatMap((c, k) => (c === reto.objetivo ? [k] : []))).toEqual(correctas);
-      tamanos.add(correctas.length);
-    }
-    expect([...tamanos].sort()).toEqual([...ACIERTOS]);
+  it("la carga útil resuelta pasa una vez; después, usada", async () => {
+    const sim = crearSimuladorCaptcha({ costo: 50 });
+    const d = await sim.pedir("login");
+    const carga = await resolver(d);
+    expect(await sim.comprobar(d.challenge_id, carga, "login")).toBeNull();
+    expect(await sim.comprobar(d.challenge_id, carga, "login")).toBe("CAPTCHA_USED");
   });
 
-  it("imagen: 9 data URI SVG, vence en 120 s; pasa el conjunto exacto en cualquier orden", async () => {
-    const t = 0;
-    const sim = crearSimuladorCaptcha({ now: () => t, azar: semilla(3) });
-    const espejo = semilla(3);
-    for (let i = 0; i < 24; i++) espejo(); // el id usa 24 números antes del reto
-    const esperado = nuevoReto(espejo);
-    const d = await sim.pedir("login", "imagen");
-    expect(d.images).toHaveLength(9);
-    expect(new Set(d.images).size).toBe(9);
-    for (const uri of d.images!) expect(svgDe(uri).startsWith("<svg")).toBe(true);
-    expect(d.image).toBeNull();
-    expect(d.expires_in).toBe(120);
-    expect(d.target).toBe(FIGURAS[esperado.objetivo].nombre);
-    expect(d.prompt).toBe(`Selecciona todas las imágenes con ${d.target}`);
-    expect(JSON.stringify({ ...d, images: null })).not.toContain(esperado.respuesta);
-    expect(sim.comprobar(d.challenge_id, ` ${esperado.respuesta.split(",").reverse().join(" , ")} `, "login")).toBeNull();
+  it("solución equivocada, carga de otro desafío o basura: inválida, y el desafío se gasta", async () => {
+    const sim = crearSimuladorCaptcha({ costo: 50 });
+    const a = await sim.pedir("login");
+    const mala = editar(await resolver(a), (x) => void (x.solution.counter += 1));
+    expect(await sim.comprobar(a.challenge_id, mala, "login")).toBe("CAPTCHA_INVALID");
+    expect(await sim.comprobar(a.challenge_id, await resolver(a), "login")).toBe("CAPTCHA_USED");
+    const b = await sim.pedir("login");
+    const c = await sim.pedir("login");
+    expect(await sim.comprobar(c.challenge_id, await resolver(b), "login")).toBe("CAPTCHA_INVALID");
+    const e = await sim.pedir("login");
+    expect(await sim.comprobar(e.challenge_id, "esto-no-es-base64", "login")).toBe("CAPTCHA_INVALID");
   });
 
-  it("tolerancia cero: falta una, sobra una o basura → CAPTCHA_INVALID", async () => {
-    for (const mal of [(r: string[]) => r.slice(1), (r: string[]) => [...r, [..."012345678"].find((x) => !r.includes(x))!], (r: string[]) => [...r, r[0]], () => ["x"], (r: string[]) => [...r, "9"]]) {
-      const sim = crearSimuladorCaptcha({ azar: semilla(5) });
-      const espejo = semilla(5);
-      for (let i = 0; i < 24; i++) espejo();
-      const bien = nuevoReto(espejo).respuesta.split(",");
-      const d = await sim.pedir("login", "imagen");
-      expect(sim.comprobar(d.challenge_id, mal(bien).join(","), "login")).toBe("CAPTCHA_INVALID");
-    }
+  it("alterar lo firmado (propósito o costo) rompe la firma", async () => {
+    const sim = crearSimuladorCaptcha({ costo: 50 });
+    const d = await sim.pedir("login");
+    const alterada = editar(await resolver(d), (x) => void (x.challenge.parameters.cost = 1));
+    expect(await sim.comprobar(d.challenge_id, alterada, "login")).toBe("CAPTCHA_INVALID");
   });
 
-  it("un solo uso: incorrecto lo gasta, reusar da CAPTCHA_USED", async () => {
-    const sim = crearSimuladorCaptcha();
-    const d = await sim.pedir("login", "imagen");
-    expect(sim.comprobar(d.challenge_id, "0,1,2,3,4,5,6,7,8", "login")).toBe("CAPTCHA_INVALID");
-    expect(sim.comprobar(d.challenge_id, "0,1,2,3,4,5,6,7,8", "login")).toBe("CAPTCHA_USED");
-    expect(sim.comprobar("desconocido", "x", "login")).toBe("CAPTCHA_USED");
-    expect(sim.comprobar(null, null, "login")).toBe("CAPTCHA_REQUIRED");
-  });
-
-  it("vencido y propósito cruzado", async () => {
+  it("vacío, desconocido, de otro propósito o vencido", async () => {
     let t = 0;
-    const sim = crearSimuladorCaptcha({ now: () => t });
-    const d = await sim.pedir("login", "texto");
-    t = 120_000;
-    expect(sim.comprobar(d.challenge_id, "1", "login")).toBe("CAPTCHA_EXPIRED");
-    t = 0;
-    const d2 = await sim.pedir("tracker", "texto");
-    expect(sim.comprobar(d2.challenge_id, "1", "login")).toBe("CAPTCHA_INVALID");
+    const sim = crearSimuladorCaptcha({ costo: 50, now: () => t });
+    expect(await sim.comprobar(null, null, "login")).toBe("CAPTCHA_REQUIRED");
+    expect(await sim.comprobar("desconocido", "x", "login")).toBe("CAPTCHA_USED");
+    const ajeno = await sim.pedir("tracker");
+    expect(await sim.comprobar(ajeno.challenge_id, await resolver(ajeno), "login")).toBe("CAPTCHA_USED");
+    const d = await sim.pedir("login");
+    const carga = await resolver(d);
+    t += VIGENCIA_S * 1000;
+    expect(await sim.comprobar(d.challenge_id, carga, "login")).toBe("CAPTCHA_EXPIRED");
   });
 
-  it("texto: pregunta de aritmética en palabras; acepta la cifra o la palabra", async () => {
-    const sim = crearSimuladorCaptcha();
-    for (let i = 0; i < 20; i++) {
-      const d = await sim.pedir("tracker", "texto");
-      expect(d.image).toBeNull();
-      expect(d.images).toBeNull();
-      const m = d.prompt.match(/^¿Cuánto es (\S+) (más|menos) (\S+)\?$/);
-      expect(m).not.toBeNull();
-      const n = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"];
-      const [a, b] = [n.indexOf(m![1]), n.indexOf(m![3])];
-      const res = m![2] === "más" ? a + b : a - b;
-      expect(res).toBeGreaterThanOrEqual(0);
-      expect(sim.comprobar(d.challenge_id, ` ${res} `, "tracker")).toBeNull();
-    }
-    const d = await sim.pedir("tracker", "texto");
-    const [, a, op, b] = d.prompt.match(/^¿Cuánto es (\S+) (más|menos) (\S+)\?$/)!;
-    const n = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho"];
-    const res = op === "más" ? n.indexOf(a) + n.indexOf(b) : n.indexOf(a) - n.indexOf(b);
-    expect(sim.comprobar(d.challenge_id, n[res].toUpperCase(), "tracker")).toBeNull();
+  it("verificar canjea por un pase o lanza CaptchaError", async () => {
+    const sim = crearSimuladorCaptcha({ costo: 50 });
+    const d = await sim.pedir("tracker");
+    await expect(sim.verificar(d.challenge_id, await resolver(d), "tracker")).resolves.toMatchObject({ expires_in: VIGENCIA_S });
+    const otro = await sim.pedir("tracker");
+    await expect(sim.verificar(otro.challenge_id, "x", "tracker")).rejects.toSatisfy((e) => e instanceof CaptchaError && e.codigo === "CAPTCHA_INVALID");
   });
 
-  it("verificar da un pase y gasta el desafío; si falla lanza CaptchaError", async () => {
-    const sim = crearSimuladorCaptcha();
-    const d = await sim.pedir("tracker", "imagen");
-    await expect(sim.verificar(d.challenge_id, "0,1,2,3,4,5,6,7,8", "tracker")).rejects.toSatisfy((e) => e instanceof CaptchaError && e.codigo === "CAPTCHA_INVALID");
-    await expect(sim.verificar(d.challenge_id, "0,1,2,3,4,5,6,7,8", "tracker")).rejects.toSatisfy((e) => e instanceof CaptchaError && e.codigo === "CAPTCHA_USED");
+  it("cada simulador tiene su propia llave: una carga de otra página no sirve", async () => {
+    const uno = crearSimuladorCaptcha({ costo: 50 });
+    const dos = crearSimuladorCaptcha({ costo: 50 });
+    const d1 = await uno.pedir("login");
+    const d2 = await dos.pedir("login");
+    const prestada = editar(await resolver(d1), (x) => void (x.challenge.signature = d2.challenge.signature));
+    expect(await dos.comprobar(d2.challenge_id, prestada, "login")).toBe("CAPTCHA_INVALID");
   });
 });

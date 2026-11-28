@@ -2,7 +2,9 @@
   "name": "arco-web",
   "private": true,
   "scripts": {
+    "predev": "node scripts/altcha-worker.mjs",
     "dev": "next dev -p 3000",
+    "prebuild": "node scripts/altcha-worker.mjs",
     "build": "next build",
     "postbuild": "node scripts/csp-hashes.mjs out",
     "preview": "npx serve out -l 3000",
@@ -11,6 +13,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "altcha": "3.5.0",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",

@@ -10,32 +10,38 @@ function fakeFetch(status: number, body: unknown) {
   }) as unknown as typeof fetch;
   return { f, calls };
 }
-const DESAFIO = { challenge_id: "abc", kind: "imagen", image: null, images: Array.from({ length: 9 }, () => "data:image/png;base64,iVBORw0KGgo="), prompt: "Selecciona todas las imágenes con una llave", target: "una llave", expires_in: 120 };
+const DESAFIO = {
+  challenge_id: "abc",
+  kind: "altcha",
+  challenge: { parameters: { algorithm: "PBKDF2/SHA-256", nonce: "n", salt: "s", cost: 20000, keyLength: 32, keyPrefix: "00", data: { purpose: "login" } }, signature: "f1" },
+  expires_in: 120,
+};
+const CARGA = "eyJjaGFsbGVuZ2UiOnt9LCJzb2x1dGlvbiI6e319"; // base64 de lo que manda <altcha-widget>
 
 describe("cliente del CAPTCHA", () => {
-  it("pedirDesafio: POST al proxy con {purpose, kind} y sin Authorization", async () => {
+  it("pedirDesafio: POST al proxy con {purpose, kind: altcha} y sin Authorization", async () => {
     const { f, calls } = fakeFetch(200, DESAFIO);
-    await expect(pedirDesafio("login", "imagen", { fetch: f })).resolves.toEqual(DESAFIO);
+    await expect(pedirDesafio("login", { fetch: f })).resolves.toEqual(DESAFIO);
     expect(calls[0].url).toBe("/api/officer/captcha/challenge");
     expect(calls[0].init.method).toBe("POST");
-    expect(calls[0].body).toEqual({ purpose: "login", kind: "imagen" });
+    expect(calls[0].body).toEqual({ purpose: "login", kind: "altcha" });
     expect((calls[0].init.headers as Record<string, string>).authorization).toBeUndefined();
-    await pedirDesafio("tracker", undefined, { fetch: f });
-    expect(calls[1].body).toEqual({ purpose: "tracker", kind: "imagen" });
+    await pedirDesafio("tracker", { fetch: f });
+    expect(calls[1].body).toEqual({ purpose: "tracker", kind: "altcha" });
   });
 
   it("verificar: solo challenge_id, answer y purpose", async () => {
     const { f, calls } = fakeFetch(200, { pass: "p1", expires_in: 120 });
-    await expect(verificar("abc", "0,4,7", "tracker", { fetch: f })).resolves.toEqual({ pass: "p1", expires_in: 120 });
+    await expect(verificar("abc", CARGA, "tracker", { fetch: f })).resolves.toEqual({ pass: "p1", expires_in: 120 });
     expect(calls[0].url).toBe("/api/officer/captcha/verify");
-    expect(calls[0].body).toEqual({ challenge_id: "abc", answer: "0,4,7", purpose: "tracker" });
+    expect(calls[0].body).toEqual({ challenge_id: "abc", answer: CARGA, purpose: "tracker" });
   });
 
   it("login con captcha agrega captcha_id y captcha_answer; sin captcha, el cuerpo de siempre", async () => {
     const { f, calls } = fakeFetch(200, { access_token: "t" });
-    await login({ username: "sejuve_op01", password: "x", totp: "123456", captcha: { id: "abc", respuesta: "0,4,7" } }, { fetch: f });
+    await login({ username: "sejuve_op01", password: "x", totp: "123456", captcha: { id: "abc", respuesta: CARGA } }, { fetch: f });
     expect(calls[0].url).toBe("/api/officer/auth/login");
-    expect(calls[0].body).toEqual({ username: "sejuve_op01", password: "x", totp: "123456", captcha_id: "abc", captcha_answer: "0,4,7" });
+    expect(calls[0].body).toEqual({ username: "sejuve_op01", password: "x", totp: "123456", captcha_id: "abc", captcha_answer: CARGA });
     await login({ username: "sejuve_op01", password: "x", totp: "123456" }, { fetch: f });
     expect(calls[1].body).toEqual({ username: "sejuve_op01", password: "x", totp: "123456" });
   });
@@ -56,11 +62,11 @@ describe("cliente del CAPTCHA", () => {
     expect(fuente.modo).toBe("servidor");
     await expect(fuente.verificar("abc", "x", "tracker")).rejects.toSatisfy((e) => e instanceof CaptchaError && e.codigo === "CAPTCHA_EXPIRED");
     const lleno = fakeFetch(429, { detail: "RATE_LIMIT" });
-    await expect(crearFuenteServidor({ fetch: lleno.f }).pedir("login", "texto")).rejects.toSatisfy((e) => e instanceof CaptchaError && e.codigo === "RATE_LIMIT");
+    await expect(crearFuenteServidor({ fetch: lleno.f }).pedir("login")).rejects.toSatisfy((e) => e instanceof CaptchaError && e.codigo === "RATE_LIMIT");
   });
 
   it("captchaListo: hay respuesta y no venció", () => {
-    const c = { id: "a", respuesta: " x ", kind: "imagen" as const, vence: 1000 };
+    const c = { id: "a", respuesta: " x ", kind: "altcha" as const, vence: 1000 };
     expect(captchaListo(c, 999)).toBe(true);
     expect(captchaListo(c, 1000)).toBe(false);
     expect(captchaListo({ ...c, respuesta: "  " }, 0)).toBe(false);

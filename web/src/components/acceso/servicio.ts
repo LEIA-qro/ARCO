@@ -163,10 +163,10 @@ export function createSimulacion(opts: SimOptions = {}): AccesoServicio {
   const espera = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   const clave = (u: string) => u.trim().toLowerCase();
 
-  async function red<T>(ms: number, fn: () => T): Promise<T> {
+  async function red<T>(ms: number, fn: () => T | Promise<T>): Promise<T> {
     await espera(ms);
     if (hubCaido) throw new AuthError("SIN_CONEXION");
-    return fn();
+    return await fn();
   }
 
   function revisarBloqueo(u: string) {
@@ -199,11 +199,11 @@ export function createSimulacion(opts: SimOptions = {}): AccesoServicio {
 
     ...(captcha ? { captcha } : {}),
     login: ({ usuario, contrasena, codigo, captcha: resuelto }) =>
-      red(latenciaMs, () => {
+      red(latenciaMs, async () => {
         if (codigo === CODIGO_SIN_RED) throw new AuthError("SIN_CONEXION");
         if (codigo === CODIGO_ERROR) throw new Error("500");
         // como el nodo: primero el CAPTCHA (se gasta siempre); si falla, ni se miran las credenciales
-        const malCaptcha = captcha?.comprobar(resuelto?.id, resuelto?.respuesta, "login");
+        const malCaptcha = await captcha?.comprobar(resuelto?.id, resuelto?.respuesta, "login");
         if (malCaptcha) throw new AuthError("CAPTCHA", null, malCaptcha);
         revisarBloqueo(usuario);
         const cuenta = CUENTAS_SIMULADAS[clave(usuario)];
