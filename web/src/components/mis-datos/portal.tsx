@@ -403,6 +403,7 @@ export function Portal() {
                 if (v) setCaptchaTipo(v.kind);
               }}
               disabled={enviando}
+              verificando={enviando}
               tipoInicial={captchaTipo}
               error={captchaError === "VACIO" ? (captchaTipo === "imagen" ? TC.vacioImagen : TC.vacioTexto) : captchaError ? textoFalloCaptcha(captchaError, captchaTipo) : null}
               claseEntrada={ENTRADA}

@@ -34,7 +34,7 @@ Sale con `0` si todo pasa, `1` si algo falla, `2` si el backend no tiene el ganc
 |---|---|
 | `run_all.py` no enciende el gancho ni la exención | lectura del archivo |
 | Por omisión el login exige CAPTCHA (`CAPTCHA_REQUIRED`) y eso no cuenta como fallo de contraseña | API + tabla `attempts` |
-| Desafío de imagen: id opaco, `data:image/png` (firma, IHDR, dimensiones), sin la respuesta literal en los bytes | API |
+| Desafío de imágenes: id opaco, 9 `data:image/png` distintos y del mismo tamaño en bytes, sin texto ni metadatos; la respuesta (2 a 4 casillas) no viaja en la carga útil | API |
 | Desafío de texto: pregunta, sin imagen, respuesta numérica | API |
 | Login correcto → 200; reutilizado → `CAPTCHA_USED`; incorrecto → `CAPTCHA_INVALID` y queda consumido; desconocido → `CAPTCHA_USED` | API |
 | Propósito cruzado (rastreador ↔ login) rechazado | API |
@@ -43,9 +43,10 @@ Sale con `0` si todo pasa, `1` si algo falla, `2` si el backend no tiene el ganc
 | Vencido → `CAPTCHA_EXPIRED` en login y en `verify` | API, tras esperar `expires_in` |
 | Login en `/acceso` con CAPTCHA correcto entra a `/panel`; una sola petición de login con `captcha_id`, `captcha_answer` y `totp`; el paso TOTP no muestra ni pide otro CAPTCHA | navegador, clics y teclado |
 | Reenviar desde el navegador la misma petición de login → `CAPTCHA_USED` | `fetch` en la página |
-| "Otra imagen" trae un desafío nuevo | navegador |
+| "Otro reto" trae un desafío nuevo | navegador |
+| Cuadrícula **solo con teclado**: Tab por las 9 casillas con foco visible, Espacio marca, Enter envía, y entra | navegador |
 | CAPTCHA incorrecto: aviso en `role=alert`/`aria-live`, error asociado al campo (`aria-invalid`/`aria-describedby`), desafío nuevo, usuario conservado, cero fallos de contraseña; luego entra con el nuevo | navegador + tabla `attempts` |
-| "No puedo ver la imagen" → pregunta de texto → entra, **solo con teclado** (Tab, Enter, teclas) | navegador |
+| "No puedo ver las imágenes" → pregunta de texto → entra, **solo con teclado** (Tab, Enter, teclas) | navegador |
 | `/mis-datos`: identificación con CAPTCHA del servidor → `verify` → pase; el pase no queda en `localStorage`/`sessionStorage` | navegador |
 | El desafío vence en pantalla: la página pide otro y lo anuncia en `aria-live` | navegador, ~2 min |
 | Ninguna petición del navegador sale del origen (y el navegador corre con DNS bloqueado salvo 127.0.0.1) | registro de CDP |
@@ -57,9 +58,9 @@ El cupo de emisión es por cliente y aquí todo sale de 127.0.0.1, así que el a
 
 ## El gancho de prueba (vive aquí, no en el backend)
 
-Para "resolver" el CAPTCHA sin OCR, el arnés lee la respuesta que el nodo publica **solo dentro del proceso que lanza el arnés**:
+Para "resolver" el CAPTCHA sin un modelo de visión, el arnés lee la respuesta que el nodo publica **solo dentro del proceso que lanza el arnés**:
 
-- `gancho/sitecustomize.py` envuelve `node.captcha.Captcha.issue` y agrega una línea JSON por desafío (`{"challenge_id", "purpose", "kind", "answer"}`) a la ruta de `ARCO_CAPTCHA_TEST_ANSWERS`, en un archivo `0600`.
+- `gancho/sitecustomize.py` envuelve `node.captcha.Captcha.issue` y agrega una línea JSON por desafío (`{"challenge_id", "purpose", "kind", "answer"}`; en `imagen` la respuesta son las casillas correctas, p. ej. `"0,4,7"`) a la ruta de `ARCO_CAPTCHA_TEST_ANSWERS`, en un archivo `0600`.
 - Python solo carga ese archivo si su carpeta está en `PYTHONPATH`. El arnés pone esa carpeta y la variable únicamente en el `run_all.py` que lanza (los nodos lo heredan) y borra el archivo al terminar.
 - `node/` no tiene ningún gancho: un `python run_all.py` normal no tiene nada que encender, aunque la variable esté puesta.
 

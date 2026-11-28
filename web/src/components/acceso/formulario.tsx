@@ -315,6 +315,7 @@ export function FormularioAcceso({
                   value={s.captcha}
                   onChange={(valor) => dispatch({ type: "captcha", valor })}
                   disabled={bloqueado || s.enviando}
+                  verificando={s.enviando}
                   tipoInicial={s.captchaTipo}
                   enfocarAlCargar={s.enfocarCaptcha && !forzado}
                   error={
