@@ -10,7 +10,7 @@
  * El mapa no se dibuja aquí: `instanteMapa(c)` dice qué segundo de su guion se ve (estado quieto hasta
  * el beat 4, luego el zoom de 1.4 → 4.4 s). Las copias aterrizan sobre las cabezas de las sedes en el
  * encuadre de la zona (instante 4.4) con esta `zona`; sus posiciones se midieron en el lienzo
- * de 1920×1080 (`SEDES_PX`) porque el mapa no expone dónde quedan sus sedes en pantalla.
+ * de 1920×1080 (`SEDES_PX`, maqueta neon) porque el mapa no expone dónde quedan sus sedes en pantalla.
  */
 import { motion } from "motion/react";
 import { useValor } from "../../motor/contexto";
@@ -43,19 +43,20 @@ function instanteMapa(c: Cuadro): number {
 const zona = (w: number, h: number): Caja2 => ({ x0: 860, x1: w - ZONA.margen, y0: 260, y1: h - ZONA.margen - 40 });
 
 /**
- * Medidas en el lienzo (sonda sobre el svg del mapa con esta `zona`): la capital en el encuadre del
- * estado y, en el de la zona, el punto donde se posa cada copia (centro de su base), justo encima de
- * la cabeza de su sede sin tapar su nombre.
+ * Medidas en el lienzo (capturas de la maqueta neon con esta `zona` y `ESCALA_MAPA`): en el encuadre del
+ * estado, el centro de las cuatro sedes (ahí cae la hoja); en el de la zona (instante 4.4), el punto
+ * donde se posa cada copia (centro de su base), encima del rótulo de su sede sin taparlo. El mapa no
+ * expone dónde quedan sus sedes en pantalla: si cambia la cámara o la escala, hay que medir otra vez.
  */
-const CAPITAL = { x: 1047, y: 678 };
+const CAPITAL = { x: 1300, y: 660 };
 const SEDES_PX = [
-  { id: "sejuve", x: 980, y: 396 },
-  { id: "registro_civil", x: 1292, y: 444 },
-  { id: "cea", x: 1695, y: 655 },
-  { id: "finanzas", x: 1352, y: 476 },
+  { id: "sejuve", x: 1052, y: 640 },
+  { id: "registro_civil", x: 1430, y: 460 },
+  { id: "cea", x: 1630, y: 342 },
+  { id: "finanzas", x: 1254, y: 768 },
 ] as const;
 /** de dónde salen las copias: donde estaba la hoja cuando la cámara terminó de entrar */
-const CENTRO = { x: 1290, y: 520 };
+const CENTRO = { x: 1340, y: 600 };
 /** tamaño de las copias sobre el mapa */
 const COPIA = 0.7;
 

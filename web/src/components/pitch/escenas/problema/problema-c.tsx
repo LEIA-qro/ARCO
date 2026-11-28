@@ -3,13 +3,13 @@
  * problema-c · Torre de hojas en el mapa (mundo).
  *
  * El mapa compartido (MapaPitch) con el estado completo, apagado al 25 %, y el 12.6 en el cielo. Sobre
- * la capital, una torre de 12 hojas y una a medias. La cámara del mapa baja a la zona de las sedes
+ * el centro del estado, una torre de 12 hojas y una a medias. La cámara del mapa baja a la zona de las sedes
  * (su propio guion: 1.4 → 3.8 s) y la torre la acompaña; luego se reparte en cuatro pilas grises, una
  * por sede de la demo (SEJUVE, Registro Civil, CEA, Finanzas). Al final, «Copiar para verificar.».
  *
- * El mapa no se toca: la torre y las pilas son una capa encima que LEE dónde quedó la capital y los
- * rótulos de las sedes en el SVG del mapa (solo lectura, cada cuadro) y se coloca ahí. Las pilas son
- * copias ilustrativas, no un conteo por dependencia.
+ * El mapa no se toca: la torre y las pilas son una capa encima, colocada en puntos medidos en captura
+ * (la maqueta neon se pinta en canvas y no expone dónde quedan sus sedes). Las pilas son copias
+ * ilustrativas, no un conteo por dependencia.
  */
 import { useEffect, useRef } from "react";
 import { motion } from "motion/react";
@@ -21,7 +21,7 @@ import type { Cuadro, Escena } from "../../tipos";
 import { CIFRA, FUENTE_ENCIG } from "./comun";
 
 const BEATS = [
-  { dur: 1.4, hold: 3 }, //   0 · mundo al 25 %, 12.6 en el cielo, la torre sobre la capital
+  { dur: 1.4, hold: 3 }, //   0 · mundo al 25 %, 12.6 en el cielo, la torre al centro del estado
   { dur: 2.8, hold: 1.5 }, // 1 · la cámara baja a la zona de las sedes
   { dur: 1.6, hold: 3 }, //   2 · la torre se reparte en cuatro pilas grises
   { dur: 1.2, hold: 3 }, //   3 · copiar para verificar
@@ -31,69 +31,57 @@ const BEATS = [
 const M = { estado: 0.7, zona: 4.2 } as const;
 const instanteMapa = (c: Cuadro) => mezcla(M.estado, M.zona, c.rampa(1, 0, 2.8, "lineal"));
 
-/** las cuatro sedes de la demo, por sus siglas en el mapa */
-const SEDES = ["SEJUVE", "REGISTRO CIVIL", "CEA", "FINANZAS"] as const;
-
 const N = Math.ceil(CIFRA.qro); // 13 losas: 12 enteras y una al 60 %
 const PARCIAL = CIFRA.qro - Math.floor(CIFRA.qro);
 const LOSA = { w: 132, h: 30, paso: 15 } as const;
 const PILA = { escala: 0.8, paso: 14 } as const;
-/** dónde va la pila respecto del rótulo de su sede (Finanzas tiene a AMEQ encima) */
-const LADO = ["arriba", "arriba", "arriba", "abajo"] as const;
 
 interface Punto {
   x: number;
   y: number;
 }
 
-/** lee del SVG del mapa la cabeza de la capital y los rótulos de las sedes (px del lienzo) */
-function leerMapa(raiz: HTMLElement, ultimo: { capital: Punto | null; sedes: (Punto | null)[] }) {
-  const svg = raiz.querySelector("svg");
-  if (!svg) return;
-  const caja = raiz.getBoundingClientRect();
-  const s = caja.width / ZONA.ancho || 1;
-  const cab = svg.querySelector<SVGCircleElement>('circle[r="7"]');
-  if (cab && cab.closest("g")?.getAttribute("display") !== "none") {
-    const r = cab.getBoundingClientRect();
-    if (r.width > 0) ultimo.capital = { x: (r.left + r.width / 2 - caja.left) / s, y: (r.top + r.height / 2 - caja.top) / s };
-  }
-  const textos = Array.from(svg.querySelectorAll("text"));
-  SEDES.forEach((sig, i) => {
-    const t = textos.find((e) => e.firstElementChild?.textContent === sig);
-    if (!t || t.getAttribute("display") === "none") return;
-    const r = t.getBoundingClientRect();
-    if (r.width > 0) ultimo.sedes[i] = { x: (r.left + r.width / 2 - caja.left) / s, y: (LADO[i] === "arriba" ? r.top - caja.top : r.bottom - caja.top + 90 * s) / s };
-  });
-}
+/**
+ * Dónde va la torre y cada pila, en px del lienzo (capturas de la maqueta neon con esta `zona` y
+ * `ESCALA_MAPA`; el mapa no expone dónde quedan sus sedes en pantalla, así que si cambia su cámara o
+ * su escala hay que medir otra vez):
+ * - `torre`: en el estado (instante 0.7), al centro de las cuatro sedes, sobre sedes discretas (SEGOB,
+ *   SEMUJERES) y sin tapar el rótulo de Registro Civil.
+ * - `sedes`: en la zona (instante 4.2), el centro de arriba del rótulo de cada sede (SEJUVE, Registro
+ *   Civil, CEA, Finanzas): la pila se asienta encima sin taparlo.
+ */
+const TORRE: Punto = { x: 960, y: 585 };
+const SEDES: readonly Punto[] = [
+  { x: 686, y: 704 },
+  { x: 1041, y: 533 },
+  { x: 1233, y: 421 },
+  { x: 876, y: 819 },
+];
+/** la torre, al terminar de bajar la cámara: entre las cuatro sedes, sobre sedes discretas (SEGOB, SEMUJERES) */
+const CENTRO: Punto = { x: 905, y: 600 };
 
 function ProblemaC() {
   const { reloj } = useEscena();
-  const capa = useRef<HTMLDivElement>(null);
   const losas = useRef<(HTMLDivElement | null)[]>([]);
 
-  // la capa sigue al mapa: cada cuadro lee dónde están la capital y las sedes y coloca las losas.
-  // Es solo lectura del DOM del mapa; los tiempos salen del reloj del pitch (mismo `?t=`, mismo cuadro).
+  // la capa acompaña a la cámara del mapa con los puntos medidos (arriba); los tiempos salen del reloj
+  // del pitch (mismo `?t=`, mismo cuadro).
   useEffect(() => {
-    const ultimo = { capital: null as Punto | null, sedes: [null, null, null, null] as (Punto | null)[] };
     let id = 0;
     const paso = () => {
-      const raiz = capa.current?.parentElement;
-      if (raiz) leerMapa(raiz, ultimo);
       const c = reloj.cuadro;
       const zoom = c.rampa(1, 0, 2.8, "lineal");
       const reparte = c.rampa(2, 0, 1.6, "inOut");
-      // la torre: sobre la capital; cuando la capital se apaga (ya en la zona), sobre el centro de las sedes
-      const conocidas = ultimo.sedes.filter((p): p is Punto => !!p);
-      const centro = conocidas.length === 4 ? { x: conocidas.reduce((a, p) => a + p.x, 0) / 4, y: Math.min(...conocidas.map((p) => p.y)) - 10 } : null;
-      const base0 = ultimo.capital ?? { x: ZONA.ancho / 2, y: ZONA.alto / 2 };
-      const base = centro && zoom > 0.6 ? { x: mezcla(base0.x, centro.x, Math.min(1, (zoom - 0.6) / 0.4)), y: mezcla(base0.y, centro.y, Math.min(1, (zoom - 0.6) / 0.4)) } : base0;
+      // la torre: en el estado, al centro de las sedes; acompaña a la cámara hasta el centro de la zona
+      const kb = Math.min(1, Math.max(0, (zoom - 0.15) / 0.75));
+      const base = { x: mezcla(TORRE.x, CENTRO.x, kb), y: mezcla(TORRE.y, CENTRO.y, kb) };
       const sTorre = mezcla(0.8, 1, zoom);
       for (let i = 0; i < N; i++) {
         const el = losas.current[i];
         if (!el) continue;
         const k = i % 4;
         const nivel = Math.floor(i / 4);
-        const destino = ultimo.sedes[k] ?? base;
+        const destino = SEDES[k];
         const t0 = 0.06 * i;
         const r = Math.min(1, Math.max(0, (reparte * 1.6 - t0) / (1.6 - 0.06 * (N - 1))));
         const x0 = base.x;
@@ -132,7 +120,7 @@ function ProblemaC() {
       </motion.div>
 
       {/* la torre (y luego las pilas): capa encima del mapa, colocada por el bucle de arriba */}
-      <motion.div ref={capa} className="pointer-events-none absolute inset-0" style={{ opacity: torre }} aria-hidden="true">
+      <motion.div className="pointer-events-none absolute inset-0" style={{ opacity: torre }} aria-hidden="true">
         {Array.from({ length: N }, (_, i) => (
           <div
             key={i}

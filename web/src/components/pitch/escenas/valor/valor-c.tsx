@@ -46,10 +46,14 @@ function instanteMapa(c: Cuadro): number {
 const COL = { x: ZONA.margen, w: 640 } as const;
 const zonaMapa = (w: number, h: number) => ({ x0: COL.x + COL.w + 60, x1: w - ZONA.margen, y0: ZONA.margen, y1: h - ZONA.margen - 40 });
 
-/** posición (lienzo) de cada sello: el punto medio de la ruta SEJUVE→custodio en el encuadre de la zona */
+/**
+ * Posición (lienzo) de cada sello en el encuadre del resumen con esta caja (medida en captura de la
+ * maqueta neon): el de Registro Civil a media ruta desde SEJUVE; el de CEA encima de su sede (su ruta
+ * pasa junto a Registro Civil y los dos sellos se encimarían). Ninguno tapa un rótulo de las cuatro sedes.
+ */
 const SELLOS = [
-  { id: "registro_civil", x: 1240, y: 225, giro: -4 },
-  { id: "cea", x: 1520, y: 760, giro: 4 },
+  { id: "registro_civil", x: 1190, y: 500, giro: -4 },
+  { id: "cea", x: 1520, y: 150, giro: 4 },
 ] as const;
 
 /** dónde queda el zip */
