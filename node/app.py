@@ -18,6 +18,8 @@ from registry.trust import ConfigError, ConfigStore
 from . import policy, predicates
 from .alerts import ALERT_CODES, emit_alert
 from .auth import Auth, Login, current_officer
+from .captcha import (AUTOMATION_HEADER, Captcha, CaptchaVerifyRequest, ChallengeRequest,
+                      setup_automation)
 from .client import query_custodian
 from .expedientes import ExpedienteUnavailable, Expedientes, FolioError
 from .ratelimit import OfficerRateLimiter
@@ -80,7 +82,8 @@ def _bind_registry(app: FastAPI, node: Node) -> None:
         token = config.active_registry.set(node.registry)
         try:
             if request.url.path not in {"/api/registry/refresh", "/api/auth/login",
-                                        "/api/auth/session", "/api/auth/logout"}:
+                                        "/api/auth/session", "/api/auth/logout",
+                                        "/api/captcha/challenge", "/api/captcha/verify"}:
                 snapshot = node.registry.snapshot()  # expired config cannot authorize queries
                 if node.id not in snapshot["nodes"]:
                     raise ConfigError("CONFIG_NODE_REVOKED")
@@ -200,6 +203,7 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
 
     app = FastAPI(title=f"ARCO local · {node_id}", lifespan=lifespan)
     app.state.auth = Auth(node_id)
+    app.state.captcha = Captcha(automation_key=setup_automation(node_id))
     headers.add_security_headers(app)  # plain HTTP on 127.0.0.1: no HSTS here
     _bind_registry(app, node)
 
@@ -213,8 +217,39 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
         errors = [{k: e[k] for k in ("type", "loc", "msg") if k in e} for e in exc.errors()]
         return JSONResponse({"detail": errors}, status_code=422)
 
+    def captcha_failure(exc: HTTPException) -> None:
+        # Only the code reaches the hub: never the answer, the challenge id or the username.
+        events.emit(node=node_id, kind="incident", reason=exc.detail, iso=["A.8.5"])
+
+    def client_key(request: Request) -> str:
+        # The hub overwrites x-arco-client with the browser's address; direct local callers
+        # can't escape the global cap (MAX_LIVE) by inventing values for it.
+        host = request.client.host if request.client else "?"
+        return f"{host}|{request.headers.get('x-arco-client', '')[:64]}"
+
+    @app.post("/api/captcha/challenge")
+    async def captcha_challenge(body: ChallengeRequest, request: Request) -> dict:
+        return app.state.captcha.issue(body.purpose, body.kind, client_key(request))
+
+    @app.post("/api/captcha/verify")
+    async def captcha_verify(body: CaptchaVerifyRequest) -> dict:
+        try:
+            return app.state.captcha.verify(body.challenge_id, body.answer, body.purpose)
+        except HTTPException as exc:
+            if exc.status_code == 400:
+                captcha_failure(exc)
+            raise
+
     @app.post("/api/auth/login")
-    async def login(body: Login) -> dict:
+    async def login(body: Login, request: Request) -> dict:
+        # CAPTCHA first and consumed whatever happens next. If it fails, no credential is
+        # evaluated and the lockout counter is not touched: no oracle, no way around the lockout.
+        if not app.state.captcha.automation_ok(request.headers.get(AUTOMATION_HEADER)):
+            try:
+                app.state.captcha.check(body.captcha_id, body.captcha_answer, "login")
+            except HTTPException as exc:
+                captcha_failure(exc)
+                raise
         ref = "login:" + pseudonym(node.hmac_key, body.username)
         try:
             result = app.state.auth.login(body)
