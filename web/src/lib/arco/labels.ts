@@ -55,7 +55,7 @@ export function purposeLabel(code: string | null | undefined): string {
 export const PREDICATE_LABELS: Record<PredicateName, string> = {
   edad_en_rango: "Verificación de edad",
   cuenta_activa_en_municipio: "Cuenta de agua activa en el municipio",
-  adeudo_predial: "Adeudo de predial",
+  adeudo_refrendo_vehicular: "Adeudo de refrendo vehicular",
 };
 
 export function predicateLabel(name: string): string {

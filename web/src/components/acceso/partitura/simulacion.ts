@@ -45,7 +45,7 @@ export function puntadasDeEscena(k: number): Puntada[] {
     case "fuera_de_rango":
       return [{ id: `${k}-rc`, t: t0, custodio: "registro_civil", predicado: "edad_en_rango", bloqueada: false, escena: k }];
     case "ataque":
-      return [{ id: `${k}-fin`, t: t0, custodio: "finanzas", predicado: "adeudo_predial", bloqueada: true, escena: k }];
+      return [{ id: `${k}-fin`, t: t0, custodio: "finanzas", predicado: "adeudo_refrendo_vehicular", bloqueada: true, escena: k }];
   }
 }
 
@@ -90,7 +90,7 @@ export const FRASES: Record<TipoEscena, { texto: string; meta: string }> = {
     meta: "SEJUVE → Registro Civil · Verificación de edad · A.5.14 A.5.34",
   },
   ataque: {
-    texto: "SEJUVE pidió el predial a Finanzas sin finalidad registrada. Se detuvo en la frontera y quedó en las dos bitácoras.",
+    texto: "SEJUVE pidió a Finanzas el adeudo de refrendo vehicular sin finalidad registrada. Se detuvo en la frontera y quedó en las dos bitácoras.",
     meta: "SEJUVE → Finanzas · POLICY_NO_PURPOSE · A.5.15 A.8.16",
   },
 };

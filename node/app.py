@@ -312,7 +312,7 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
 
     @app.post("/api/demo/unauthorized")
     async def demo_unauthorized(body: VerifyRequest, actor: dict = Depends(current_officer)) -> dict:
-        """Demo mode: a tampered client asks Finanzas about predial with no policy.
+        """Demo mode: a tampered client asks Finanzas about refrendo vehicular debt with no policy.
         Skips the local policy check on purpose, so the custodian denies and both sides log it."""
         officer = charge_query(body, actor)
         bind_folio(body, officer)
@@ -320,7 +320,7 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
                     iso=["A.5.15"])
         return await query_custodian(
             me=node_id, custodian="finanzas", purpose_code=body.purpose_code,
-            policy_id="POL-SEJUVE-FIN-NONE", predicates=[{"name": "adeudo_predial", "params": {}}],
+            policy_id="POL-SEJUVE-FIN-NONE", predicates=[{"name": "adeudo_refrendo_vehicular", "params": {}}],
             subject={"curp": body.curp}, folio=body.folio, officer_ref=officer,
             audit=node.audit, hmac_key=node.hmac_key, my_keys=node.keys)
 

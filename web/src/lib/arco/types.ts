@@ -26,7 +26,7 @@ export const NODE_IDS = ["sejuve", "registro_civil", "cea", "finanzas"] as const
 export type NodeId = (typeof NODE_IDS)[number];
 
 /** `common/schemas.py` · PredicateName */
-export const PREDICATE_NAMES = ["edad_en_rango", "cuenta_activa_en_municipio", "adeudo_predial"] as const;
+export const PREDICATE_NAMES = ["edad_en_rango", "cuenta_activa_en_municipio", "adeudo_refrendo_vehicular"] as const;
 export type PredicateName = (typeof PREDICATE_NAMES)[number];
 
 /** `common/schemas.py` · DenyCode: lo que un custodio puede contestar en un `Deny`. */

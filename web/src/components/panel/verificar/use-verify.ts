@@ -5,6 +5,7 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { newFolio } from "@/lib/arco/client";
+import { normalizarFolio } from "./folio";
 import { CUENTA_CEA_RE, CURP_RE, FOLIO_RE } from "@/lib/arco/types";
 import { CUSTODIANS, maskCurp, PURPOSE, verifyApplicant, VerifyFailed, type CustodianId, type CustodianOutcome, type VerifyFailure } from "../lib/api";
 import { addTramite, markReview, type TramiteSummary } from "../lib/panel-state";
@@ -103,7 +104,7 @@ export function useVerify(): VerifyController {
   const busy = useRef(false);
 
   const setField = useCallback((f: Field, v: string) => {
-    const val = f === "curp" ? v.toUpperCase().replace(/\s/g, "").slice(0, 18) : f === "cuenta" ? v.replace(/\D/g, "").slice(0, 12) : v.trim().slice(0, 21);
+    const val = f === "curp" ? v.toUpperCase().replace(/\s/g, "").slice(0, 18) : f === "cuenta" ? v.replace(/\D/g, "").slice(0, 12) : normalizarFolio(v);
     if (f === "folio") setFolio(val);
     if (f === "curp") setCurp(val);
     if (f === "cuenta") setCuenta(val);
@@ -115,7 +116,7 @@ export function useVerify(): VerifyController {
     const { folio, curp, cuenta } = vals.current;
     const e: Partial<Record<Field, string>> = {};
     if (!FOLIO_RE.test(folio)) e.folio = "El folio tiene la forma SEJ-2026-3f9a1c7e5b2d (12 caracteres al final, 0–9 y a–f).";
-    if (!CURP_RE.test(curp)) e.curp = "La CURP tiene 18 caracteres: 4 letras, 6 dígitos de fecha, H o M, y 7 más.";
+    if (!CURP_RE.test(curp)) e.curp = "Esa CURP no tiene un formato válido. Revisa sus 18 caracteres.";
     if (cuenta && !CUENTA_CEA_RE.test(cuenta)) e.cuenta = "La cuenta tiene entre 6 y 12 dígitos.";
     setErrors(e);
     return Object.keys(e).length === 0;
