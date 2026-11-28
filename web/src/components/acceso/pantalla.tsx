@@ -144,6 +144,12 @@ export function PantallaAcceso() {
 
             <Tabs value={pestana} onValueChange={(v) => setPestana(v as "acceso" | "demo")} className="gap-0">
               {demoVisible && (
+                <div className="relative">
+                {pestana === "demo" && (
+                  <span className="absolute top-5 right-0 z-10 -translate-y-1/2 rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
+                    {T.demoInsignia}
+                  </span>
+                )}
                 <TabsList variant="line" className="mb-7 h-10 w-full justify-start gap-6 border-b border-border p-0">
                   <TabsTrigger value="acceso" className="h-10 flex-none px-0 text-sm">
                     {T.accesoTab}
@@ -153,6 +159,7 @@ export function PantallaAcceso() {
                     <span className="size-2 rounded-full bg-signal" aria-hidden="true" />
                   </TabsTrigger>
                 </TabsList>
+                </div>
               )}
 
               {pestana === "acceso" && (
@@ -164,10 +171,6 @@ export function PantallaAcceso() {
               {pestana === "demo" && (
               <div role="tabpanel" aria-label={T.demoTab}>
                 <div className="flex flex-col gap-4">
-                  <div className="flex items-center gap-2.5 rounded-md bg-signal px-3 py-1.5 text-sm font-semibold text-signal-foreground">
-                    <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
-                    Modo demo · datos ficticios
-                  </div>
                   <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.025em] text-foreground">{vista === "ciudadano" ? T.demoCiudadano : T.servidores}</h1>
                   {errorDemo === "DEMO_NO_DISPONIBLE" ? (
                     <RegionError error={errorDemo} />

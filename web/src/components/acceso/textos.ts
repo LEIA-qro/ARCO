@@ -21,6 +21,7 @@ export const T = {
   vacioCodigo: "Escribe los 6 dígitos del código.",
 
   demoTab: "Demo",
+  demoInsignia: "Datos ficticios",
   accesoTab: "Acceso",
   demoCiudadano: "Entrar como ciudadano",
   servidores: "Servidores públicos",
