@@ -49,6 +49,11 @@ export function IncidentesView() {
                   {open.tx_id ? ", con el mismo tx_id." : "."}
                 </p>
                 {open.tx_id && <p className="font-mono text-xs break-all text-muted-foreground">tx_id {open.tx_id}</p>}
+                {open.note && (
+                  <p className="break-words whitespace-pre-wrap">
+                    <span className="text-muted-foreground">Atendida. Nota:</span> {open.note}
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {!open.attended && (
                     <Button
