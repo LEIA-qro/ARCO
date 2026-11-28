@@ -252,7 +252,7 @@
         },
         {
           "id": "valor-b",
-          "nombre": "Tres tarjetas del guion",
+          "nombre": "La cifra sola",
           "tipo": "datos",
           "se_ve": "USD 2.76 M dominante y, tenues debajo, «258 días · global» y «60 % factor humano · global».",
           "recomendada": false
@@ -280,9 +280,9 @@
         },
         {
           "id": "valor-f",
-          "nombre": "2.76 M frente a 0 licencias",
+          "nombre": "2.76 M frente a 0 copias",
           "tipo": "datos",
-          "se_ve": "Una balanza o dos columnas: «USD 2.76 M» de un lado y «0 licencias» del otro.",
+          "se_ve": "Una balanza o dos columnas: «USD 2.76 M» de un lado y «0 copias» del otro.",
           "recomendada": false
         }
       ]

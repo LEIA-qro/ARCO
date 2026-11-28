@@ -128,6 +128,6 @@ export const valorA: Escena = {
     "ARCO destraba la coordinación entre dependencias porque nadie cede su base ni su padrón.",
     "(clic) La evidencia se exporta con un clic, y trae adentro la ruptura que acabamos de ver.",
     "Cada consulta aplica por diseño la ley estatal y deja evidencia para controles de ISO 27001.",
-    "Cero licencias, cero nube, y mitigación de riesgo frente a brechas que en Latinoamérica cuestan casi 3 millones de dólares.",
+    "Y mitigación de riesgo frente a brechas que en Latinoamérica cuestan casi 3 millones de dólares.",
   ],
 };

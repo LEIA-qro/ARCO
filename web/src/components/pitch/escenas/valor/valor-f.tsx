@@ -1,11 +1,11 @@
 "use client";
 /**
- * valor-f · 2.76 M frente a 0 licencias (datos), en su versión honesta.
+ * valor-f · 2.76 M frente a 0 copias (datos), en su versión honesta.
  *
- * La idea original era una balanza: «USD 2.76 M» de un lado y «0 licencias» del otro, y que se inclinara.
+ * La idea original era una balanza: «USD 2.76 M» de un lado y un cero del otro, y que se inclinara.
  * Una balanza pone las dos cifras en la misma unidad y se lee «ahorramos 2.76 M», que la regla de
  * higiene prohíbe. Aquí son dos columnas con dos verbos distintos, los mismos de la voz: lo que ARCO
- * CONTIENE (gasto: 0 licencias, 0 nube) y lo que MITIGA (riesgo: USD 2.76 M por brecha). Nada se resta ni
+ * CONTIENE (gasto: 0 copias que almacenar; «0 licencias» y «0 nube» salieron el 2026-11-28) y lo que MITIGA (riesgo: USD 2.76 M por brecha). Nada se resta ni
  * se inclina; la raya del centro las separa.
  */
 import { motion } from "motion/react";
@@ -35,8 +35,8 @@ function ValorF() {
 
       <motion.div className="absolute top-[300px] flex flex-col" style={{ left: 960 - 80 - COL, width: COL, opacity: izq, y: izqY }}>
         <p className="text-[52px] leading-none text-muted-foreground">Contiene gasto</p>
-        <p className="mt-14 text-[150px] leading-none font-semibold tracking-[-0.04em]">0 licencias</p>
-        <p className="mt-8 text-[150px] leading-none font-semibold tracking-[-0.04em]">0 nube</p>
+        <p className="mt-14 text-[150px] leading-none font-semibold tracking-[-0.04em]">0 copias</p>
+        <p className="mt-10 text-[44px] leading-tight text-muted-foreground">que almacenar y resguardar</p>
       </motion.div>
 
       <motion.div className="absolute top-[300px] flex flex-col" style={{ left: 960 + 80, width: COL, opacity: der, y: derY }}>
@@ -57,12 +57,12 @@ function ValorF() {
 export const valorF: Escena = {
   id: "valor-f",
   momento: "valor",
-  nombre: "2.76 M frente a 0 licencias",
+  nombre: "2.76 M frente a 0 copias",
   tipo: "datos",
   beats: BEATS,
   Componente: ValorF,
   notas: [
-    "En presupuesto, es contención pura de gasto: cero licencias, cero nube, menos almacenamiento duplicado…",
+    "En presupuesto, es contención de gasto: menos almacenamiento duplicado…",
     "…y mitigación de riesgo frente a brechas que en Latinoamérica cuestan casi 3 millones de dólares.",
   ],
 };
