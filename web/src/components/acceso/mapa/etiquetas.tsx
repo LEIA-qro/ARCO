@@ -7,7 +7,7 @@ import type { Colocado, Rotulo } from "./rotulos";
 import { SEDES, type Sede } from "./sedes";
 
 /** Poppins SemiBold (OFL), la de los encabezados de los sitios del gobierno estatal: solo para las siglas */
-const poppins = localFont({ src: "./fuentes/poppins-latin-600-normal.woff2", weight: "600", display: "swap", fallback: ["system-ui", "sans-serif"] });
+export const poppins = localFont({ src: "./fuentes/poppins-latin-600-normal.woff2", weight: "600", display: "swap", fallback: ["system-ui", "sans-serif"] });
 
 /** etiquetas de las siglas (y la segunda línea de estado); se usan igual en la lámina */
 export function Etiquetas({ rotulos, colocados }: { rotulos: Rotulo[]; colocados: Map<string, Colocado> }) {
