@@ -151,7 +151,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
                 <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform duration-200", abiertaEsta && "rotate-180")} aria-hidden="true" />
               </button>
             </h3>
-            <div id={idPanel} hidden={!abiertaEsta} className="flex flex-col gap-4 px-4 pt-1 pb-5 sm:px-5">
+            <div id={idPanel} hidden={!abiertaEsta} className="flex flex-col gap-4 px-4 pt-3 pb-5 sm:px-5">
               {abiertaEsta && a.cuerpo}
             </div>
           </li>
