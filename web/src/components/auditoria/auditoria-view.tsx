@@ -189,6 +189,8 @@ export function AuditoriaView() {
         </p>
       </div>
 
+      {!rev && <p className="-mt-3 text-[15px] text-muted-foreground">El DPO lo descarga en Evidencia.</p>}
+
       {estado === "error" && error && (
         <p role="alert" className="border-l-4 border-blocked py-1 pl-4 text-[15px]">
           <span className="font-semibold text-blocked">
