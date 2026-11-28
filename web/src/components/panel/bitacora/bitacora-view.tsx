@@ -16,7 +16,6 @@ import { fmtHora, usePanelEvents } from "../lib/hooks";
 import { ledgerEntries, useHubAudit, type LedgerNode } from "../lib/ledger";
 import { getPanelStore } from "../lib/source";
 import { TxScore } from "../red/tx-sheet";
-import { PageHead } from "../shell/page-head";
 
 type Filter = "todo" | "permitidas" | "bloqueadas" | "incidentes" | "alertas";
 
@@ -92,7 +91,6 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
 
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <PageHead kicker="SEJUVE · Oficial de Protección de Datos" title="Bitácora de SEJUVE" lead="Cada entrada guarda el hash de la anterior. Seudónimos, nunca CURP. Lo más nuevo arriba." />
       {hub && error && <p className="mb-4 text-blocked">No se pudo leer la bitácora del nodo: {error}</p>}
       <div className="grid gap-8 2xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="min-w-0">
@@ -195,11 +193,10 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
               </TableBody>
             </Table>
           </div>
-          <p className="mt-2 font-mono text-xs text-muted-foreground">{entries.length} entradas · se muestran hasta 200</p>
+          <p className="mt-2 font-mono text-xs text-muted-foreground">{entries.length} entradas</p>
         </section>
         <aside>
-          <h2 className="mb-1 text-[15px] font-semibold">Controles ISO con evidencia</h2>
-          <p className="mb-2 text-sm text-muted-foreground">Clic filtra la bitácora.</p>
+          <h2 className="mb-2 text-[15px] font-semibold">Controles ISO con evidencia</h2>
           <IsoControlList events={events} onPick={(c) => setIso(c === iso ? null : c)} active={iso} />
         </aside>
       </div>
@@ -209,11 +206,12 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
           {sel && (
             <>
               <SheetHeader className="border-b">
-                <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Entrada seq {sel.seq}</p>
                 <SheetTitle className="flex items-center gap-3 text-xl">
                   <DecisionBadge e={sel} /> <Direction e={sel} />
                 </SheetTitle>
-                <SheetDescription>{peerOf(sel) ? `Contraparte: ${nodeLabel(peerOf(sel))}` : "Sin contraparte: se resolvió en SEJUVE."}</SheetDescription>
+                <SheetDescription>
+                  seq {sel.seq} · {peerOf(sel) ? nodeLabel(peerOf(sel)) : "se resolvió en SEJUVE"}
+                </SheetDescription>
               </SheetHeader>
               <div className="space-y-6 px-4 pb-6">
                 {selTx && (
@@ -244,7 +242,7 @@ function Reconcile({ e }: { e: AuditEntry }) {
   const peer = peerOf(e) as LedgerNode | null;
   const t = txOf(e);
   if (!peer || !t || peer === "sejuve") return null;
-  if (getPanelStore().source === "hub") return <p className="text-sm text-muted-foreground">La conciliación de esta fila necesita leer la bitácora de {nodeLabel(peer)}; desde la web hoy solo se llega a la de SEJUVE.</p>;
+  if (getPanelStore().source === "hub") return <p className="text-sm text-muted-foreground">Desde la web solo se lee la bitácora de SEJUVE.</p>;
   const other = ledgerEntries(peer).filter((x) => "tx_id" in x && x.tx_id === t);
   const reqMatch = other.some((x) => "req_hash" in x && "req_hash" in e && x.req_hash === e.req_hash);
   return (

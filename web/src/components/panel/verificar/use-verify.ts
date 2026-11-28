@@ -33,16 +33,16 @@ function summarize(rows: Row[]): Summary {
   const denied = o.filter((x) => x?.status === "deny").length;
   const pending = o.filter((x) => (x?.status === "allow" && !x.value) || x?.status === "unavailable" || x?.status === "skipped").length;
   if (o.some((x) => x?.status === "deny" && x.code === "FOLIO_SUBJECT_MISMATCH")) {
-    return { tone: "bloqueado", title: "El folio no corresponde a esta persona", detail: "Revisa el folio del trámite. El intento quedó registrado en ambas bitácoras.", short: "bloqueado" };
+    return { tone: "bloqueado", title: "El folio no corresponde a esta persona", detail: "Revisa el folio. El intento quedó en ambas bitácoras.", short: "bloqueado" };
   }
   if (denied) {
-    return { tone: "bloqueado", title: "Una consulta se bloqueó por póliza", detail: `${yes} requisito${yes === 1 ? "" : "s"} confirmado${yes === 1 ? "" : "s"}. Lo bloqueado quedó registrado en ambas bitácoras.`, short: "bloqueado" };
+    return { tone: "bloqueado", title: "Una consulta se bloqueó", detail: `${yes} requisito${yes === 1 ? "" : "s"} confirmado${yes === 1 ? "" : "s"}. El bloqueo quedó en ambas bitácoras.`, short: "bloqueado" };
   }
-  if (yes === rows.length) return { tone: "ok", title: "Requisitos de edad y residencia confirmados", detail: "Sin documentos. Las dos respuestas vienen firmadas por su dependencia.", short: "confirmado" };
+  if (yes === rows.length) return { tone: "ok", title: "Requisitos de edad y residencia confirmados", detail: "", short: "confirmado" };
   return {
     tone: "revision",
     title: `${yes} requisito${yes === 1 ? "" : "s"} confirmado${yes === 1 ? "" : "s"}, ${pending} para revisión documental`,
-    detail: "Esto no rechaza la solicitud. Lo que no se pudo confirmar se revisa con documentos, como hoy.",
+    detail: "No rechaza la solicitud: lo pendiente se revisa con documentos.",
     short: "revision",
   };
 }

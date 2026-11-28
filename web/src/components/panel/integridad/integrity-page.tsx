@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useQueryParam } from "../lib/hooks";
 import { ledgerEntries, restoreLedger, tamperDelete } from "../lib/ledger";
 import { getPanelStore } from "../lib/source";
-import { PageHead } from "../shell/page-head";
+import { PageActions } from "../shell/page-head";
 import { IntegrityPanel, useIntegrity } from "./integrity";
 
 /** `?estado=alterada` borra una entrada de la simulación y verifica (para revisar sin clics). */
@@ -27,13 +27,13 @@ export function IntegrityPage() {
   }, [estado, c, mock]);
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <PageHead kicker="SEJUVE · Oficial de Protección de Datos" title="Integridad de la bitácora" lead="Recorre la cadena de hashes, compara con lo que registran las otras dependencias y revisa el último punto de control.">
-        {mock && (
+      {mock && (
+        <PageActions>
           <Button variant="outline" onClick={() => restoreLedger("sejuve")}>
             Restaurar la base de demo
           </Button>
-        )}
-      </PageHead>
+        </PageActions>
+      )}
       <IntegrityPanel c={c} />
     </div>
   );

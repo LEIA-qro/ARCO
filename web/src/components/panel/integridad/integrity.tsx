@@ -141,10 +141,7 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
       </div>
 
       <section aria-label="Cadena de SEJUVE">
-        <div className="mb-1 flex items-baseline justify-between">
-          <h3 className="text-[15px] font-semibold">Bitácora de SEJUVE</h3>
-          <span className="font-mono text-xs text-muted-foreground">últimos eslabones</span>
-        </div>
+        <h3 className="mb-1 text-[15px] font-semibold">Bitácora de SEJUVE</h3>
         <ChainRibbon result={r} sweeping={c.running} max={compact ? 11 : 24} />
       </section>
 
@@ -155,15 +152,15 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
               <p className="text-2xl font-semibold tracking-tight text-ok">
                 Cadena íntegra: {r.first}–{r.last}
               </p>
-              <p className="mt-1 text-[15px]">{r.recomputed ? "Cada hash se recalculó y coincide con el anterior." : "Cada entrada apunta al hash de la anterior."}</p>
+              <p className="mt-1 text-[15px]">{r.recomputed ? "Cada hash se recalculó y coincide." : "Cada entrada apunta al hash de la anterior."}</p>
             </>
           ) : (
             <>
               <p className="text-2xl font-semibold tracking-tight text-blocked">Ruptura en seq {r.breakAt}</p>
               <p className="mt-1 text-[15px]">
                 {r.by === "testigo"
-                  ? `Falta la entrada ${r.missing.join(", ")}: el testigo externo la había atestiguado como cabeza de la cadena y la base ya no la tiene.`
-                  : `${r.missing.length ? `Falta la entrada ${r.missing.join(", ")}: ` : ""}el hash de la ${r.breakAt} no coincide con el de la anterior. Lo que pasó después de la ${r.missing[0] ?? r.breakAt} ya no se puede dar por bueno.`}
+                  ? `Falta la entrada ${r.missing.join(", ")}: el testigo externo la tenía registrada.`
+                  : `${r.missing.length ? `Falta la entrada ${r.missing.join(", ")}: ` : ""}el hash de la ${r.breakAt} no coincide con el de la anterior.`}
               </p>
             </>
           )}
@@ -172,11 +169,11 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
 
       {c.recon && (
         <section aria-label="Conciliación">
-          <h3 className="mb-2 text-[15px] font-semibold">Conciliación con las otras dependencias</h3>
+          <h3 className="mb-2 text-[15px] font-semibold">Conciliación</h3>
           {hub ? (
-            <p className="text-sm text-muted-foreground">Desde la web solo se llega a la bitácora de SEJUVE. Falta el proxy del hub a las demás (DISENO §9.4).</p>
+            <p className="text-sm text-muted-foreground">Desde la web solo se lee la bitácora de SEJUVE.</p>
           ) : c.recon.length === 0 ? (
-            <p className="text-[15px] text-muted-foreground">Cada transacción que registran Registro Civil, CEA y Finanzas también está en SEJUVE.</p>
+            <p className="text-[15px] text-muted-foreground">Sin diferencias con Registro Civil, CEA y Finanzas.</p>
           ) : (
             <Table>
               <TableHeader>
@@ -203,21 +200,17 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
       )}
 
       {!compact && (
-        <section aria-label="Testigo externo" className="grid gap-6 border-t pt-5 md:grid-cols-2">
+        <section aria-label="Testigo externo" className="border-t pt-5">
           <div>
             <h3 className="text-[15px] font-semibold">Testigo externo</h3>
             {cp ? (
               <p className="mt-1 text-[15px]">
-                Último punto de control: seq <span className="font-mono">{cp.seq}</span> · <span className="font-mono text-xs">{cp.head.slice(0, 16)}…</span> · {fmtHora(cp.ts)}.{" "}
-                {cp.still ? <span className="text-ok">La bitácora todavía lo contiene.</span> : <span className="text-blocked">La bitácora ya no lo contiene.</span>}
+                Punto de control: seq <span className="font-mono">{cp.seq}</span> · <span className="font-mono text-xs">{cp.head.slice(0, 16)}…</span> · {fmtHora(cp.ts)}.{" "}
+                {cp.still ? <span className="text-ok">Sigue en la bitácora.</span> : <span className="text-blocked">Ya no está en la bitácora.</span>}
               </p>
             ) : (
               <p className="mt-1 text-muted-foreground">Todavía no hay punto de control.</p>
             )}
-          </div>
-          <div className="text-sm text-muted-foreground">
-            <h3 className="text-[15px] font-semibold text-foreground">Qué cubre cada mecanismo</h3>
-            <p className="mt-1">Cadena y firmas: cualquier cambio o borrado dentro de una bitácora. Conciliación: lo que una dependencia tiene y la otra no. Testigo: que no se reescriba toda la cadena. Cualquier alteración se detecta.</p>
           </div>
         </section>
       )}

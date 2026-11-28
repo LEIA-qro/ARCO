@@ -5,7 +5,6 @@ import { MOCK_APPLICANTS } from "@/lib/arco/mock";
 import { useQueryParam } from "../lib/hooks";
 import { setMock, setPanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
-import { PageHead } from "../shell/page-head";
 import { useVerify, type VerifyController } from "./use-verify";
 import { VerifyWorkbench } from "./verify-view";
 
@@ -84,7 +83,6 @@ export function VerifyPage() {
   }, [estado, c]);
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <PageHead kicker="SEJUVE · Operadora de trámite" title="Verificar a un solicitante" lead="Pregunta a la dependencia dueña del dato. Recibes sí o no, firmado. Ningún documento cambia de manos." />
       <VerifyWorkbench c={c} />
     </div>
   );

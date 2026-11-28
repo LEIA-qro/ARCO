@@ -1,11 +1,10 @@
 "use client";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmtHora } from "../lib/hooks";
 import { markReview, usePanelState, type TramiteSummary } from "../lib/panel-state";
-import { PageHead } from "../shell/page-head";
 
 const SUM: Record<TramiteSummary, { label: string; cls: string }> = {
   confirmado: { label: "Confirmado", cls: "text-ok" },
@@ -18,16 +17,14 @@ export function TramitesView() {
   const s = usePanelState();
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <PageHead kicker="SEJUVE · Operadora de trámite" title="Mis trámites de hoy" lead="Sin CURP: solo el folio y lo que se pudo confirmar. Se guarda en esta pestaña del navegador mientras no exista el expediente del trámite (#15)." />
       {s.tramites.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader>
-            <EmptyTitle>Todavía no verificas a nadie hoy</EmptyTitle>
-            <EmptyDescription>Cada verificación aparece aquí con su folio. Si cierras la pestaña, la lista se pierde: todavía no hay dónde guardarla.</EmptyDescription>
+            <EmptyTitle>Sin trámites hoy</EmptyTitle>
           </EmptyHeader>
           <EmptyContent>
             <Button nativeButton={false} render={<Link href="/panel/verificar" />}>
-              Verificar a un solicitante
+              Verificar
             </Button>
           </EmptyContent>
         </Empty>

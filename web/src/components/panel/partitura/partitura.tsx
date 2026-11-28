@@ -17,7 +17,7 @@ import { ease, spring } from "@/lib/motion";
 import { buildScore, findBursts, LANES, tallyByLane, type Burst, type LaneId, type Marker, type Stitch } from "./model";
 
 const LANE_INFO: Record<LaneId, { name: string; role: string; holds: string }> = {
-  directorio: { name: "Directorio", role: "llaves y pólizas firmadas", holds: "no está en el camino de las consultas" },
+  directorio: { name: "Directorio", role: "llaves y políticas firmadas", holds: "" },
   sejuve: { name: "SEJUVE", role: "pregunta", holds: "recibe solo sí/no firmados" },
   registro_civil: { name: "Registro Civil", role: "custodio", holds: "500 actas de nacimiento" },
   cea: { name: "CEA", role: "custodio", holds: "500 cuentas de agua" },
@@ -251,12 +251,12 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
                 )}
                 {!isDir && l !== "sejuve" && !L.narrow && (
                   <text x={L.plotX0 + 14} y={g.y1 - 10} fontSize={L.fs.sub + 1} fill={C.muted} className="font-mono" stroke={C.band} strokeWidth={5} paintOrder="stroke" strokeLinejoin="round">
-                    {info.holds} · se quedan en este carril
+                    {info.holds}
                   </text>
                 )}
                 {isDir && !L.narrow && (
                   <text x={L.plotX0 + 14} y={g.cy - 8} fontSize={L.fs.sub} fill={C.muted} className="font-mono">
-                    {info.role} · {info.holds}
+                    {info.role}
                   </text>
                 )}
               </g>

@@ -24,7 +24,7 @@ export const FILES: FileSpec[] = [
   { name: "chain_verification.json", proves: "Resultado firmado de recorrer la cadena", control: "A.8.15" },
   { name: "reconciliation.json", proves: "Lo que registra cada lado del mismo tx_id", control: "A.8.15" },
   { name: "checkpoints.json", proves: "Puntos de control atestiguados", control: "C21" },
-  { name: "policy_snapshot.yaml", proves: "Pólizas vigentes con sus firmas (2 de 3)", control: "A.5.15 · A.5.31" },
+  { name: "policy_snapshot.yaml", proves: "Políticas vigentes y sus firmas (2 de 3)", control: "A.5.15 · A.5.31" },
   { name: "access_review.csv", proves: "Quién tuvo qué rol y cuándo", control: "A.5.18" },
   { name: "soa_extract.html", proves: "Declaración de aplicabilidad, extracto", control: "6.1.3" },
   { name: "incidentes.json", proves: "Bitácora de vulneraciones", control: "art. 33" },
@@ -40,10 +40,10 @@ function buildFiles(events: readonly HubEvent[]): Built[] {
   const cp = checkpoint("sejuve");
   const content: Record<string, string | null> = {
     "audit_log.jsonl": entries.map((e) => JSON.stringify(e)).join("\n") + "\n",
-    "chain_verification.json": JSON.stringify({ ...chain, verified_at: new Date().toISOString(), sig: `ed25519:${sha256(JSON.stringify(chain)).slice(0, 86)}` }, null, 2),
+    "chain_verification.json": JSON.stringify({ ...chain, verified_at: new Date().toISOString(), sha256: sha256(JSON.stringify(chain)), signature: null }, null, 2),
     "reconciliation.json": JSON.stringify({ against: ["registro_civil", "cea", "finanzas"], differences: reconcile() }, null, 2),
     "checkpoints.json": JSON.stringify(cp ? [cp] : [], null, 2),
-    "policy_snapshot.yaml": "version: 1\nsigners: [sti, dpo_sejuve, dpo_registro_civil]\npolicies:\n  - POL-SEJUVE-RC-001\n  - POL-SEJUVE-CEA-001\n",
+    "policy_snapshot.yaml": "version: 1\npolicies:\n  - id: POL-SEJUVE-RC-001\n    signed_by: [sti, dpo_sejuve]\n    pending: [dpo_registro_civil]\n  - id: POL-SEJUVE-CEA-001\n    signed_by: [sti, dpo_sejuve]\n    pending: [dpo_cea]\n",
     "access_review.csv": "officer_ref,role,node,desde\nsejuve:op:demo,operador_tramite,sejuve,sesión de demo\n",
     "soa_extract.html": `<!doctype html><meta charset="utf-8"><title>SoA ARCO</title><h1>Extracto de la declaración de aplicabilidad</h1><ul>${Array.from(new Set(events.flatMap((e) => e.iso))).sort().map((c) => `<li>${c} ${isoLabel(c)}</li>`).join("")}</ul>`,
     "incidentes.json": JSON.stringify(events.filter((e) => e.kind === "incident"), null, 2),
@@ -190,7 +190,7 @@ export function EvidencePanel({ c, compact = false }: { c: EvidenceController; c
       {at > 0 && (
         <ol className="space-y-1.5">
           <StepLine on={at === 1} done={at > 1} label="Emitir un punto de control" />
-          <StepLine on={at === 2} done={at > 2} label={at > 2 && chain && !chain.ok ? `Verificar la cadena: ruptura en seq ${chain.breakAt} (queda en el paquete)` : "Verificar la cadena"} />
+          <StepLine on={at === 2} done={at > 2} label={at > 2 && chain && !chain.ok ? `Verificar la cadena: ruptura en seq ${chain.breakAt}` : "Verificar la cadena"} />
           <StepLine on={at === 3} done={at > 3} label="Empacar y calcular SHA-256" />
         </ol>
       )}
@@ -210,7 +210,7 @@ export function EvidencePanel({ c, compact = false }: { c: EvidenceController; c
                   </span>
                   {!compact && <span className="text-sm text-muted-foreground">{spec.proves}</span>}
                   <span className="text-right font-mono text-xs text-muted-foreground">{spec.control}</span>
-                  <span className={`col-span-full pl-6 font-mono text-[11px] ${f.included ? "text-muted-foreground" : "text-signal-ink"}`}>{f.included ? `${f.sha.slice(0, compact ? 32 : 64)}${compact ? "…" : ""}` : "no incluido: el reporte lo genera Robótica"}</span>
+                  <span className={`col-span-full pl-6 font-mono text-[11px] ${f.included ? "text-muted-foreground" : "text-signal-ink"}`}>{f.included ? `${f.sha.slice(0, compact ? 32 : 64)}${compact ? "…" : ""}` : "no incluido: lo genera Robótica"}</span>
                 </motion.li>
               );
             })}

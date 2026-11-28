@@ -13,6 +13,7 @@ import { ease, spring } from "@/lib/motion";
 import type { CustodianId, CustodianOutcome, VerifyFailure } from "../lib/api";
 import { fmtHora, useNow } from "../lib/hooks";
 import { usePanelState } from "../lib/panel-state";
+import { getPanelStore } from "../lib/source";
 import type { Field as F, Row, VerifyController } from "./use-verify";
 
 const ASK: Record<CustodianId, { recibe: string; pregunta: string; requisito: string; doc: string }> = {
@@ -25,12 +26,11 @@ const ASK: Record<CustodianId, { recibe: string; pregunta: string; requisito: st
 export function PurposeHeader() {
   return (
     <header className="border-l-4 border-ring pl-4">
-      <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Finalidad asignada</p>
-      <h2 className="mt-1 text-2xl font-semibold tracking-tight">Programa Juventudes 2026</h2>
-      <p className="mt-1 font-mono text-xs text-muted-foreground">SEJUVE-JUVENTUDES-2026 · LPDPPSO-Qro arts. 16 fr. II, 63, 64 fr. II</p>
-      <p className="mt-1 text-sm">
+      <h2 className="text-2xl font-semibold tracking-tight">Programa Juventudes 2026</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        LPDPPSO-Qro arts. 16, 63 y 64 ·{" "}
         <a className="text-brand-2 underline-offset-4 hover:underline dark:text-brand-3" href="#aviso" onClick={(e) => e.preventDefault()}>
-          Aviso de privacidad (arts. 20–22)
+          Aviso de privacidad
         </a>
       </p>
     </header>
@@ -40,23 +40,23 @@ export function PurposeHeader() {
 function OutboundPreview({ hasCuenta }: { hasCuenta: boolean }) {
   return (
     <section aria-labelledby="sale" className="rounded-lg border">
-      <h3 id="sale" className="border-b px-4 py-2.5 text-[15px] font-semibold">
+      <h3 id="sale" className="border-b px-4 py-2.5 text-[17px] font-semibold">
         Lo que va a salir
       </h3>
-      <ul className="divide-y text-[15px]">
+      <ul className="divide-y text-[17px]">
         {(["registro_civil", "cea"] as CustodianId[]).map((c) => (
-          <li key={c} className={`grid grid-cols-[7.5rem_1fr] gap-3 px-4 py-2.5 ${c === "cea" && !hasCuenta ? "opacity-60" : ""}`}>
+          <li key={c} className={`grid grid-cols-[8.5rem_1fr] gap-3 px-4 py-3 ${c === "cea" && !hasCuenta ? "opacity-60" : ""}`}>
             <span className="font-semibold">{nodeLabel(c)}</span>
             <span>
-              recibirá <strong>{ASK[c].recibe}</strong>, cifrada para ellos. Pregunta: {ASK[c].pregunta}
-              {c === "cea" && !hasCuenta && <span className="block text-sm text-muted-foreground">Sin cuenta no se le pregunta nada.</span>}
+              <strong>{ASK[c].recibe}</strong>, cifrada · {ASK[c].pregunta}
+              {c === "cea" && !hasCuenta && <span className="block text-[15px] text-muted-foreground">Sin cuenta no se le pregunta.</span>}
             </span>
           </li>
         ))}
-        <li className="grid grid-cols-[7.5rem_1fr] gap-3 bg-muted/60 px-4 py-2.5">
+        <li className="grid grid-cols-[8.5rem_1fr] gap-3 bg-muted/60 px-4 py-3">
           <span className="font-semibold">SEJUVE</span>
           <span>
-            recibirá <strong>dos respuestas sí/no firmadas</strong>. Ningún documento.
+            recibe <strong>dos sí/no firmados</strong>
           </span>
         </li>
       </ul>
@@ -138,7 +138,7 @@ function FailureBand({ f, onRetry }: { f: VerifyFailure; onRetry: () => void }) 
     );
   if (f.kind === "vencida")
     return (
-      <Band tone="blocked" icon={<OctagonX className="size-5" />} title="La configuración firmada venció. No se puede consultar hasta que el admin del nodo la renueve.">
+      <Band tone="blocked" icon={<OctagonX className="size-5" />} title="La configuración firmada venció. El admin del nodo debe renovarla.">
         <p className="font-mono text-xs text-muted-foreground">{f.code}</p>
       </Band>
     );
@@ -150,7 +150,7 @@ function FailureBand({ f, onRetry }: { f: VerifyFailure; onRetry: () => void }) 
     );
   if (f.kind === "error")
     return (
-      <Band tone="neutral" icon={<Unplug className="size-5" />} title="El nodo contestó algo inesperado. No se guardó ningún resultado.">
+      <Band tone="neutral" icon={<Unplug className="size-5" />} title="El nodo contestó algo inesperado. No se guardó nada.">
         <p className="font-mono text-xs break-all text-muted-foreground">{f.message}</p>
       </Band>
     );
@@ -174,10 +174,9 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
       <fieldset disabled={locked || busy} className="space-y-4">
         <legend className="sr-only">Datos del solicitante</legend>
         <TextField c={c} f="folio" label="Folio del trámite" placeholder="SEJ-2026-3f9a1c7e5b2d" />
-        <TextField c={c} f="curp" label="CURP" placeholder="18 caracteres" hint={compact ? undefined : "Nunca se guarda en este navegador ni va en la dirección. Después se muestra enmascarada."} />
-        <TextField c={c} f="cuenta" label="Cuenta CEA" optional placeholder="100200300" hint={compact ? undefined : "El número que viene en el recibo de agua. Si no la trae, la residencia se revisa con el comprobante, como hoy."} />
+        <TextField c={c} f="curp" label="CURP" placeholder="18 caracteres" />
+        <TextField c={c} f="cuenta" label="Cuenta CEA" optional placeholder="100200300" hint={compact ? undefined : "Viene en el recibo de agua."} />
       </fieldset>
-      {!compact && <OutboundPreview hasCuenta={Boolean(c.cuenta) || c.phase !== "editando"} />}
       {c.failure?.kind !== "vencida" && (
         <div className="space-y-3">
           {!compact && <Quota />}
@@ -237,13 +236,13 @@ function StepTrack({ step, outcome }: { step: number; outcome: CustodianOutcome 
 
 function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract<CustodianOutcome, { status: "allow" }>; open: boolean; onOpenChange: (v: boolean) => void }) {
   const until = new Date(o.signedAt + 10 * 60_000);
+  const mock = getPanelStore().source === "mock";
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader className="border-b">
-          <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Comprobante firmado</p>
           <SheetTitle className="text-xl">{nodeLabel(c)}</SheetTitle>
-          <SheetDescription>Lo que firmó la dependencia dueña del dato. Sirve para este trámite y vence a los 10 minutos.</SheetDescription>
+          <SheetDescription>Comprobante de este trámite</SheetDescription>
         </SheetHeader>
         <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2.5 px-4 text-sm">
           <dt className="text-muted-foreground">Emisor</dt>
@@ -259,15 +258,17 @@ function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract
           <dt className="text-muted-foreground">Válido hasta</dt>
           <dd className="font-mono text-xs">{fmtHora(until.getTime())}</dd>
           <dt className="text-muted-foreground">Firma</dt>
-          <dd className="flex items-center gap-1.5 text-ok">
-            <Check className="size-4" /> verificada por el nodo de SEJUVE (EdDSA)
-          </dd>
+          {mock ? (
+            <dd className="text-muted-foreground">simulada: sin firma real</dd>
+          ) : (
+            <dd className="flex items-center gap-1.5 text-ok">
+              <Check className="size-4" /> verificada por el nodo de SEJUVE (EdDSA)
+            </dd>
+          )}
           <dt className="text-muted-foreground">JWS</dt>
           <dd className="font-mono text-[11px] break-all text-muted-foreground">{o.assertion.slice(0, 160)}…</dd>
         </dl>
-        <p className="mx-4 border-l-4 border-border pl-3 text-sm text-muted-foreground">
-          El comprobante no trae la CURP ni la fecha de nacimiento: solo la respuesta, a qué pregunta y a qué consulta contesta.
-        </p>
+        <p className="mx-4 border-l-4 border-border pl-3 text-sm text-muted-foreground">No trae la CURP ni la fecha de nacimiento.</p>
       </SheetContent>
     </Sheet>
   );
@@ -288,7 +289,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
     title = `Confirmado por ${name}`;
     body = (
       <p className="font-mono text-xs text-muted-foreground">
-        Firmado {fmtHora(o.signedAt)} · válido para este trámite hasta {fmtHora(o.signedAt + 10 * 60_000)}
+        Firmado {fmtHora(o.signedAt)} · vence {fmtHora(o.signedAt + 10 * 60_000)}
       </p>
     );
   } else if (o?.status === "allow") {
@@ -297,28 +298,28 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
     title = `${name} no pudo confirmar ${a.requisito}.`;
     body = (
       <p className="text-[15px]">
-        <strong>Esto no rechaza la solicitud.</strong> Pide {a.doc} como hoy y marca el caso para revisión documental.
+        <strong>No rechaza la solicitud.</strong> Pide {a.doc} y marca el caso.
       </p>
     );
   } else if (o?.status === "unavailable") {
     tone = "border-muted-foreground";
     icon = <Clock className="size-6 text-muted-foreground" />;
     title = `${name} no respondió en 5 s.`;
-    body = <p className="text-[15px]">{r.custodian === "cea" ? "La residencia" : "La edad"} se revisa con {a.doc}, como hoy.</p>;
+    body = <p className="text-[15px]">Revisa {a.doc}.</p>;
   } else if (o?.status === "deny") {
     tone = "border-blocked";
     icon = <span className="mt-2 block h-2 w-6 rounded-[1px] bg-blocked" aria-hidden />;
     title = o.code === "FOLIO_SUBJECT_MISMATCH" ? "Ese folio ya está asociado a otra persona." : "Bloqueado: no hay fundamento legal para esa pregunta.";
     body = (
       <p className="text-sm text-muted-foreground">
-        <span className="font-mono text-xs text-blocked">{o.code}</span> · Quedó registrado en la bitácora de SEJUVE y de {name}.
+        <span className="font-mono text-xs text-blocked">{o.code}</span> · en ambas bitácoras
       </p>
     );
   } else if (o?.status === "skipped") {
     tone = "border-border";
     icon = <Minus className="size-6 text-muted-foreground" />;
     title = `No se consultó a ${name}: falta la cuenta.`;
-    body = <p className="text-[15px] text-muted-foreground">Si la trae, agrégala y vuelve a verificar. Si no, la residencia se revisa con el comprobante.</p>;
+    body = <p className="text-[15px] text-muted-foreground">Agrégala y verifica de nuevo, o revisa el comprobante.</p>;
   }
   return (
     <motion.li
@@ -330,7 +331,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span className="text-lg font-semibold">{name}</span>
-        <StepTrack step={r.step} outcome={o} />
+        {!o && <StepTrack step={r.step} outcome={o} />}
       </div>
       <div className="mt-3 flex gap-3">
         <span className="w-6 shrink-0 pt-0.5">{icon}</span>
@@ -350,10 +351,9 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
             )}
             {o?.status === "unavailable" && (
               <Button variant="outline" size="sm" onClick={onRetry}>
-                <RefreshCw /> Reintentar (cuenta como otra consulta)
+                <RefreshCw /> Reintentar (usa otra consulta)
               </Button>
             )}
-            {o?.status === "deny" && <span className="font-mono text-[11px] text-muted-foreground">tx {o.tx_id.slice(0, 12)}…</span>}
           </div>
         </div>
       </div>
@@ -369,13 +369,11 @@ function LimitScreen({ until }: { until: number }) {
   const ss = Math.floor((left % 60000) / 1000);
   return (
     <div role="alert" className="border-l-4 border-blocked py-2 pl-6">
-      <p className="font-mono text-xs tracking-wider text-blocked uppercase">Límite por funcionario · RATE_LIMIT</p>
-      <h3 className="mt-2 text-3xl font-semibold tracking-tight">Llegaste al límite de 30 consultas por hora.</h3>
+      <h3 className="text-3xl font-semibold tracking-tight">Llegaste al límite de 30 consultas por hora.</h3>
       <p className="mt-3 text-lg">
         Podrás volver a consultar en <span className="font-mono font-semibold tabular">{mm}:{String(ss).padStart(2, "0")}</span>.
       </p>
-      <p className="mt-2 text-muted-foreground">Tu supervisora fue notificada. El folio y los datos capturados no se pierden.</p>
-      <p className="mt-6 border-t pt-3 text-sm text-muted-foreground">La consulta se detuvo en SEJUVE: no salió ninguna pregunta a otra dependencia.</p>
+      <p className="mt-2 text-muted-foreground">Se avisó a tu supervisora. Lo capturado no se pierde.</p>
     </div>
   );
 }
@@ -386,14 +384,7 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
     return <LimitScreen until={s.limitUntil ?? Date.now() + (c.failure?.kind === "limite" ? c.failure.retryAfterS * 1000 : 0)} />;
   }
   if (c.rows.length === 0) {
-    return (
-      <div className="flex min-h-48 flex-col justify-center border-l-4 border-dashed border-border py-4 pl-6">
-        <p className="text-xl font-semibold">El resultado aparece aquí, una fila por dependencia.</p>
-        <p className="mt-2 max-w-prose text-muted-foreground">
-          Cada dependencia contesta por su cuenta y puede salir distinto. Un “no” nunca rechaza la solicitud: manda el caso a revisión documental.
-        </p>
-      </div>
-    );
+    return compact ? null : <OutboundPreview hasCuenta={Boolean(c.cuenta)} />;
   }
   const sm = c.summary;
   return (
@@ -410,7 +401,7 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
               Trámite {c.folio || "—"} · {c.curpMasked}
             </p>
             <p className={`mt-1 ${compact ? "text-xl" : "text-2xl"} leading-tight font-semibold tracking-tight ${sm.tone === "ok" ? "text-ok" : sm.tone === "revision" ? "text-signal-ink" : sm.tone === "bloqueado" ? "text-blocked" : ""}`}>{sm.title}</p>
-            {!compact && <p className="mt-1 text-[15px]">{sm.detail}</p>}
+            {!compact && sm.detail && <p className="mt-1 text-[15px]">{sm.detail}</p>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -424,7 +415,6 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
           <Button variant="outline" onClick={() => c.reset()}>
             Nuevo trámite
           </Button>
-          <span className="text-sm text-muted-foreground">La CURP ya se borró de esta pantalla.</span>
         </div>
       )}
     </div>

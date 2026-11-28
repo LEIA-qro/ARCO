@@ -22,7 +22,7 @@ export function MetaSign() {
         Vista de demostración: solo metadatos
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">
-        En producción cada dependencia ve solo su nodo. Este observador recibe finalidad, decisión y controles; nunca CURP, cuentas ni respuestas.
+        En producción cada dependencia ve solo su nodo. Aquí no hay CURP, cuentas ni respuestas.
       </TooltipContent>
     </Tooltip>
   );
@@ -64,7 +64,6 @@ export function RedView() {
         <section className="flex min-h-[420px] min-w-0 flex-1 flex-col" aria-label="Partitura de custodia">
           <div className="flex flex-wrap items-center gap-3 px-5 pt-3 pb-2 md:px-8">
             <MetaSign />
-            <p className="hidden text-sm text-muted-foreground 2xl:block">Cada puntada es una pregunta. El dato se queda en el carril de su dueño.</p>
             <ToggleGroup value={[win]} onValueChange={(v) => v[0] && setWin(String(v[0]))} variant="outline" size="sm" className="ml-auto" aria-label="Escala de tiempo">
               {WINDOWS.map((w) => (
                 <ToggleGroupItem key={w.v} value={w.v} className="font-mono text-xs">

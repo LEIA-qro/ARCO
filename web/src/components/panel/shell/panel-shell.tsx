@@ -36,11 +36,10 @@ import {
   SidebarRail,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAlertWatcher } from "../lib/alerts";
 import { usePanelHubStatus } from "../lib/hooks";
 import { hydratePanelState, setPanelState, setRole, usePanelState } from "../lib/panel-state";
-import { DEMO_NAV, ROLE_ORDER, ROLES, rolesForPath, type NavEntry, type RoleId } from "../lib/roles";
+import { DEMO_NAV, ROLE_ORDER, ROLES, type NavEntry, type RoleId } from "../lib/roles";
 import { getPanelStore } from "../lib/source";
 import { CommandPalette } from "./command-palette";
 import { RoleGuard } from "./role-guard";
@@ -86,20 +85,13 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
             <ArcoGlyph className="size-8 shrink-0 text-brand dark:text-foreground" />
             <span className="text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden">ARCO</span>
           </Link>
-          <div className="border-l-4 border-ring pl-2.5 group-data-[collapsible=icon]:hidden">
-            <div className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Nodo SEJUVE</div>
-            <div className="text-sm leading-tight font-medium">{s.persona === "cliente_alterado" ? "Cliente alterado" : role.nombre}</div>
-          </div>
         </SidebarHeader>
         <SidebarContent>
-          <NavGroup label="Tu trabajo" items={role.nav} pathname={pathname} pending={pending} />
-          {s.demo && <NavGroup label="Modo demo" items={DEMO_NAV} pathname={pathname} pending={0} />}
-          <SidebarGroup className="mt-auto group-data-[collapsible=icon]:hidden">
-            <p className="px-2 text-xs leading-snug text-muted-foreground">{role.noVe}</p>
-          </SidebarGroup>
+          <NavGroup items={role.nav} pathname={pathname} pending={pending} />
+          {s.demo && <NavGroup label="Demo" items={DEMO_NAV} pathname={pathname} pending={0} />}
         </SidebarContent>
         <SidebarFooter>
-          <UserMenu role={s.role} demo={s.demo} />
+          <UserMenu role={s.role} demo={s.demo} persona={s.persona === "cliente_alterado" ? "Cliente alterado" : null} />
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
@@ -113,7 +105,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           <div className="ml-auto flex items-center gap-1.5 md:gap-3">
             <Connection />
             <Button variant="outline" size="sm" onClick={() => setCmd(true)} className="hidden gap-2 text-muted-foreground sm:inline-flex">
-              <Search /> Buscar o ir a… <Kbd>⌘K</Kbd>
+              <Search /> Buscar <Kbd>⌘K</Kbd>
             </Button>
             <Button variant="ghost" size="icon" className="sm:hidden" onClick={() => setCmd(true)} aria-label="Buscar">
               <Search />
@@ -132,10 +124,10 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function NavGroup({ label, items, pathname, pending }: { label: string; items: NavEntry[]; pathname: string; pending: number }) {
+function NavGroup({ label, items, pathname, pending }: { label?: string; items: NavEntry[]; pathname: string; pending: number }) {
   return (
     <SidebarGroup>
-      <SidebarGroupLabel className="font-mono text-[11px] tracking-wider uppercase">{label}</SidebarGroupLabel>
+      {label && <SidebarGroupLabel className="text-xs">{label}</SidebarGroupLabel>}
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((n) => {
@@ -156,7 +148,7 @@ function NavGroup({ label, items, pathname, pending }: { label: string; items: N
   );
 }
 
-function UserMenu({ role, demo }: { role: RoleId; demo: boolean }) {
+function UserMenu({ role, demo, persona }: { role: RoleId; demo: boolean; persona: string | null }) {
   const router = useRouter();
   const r = ROLES[role];
   return (
@@ -166,8 +158,8 @@ function UserMenu({ role, demo }: { role: RoleId; demo: boolean }) {
           <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" />}>
             <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary font-mono text-xs font-semibold text-primary-foreground">{r.corto.slice(0, 2).toUpperCase()}</span>
             <span className="grid min-w-0 flex-1 text-left leading-tight">
-              <span className="truncate text-sm font-medium">{r.nombre}</span>
-              <span className="truncate font-mono text-[11px] text-muted-foreground">{{ operador: "sejuve:op:demo", supervisor: "sejuve:sup:demo", dpo: "sejuve:dpo:demo", admin: "sejuve:adm:demo" }[role]}</span>
+              <span className="truncate text-sm font-medium">{persona ?? r.nombre}</span>
+              <span className="truncate text-xs text-muted-foreground">SEJUVE</span>
             </span>
             <ChevronsUpDown className="ml-auto size-4" />
           </DropdownMenuTrigger>
@@ -175,7 +167,7 @@ function UserMenu({ role, demo }: { role: RoleId; demo: boolean }) {
             {demo && (
               <>
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel className="font-mono text-[11px] tracking-wide text-signal-ink uppercase">Modo demo: sesiones preautenticadas</DropdownMenuLabel>
+                  <DropdownMenuLabel>Cambiar de rol</DropdownMenuLabel>
                   <DropdownMenuRadioGroup
                     value={role}
                     onValueChange={(v) => {
@@ -208,10 +200,9 @@ function UserMenu({ role, demo }: { role: RoleId; demo: boolean }) {
 function DemoBanner() {
   const src = getPanelStore().source;
   return (
-    <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-0.5 bg-brand px-3 py-1 font-mono text-[12px] text-white md:px-5 dark:bg-secondary dark:text-foreground">
-      <span className="font-semibold tracking-wide uppercase">Modo demo</span>
-      <span className="opacity-80">datos sintéticos (CURP XX…) · sesiones preautenticadas</span>
-      <span className="ml-auto hidden opacity-80 md:inline">{src === "hub" ? "fuente: hub en vivo" : "fuente: simulación local · ?fuente=hub para el hub"}</span>
+    <div className="flex min-h-8 items-center gap-3 bg-brand px-3 py-1 text-[13px] text-white md:px-5 dark:bg-secondary dark:text-foreground">
+      <span className="font-semibold">Modo demo</span>
+      <span className="opacity-80">datos sintéticos · {src === "hub" ? "hub en vivo" : "simulación"}</span>
     </div>
   );
 }
@@ -233,28 +224,17 @@ const TITLES: Record<string, string> = {
 };
 
 function Crumb({ pathname }: { pathname: string }) {
-  const demo = rolesForPath(pathname) === "demo";
-  return (
-    <div className="flex min-w-0 items-baseline gap-2 truncate">
-      <span className="hidden font-mono text-xs text-muted-foreground uppercase sm:inline">{demo ? "Vista de demostración" : "SEJUVE"}</span>
-      <span className="hidden text-muted-foreground sm:inline">/</span>
-      <span className="truncate text-[15px] font-medium">{TITLES[pathname] ?? "Panel"}</span>
-    </div>
-  );
+  return <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight">{TITLES[pathname] ?? "Panel"}</h1>;
 }
 
+/** Punto de estado: el detalle solo aparece cuando algo no está bien. */
 function Dot({ ok, warn, label, detail }: { ok: boolean; warn?: boolean; label: string; detail: string }) {
   return (
-    <Tooltip>
-      <TooltipTrigger render={<span className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px]" tabIndex={0} />}>
-        <span className={`size-2 rounded-full ${ok ? "bg-ok" : warn ? "bg-signal" : "bg-blocked"}`} aria-hidden />
-        <span className="font-medium">{label}</span>
-        <span className="hidden text-muted-foreground lg:inline">{detail}</span>
-      </TooltipTrigger>
-      <TooltipContent>
-        {label}: {detail}
-      </TooltipContent>
-    </Tooltip>
+    <span className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px]">
+      <span className={`size-2 rounded-full ${ok ? "bg-ok" : warn ? "bg-signal" : "bg-blocked"}`} aria-hidden />
+      <span className="font-medium">{label}</span>
+      {!ok && <span className="text-muted-foreground">{detail}</span>}
+    </span>
   );
 }
 
@@ -263,10 +243,12 @@ function Connection() {
   const s = usePanelState();
   const mock = getPanelStore().source === "mock";
   const hubText = { abierto: "conectado", conectando: "conectando…", reconectando: "reconectando…", sin_conexion: "sin conexión" }[st.state];
+  // en la simulación el hub siempre está "abierto": solo se dice algo si se cae el nodo
+  if (mock && !s.mock.nodeDown) return null;
   return (
     <div className="hidden items-center md:flex">
-      <Dot ok={!s.mock.nodeDown} label="Nodo" detail={s.mock.nodeDown ? "sin conexión" : mock ? "simulado" : "SEJUVE"} />
-      <Dot ok={st.state === "abierto"} warn={st.state === "conectando" || st.state === "reconectando"} label="Hub" detail={mock && st.state === "abierto" ? "simulado" : hubText} />
+      <Dot ok={!s.mock.nodeDown} label="Nodo" detail="sin conexión" />
+      {!mock && <Dot ok={st.state === "abierto"} warn={st.state === "conectando" || st.state === "reconectando"} label="Hub" detail={hubText} />}
     </div>
   );
 }

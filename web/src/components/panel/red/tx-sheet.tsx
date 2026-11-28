@@ -88,7 +88,6 @@ export function TxSheet({ tx, onOpenChange }: { tx: Transaction | null; onOpenCh
         {tx && (
           <>
             <SheetHeader className="border-b pb-4">
-              <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Transacción · solo metadatos</p>
               <SheetTitle className="flex items-center gap-2 text-xl">
                 <StatusGlyph s={st} className="size-5" /> {STATUS_TEXT[st]}
               </SheetTitle>
@@ -112,7 +111,7 @@ export function TxSheet({ tx, onOpenChange }: { tx: Transaction | null; onOpenCh
                   </>
                 )}
                 <dt className="text-muted-foreground">Alerta</dt>
-                <dd>{tx.alert ? "Sí: se avisó a supervisión y al DPO (un solo suceso, aunque llegó de los dos lados)" : "No"}</dd>
+                <dd>{tx.alert ? "Sí: a supervisión y al DPO" : "No"}</dd>
                 <dt className="text-muted-foreground">Controles</dt>
                 <dd className="flex flex-wrap gap-1">
                   {tx.iso.map((c) => (
@@ -128,7 +127,7 @@ export function TxSheet({ tx, onOpenChange }: { tx: Transaction | null; onOpenCh
                 </dd>
               </dl>
               <p className="border-l-4 border-border pl-3 text-sm text-muted-foreground">
-                El observador no sabe si la respuesta fue sí o no: el evento solo dice que cruzó una respuesta firmada. El valor lo ve únicamente la operadora en su trámite.
+                El observador no ve si la respuesta fue sí o no.
               </p>
             </div>
           </>

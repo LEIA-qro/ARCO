@@ -23,7 +23,7 @@ export const STATUS_TEXT: Record<TxStatus, string> = {
   firmada: "Respuesta firmada",
   bloqueada: "Bloqueada",
   detenida: "Detenida en SEJUVE",
-  enviada: "Pregunta sellada, sin respuesta aún",
+  enviada: "Sin respuesta aún",
 };
 
 /** Forma además de color: sello lleno, barra, sello hueco, sobre. */
@@ -74,7 +74,6 @@ export function TxList({ txs, onSelect, selected }: { txs: Transaction[]; onSele
                 <span className={`block truncate text-[13px] ${st === "bloqueada" || st === "detenida" ? "text-blocked" : "text-muted-foreground"}`}>
                   {st === "firmada" ? `${predicateFor(t.custodian)} · ${STATUS_TEXT[st]}` : st === "enviada" ? STATUS_TEXT[st] : `${STATUS_TEXT[st]} · ${reasonLabel(t.reason)}`}
                 </span>
-                <span className="block truncate font-mono text-[11px] text-muted-foreground">{t.iso.join(" ")}</span>
               </span>
             </button>
           </li>

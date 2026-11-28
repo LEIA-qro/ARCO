@@ -58,7 +58,7 @@ export function KpiStrip({ events, className }: { events: readonly HubEvent[]; c
       ))}
       {s.sessionStart && (
         <p className="col-span-full self-end font-mono text-[11px] text-muted-foreground lg:ml-auto">
-          desde las {new Date(s.sessionStart).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false })} · no se borró ninguna bitácora
+          desde las {new Date(s.sessionStart).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false })}
         </p>
       )}
     </dl>

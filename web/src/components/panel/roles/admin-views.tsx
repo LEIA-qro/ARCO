@@ -3,8 +3,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { nodeLabel } from "@/lib/arco/labels";
 import { usePanelHubStatus } from "../lib/hooks";
 import { usePanelState } from "../lib/panel-state";
-import { getPanelStore } from "../lib/source";
-import { PageHead } from "../shell/page-head";
 
 const ISSUED = 1795819222;
 const EXPIRES = 1796424022;
@@ -13,23 +11,21 @@ const fmtFecha = (s: number) => new Date(s * 1000).toLocaleString("es-MX", { day
 export function NodoView() {
   const s = usePanelState();
   const hub = usePanelHubStatus();
-  const mock = getPanelStore().source === "mock";
   const left = Math.max(0, EXPIRES - Date.now() / 1000);
   const days = Math.floor(left / 86400);
   const peers = ["registro_civil", "cea", "finanzas"];
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <PageHead kicker="SEJUVE · Admin de nodo" title="Estado del nodo de SEJUVE" lead="Configuración firmada, pares y certificados. Este rol no ve consultas, resultados ni seudónimos." />
       {s.mock.configExpired && (
         <div role="alert" className="mb-6 border-l-4 border-blocked bg-blocked/8 px-4 py-3">
-          <p className="font-medium text-blocked">La configuración firmada venció. El nodo rechaza consultas (503 CONFIG_EXPIRED) hasta que se renueve.</p>
+          <p className="font-medium text-blocked">La configuración firmada venció: el nodo rechaza consultas hasta renovarla.</p>
         </div>
       )}
       <dl className="mb-8 grid gap-x-10 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
         <div>
           <dt className="text-[13px] text-muted-foreground">Configuración</dt>
           <dd className="text-4xl font-semibold tracking-tight">v1</dd>
-          <dd className="text-sm text-muted-foreground">2 de 3 firmas · quórum cumplido</dd>
+          <dd className="text-sm text-muted-foreground">2 de 3 firmas</dd>
         </div>
         <div>
           <dt className="text-[13px] text-muted-foreground">Vence</dt>
@@ -39,12 +35,11 @@ export function NodoView() {
         <div>
           <dt className="text-[13px] text-muted-foreground">Emitida</dt>
           <dd className="text-2xl font-semibold tracking-tight">{fmtFecha(ISSUED)}</dd>
-          <dd className="text-sm text-muted-foreground">firmantes: STI · DPO SEJUVE · DPO RC</dd>
+          <dd className="text-sm text-muted-foreground">STI ✓ · DPO SEJUVE ✓ · DPO RC pendiente</dd>
         </div>
         <div>
           <dt className="text-[13px] text-muted-foreground">Hub (observador)</dt>
           <dd className="text-2xl font-semibold tracking-tight">{hub.state === "abierto" ? "conectado" : hub.state}</dd>
-          <dd className="text-sm text-muted-foreground">{mock ? "simulado" : "eventos por /events"}</dd>
         </div>
       </dl>
       <h2 className="mb-2 text-[15px] font-semibold">Pares (mTLS)</h2>
@@ -75,9 +70,6 @@ export function NodoView() {
           </TableBody>
         </Table>
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">
-        {mock ? "Datos de la simulación." : ""} Falta en el backend: <span className="font-mono">GET /api/node/status</span> y <span className="font-mono">GET /api/registry/status</span>. Este rol solo ve estado: rotar certificados o revocar un nodo no tiene API.
-      </p>
     </div>
   );
 }

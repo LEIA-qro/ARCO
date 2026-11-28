@@ -16,7 +16,7 @@ export function RoleGuard({ pathname, children }: { pathname: string; children: 
   if (allowed === "demo") {
     if (s.demo) return <>{children}</>;
     return (
-      <Blocked title="Esta vista solo existe en modo demo" body="La vista que ve a las cuatro dependencias a la vez no es parte de ningún rol de producción.">
+      <Blocked title="Esta vista solo existe en modo demo">
         <Button onClick={() => setPanelState({ demo: true })}>Encender modo demo</Button>
       </Blocked>
     );
@@ -24,7 +24,7 @@ export function RoleGuard({ pathname, children }: { pathname: string; children: 
   if (allowed.includes(s.role)) return <>{children}</>;
   const owner = ROLES[allowed[0]];
   return (
-    <Blocked title={`Esta vista es de ${owner.nombre}`} body={`Estás como ${ROLES[s.role].nombre}. ${ROLES[s.role].noVe}`}>
+    <Blocked title={`Esta vista es de ${owner.nombre}`} body={ROLES[s.role].noVe}>
       {s.demo && <Button onClick={() => setRole(owner.id)}>Cambiar a {owner.nombre}</Button>}
       <Button variant="outline" nativeButton={false} render={<Link href={ROLES[s.role].home} />}>
         Ir a tu inicio
@@ -33,12 +33,11 @@ export function RoleGuard({ pathname, children }: { pathname: string; children: 
   );
 }
 
-function Blocked({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
+function Blocked({ title, body, children }: { title: string; body?: string; children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-2xl px-6 py-24">
-      <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">Separación de funciones · A.5.3</p>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-3 text-lg text-muted-foreground">{body}</p>
+      <h2 className="text-3xl font-semibold tracking-tight">{title}</h2>
+      {body && <p className="mt-3 text-lg text-muted-foreground">{body}</p>}
       <div className="mt-8 flex flex-wrap gap-3">{children}</div>
     </div>
   );

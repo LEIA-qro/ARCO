@@ -41,19 +41,19 @@ function burst() {
 export const SCENES: Scene[] = [
   {
     id: "custodio-apagado",
-    label: "Custodio apagado (CEA no responde)",
+    label: "CEA no responde",
     hint: "La siguiente verificación espera 5 s a CEA",
     run: () => setMock({ offline: ["cea"] }),
   },
   {
     id: "poliza-revocada",
-    label: "Póliza que niega (CEA sin póliza)",
+    label: "CEA sin política",
     hint: "CEA contesta POLICY_NO_PURPOSE",
     run: () => setMock({ policyDeny: ["cea"] }),
   },
   {
     id: "limite",
-    label: "Límite de consultas (30 de 30)",
+    label: "Límite de consultas",
     hint: "La siguiente verificación recibe 429",
     run: () => setPanelState({ quotaUsed: 30 }),
   },
@@ -65,14 +65,14 @@ export const SCENES: Scene[] = [
   },
   {
     id: "sin-conexion",
-    label: "Sin conexión con el nodo de SEJUVE",
+    label: "Nodo SEJUVE sin conexión",
     hint: "La petición no llega",
     run: () => setMock({ nodeDown: true }),
   },
-  { id: "rafaga", label: "Ráfaga de consultas (enumeración)", hint: "24 consultas en 1 s y 7 detenidas", run: burst },
+  { id: "rafaga", label: "Ráfaga de consultas", hint: "24 consultas en 1 s y 7 detenidas", run: burst },
   {
     id: "firma",
-    label: "Incidente: firma inválida en Registro Civil",
+    label: "Firma inválida en Registro Civil",
     hint: "BAD_SIGNATURE sin tx_id",
     run: () => {
       void getPanelStore().inject([{ ts: Math.floor(Date.now() / 1000), node: "registro_civil", kind: "incident", peer: "sejuve", purpose_code: null, decision: null, reason: "BAD_SIGNATURE", tx_id: null, iso: ["A.5.24", "A.8.15"] }]);

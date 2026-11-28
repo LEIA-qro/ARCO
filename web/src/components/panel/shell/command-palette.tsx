@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { setRole, usePanelState } from "../lib/panel-state";
 import { DEMO_NAV, ROLE_ORDER, ROLES } from "../lib/roles";
 import { runScene, SCENES } from "../lib/scenes";
@@ -28,18 +28,18 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         {isTx && s.demo && (
           <CommandGroup heading="Transacción">
             <CommandItem value={`tx ${hex}`} onSelect={() => go(`/panel/red?tx=${hex}`)}>
-              Abrir la transacción <span className="font-mono">{hex.slice(0, 12)}…</span> en la red
+              Transacción <span className="font-mono">{hex.slice(0, 12)}…</span>
             </CommandItem>
           </CommandGroup>
         )}
         {isFolio && (
           <CommandGroup heading="Folio">
             <CommandItem value={`folio ${q}`} onSelect={() => go(`/panel/tramites`)}>
-              Buscar el folio <span className="font-mono">{q.trim()}</span> en Mis trámites
+              Folio <span className="font-mono">{q.trim()}</span> en Mis trámites
             </CommandItem>
           </CommandGroup>
         )}
-        <CommandGroup heading={`Vistas de ${role.nombre}`}>
+        <CommandGroup heading="Vistas">
           {role.nav.map((n) => (
             <CommandItem key={n.href} value={n.label} onSelect={() => go(n.href)}>
               <n.icon /> {n.label}
@@ -48,7 +48,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         </CommandGroup>
         {s.demo && (
           <>
-            <CommandGroup heading="Modo demo">
+            <CommandGroup heading="Demo">
               {DEMO_NAV.map((n) => (
                 <CommandItem key={n.href} value={n.label} onSelect={() => go(n.href)}>
                   <n.icon /> {n.label}
@@ -68,7 +68,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               ))}
             </CommandGroup>
             {getPanelStore().source === "mock" && (
-              <CommandGroup heading="Escenas para preguntas y respuestas">
+              <CommandGroup heading="Escenas">
                 {SCENES.map((sc) => (
                   <CommandItem
                     key={sc.id}
@@ -78,8 +78,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                       onOpenChange(false);
                     }}
                   >
-                    Escena: {sc.label}
-                    <CommandShortcut className="max-w-48 truncate">{sc.hint}</CommandShortcut>
+                    {sc.label}
                   </CommandItem>
                 ))}
               </CommandGroup>

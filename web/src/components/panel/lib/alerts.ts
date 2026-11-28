@@ -20,7 +20,7 @@ export function alertTitle(a: Pick<AlertItem, "code" | "node" | "peer" | "type">
   const who = nodeLabel(a.node);
   switch (a.code) {
     case "POLICY_NO_PURPOSE":
-      return a.peer ? `${who} bloqueó una consulta sin fundamento` : "SEJUVE detuvo una consulta sin póliza";
+      return a.peer ? `${who} bloqueó una consulta sin fundamento` : "SEJUVE detuvo una consulta sin política";
     case "RATE_LIMIT":
       return "SEJUVE detuvo consultas: límite por funcionario";
     case "FOLIO_SUBJECT_MISMATCH":

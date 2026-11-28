@@ -243,11 +243,11 @@ export function DemoStage() {
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section aria-label="Pantalla del rol" className="flex min-h-0 flex-col border-b lg:w-[38%] lg:border-r lg:border-b-0">
-          <RoleHeader who={STEPS[step].who} />
+          {STEPS[step].who !== "nadie" && <RoleHeader who={STEPS[step].who} />}
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-5 md:px-6">
             <AnimatePresence mode="wait">
               <motion.div key={step} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.35, ease: ease.out }}>
-                {step === 0 && <Intro preflight={preflight} onStart={() => void start()} />}
+                {step === 0 && <Intro preflight={preflight} />}
                 {step === 1 && <StageVerify c={verify} />}
                 {step === 2 && <AttackPane a={attack} onFire={() => void doAttack()} />}
                 {step === 3 && <StageIntegrity c={integ} tampered={tampered} />}
@@ -304,44 +304,37 @@ export function DemoStage() {
 }
 
 function RoleHeader({ who }: { who: Who }) {
-  const t: Record<Who, { name: string; node: string; tag?: string }> = {
-    nadie: { name: "Vista de demostración", node: "Cuatro nodos · un observador" },
-    operadora: { name: "Operadora de trámite", node: "SEJUVE" },
-    cliente: { name: "Cliente alterado", node: "SEJUVE", tag: "Intento" },
-    dpo: { name: "Oficial de Protección de Datos", node: "SEJUVE" },
+  const t: Record<Who, { name: string; tag?: string }> = {
+    nadie: { name: "" },
+    operadora: { name: "Operadora · SEJUVE" },
+    cliente: { name: "Cliente alterado · SEJUVE", tag: "Intento" },
+    dpo: { name: "DPO · SEJUVE" },
   };
   const x = t[who];
   return (
-    <div className="flex items-end justify-between gap-3 border-b px-5 pt-4 pb-3 md:px-6">
-      <div>
-        <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">{x.node}</p>
-        <p className="text-2xl font-semibold tracking-tight">{x.name}</p>
-      </div>
+    <div className="flex items-center justify-between gap-3 border-b px-5 py-3 md:px-6">
+      <p className="text-2xl font-semibold tracking-tight">{x.name}</p>
       {x.tag && <span className="rounded-sm bg-signal px-2 py-0.5 text-sm font-semibold text-brand">{x.tag}</span>}
     </div>
   );
 }
 
-function Intro({ preflight, onStart }: { preflight: null | "revisando" | "ok"; onStart: () => void }) {
+function Intro({ preflight }: { preflight: null | "revisando" | "ok" }) {
   const st = usePanelHubStatus();
   const mock = getPanelStore().source === "mock";
   const items = ["SEJUVE", "Registro Civil", "CEA", "Finanzas", "Hub (observador)"];
   return (
     <div className="space-y-6 pt-2">
-      <p className="text-[clamp(1.5rem,2.2vw,2.25rem)] leading-tight font-semibold tracking-tight">Cada dependencia es un carril. El dato vive en el suyo; solo la puntada cruza.</p>
+      <p className="text-[clamp(1.5rem,2.2vw,2.25rem)] leading-tight font-semibold tracking-tight">Cada dependencia es un carril. El dato no sale del suyo.</p>
       <ul className="space-y-1.5">
         {items.map((n) => (
           <li key={n} className="flex items-center gap-2.5 text-[17px]">
             {preflight === "ok" || (preflight === null && (mock || st.state === "abierto")) ? <Check className="size-5 text-ok" /> : <span className="size-5 rounded-full border border-border" />}
             {n}
-            <span className="font-mono text-xs text-muted-foreground">{mock ? "simulado" : n.startsWith("Hub") ? st.state : "se comprueba al verificar"}</span>
+            {!mock && n.startsWith("Hub") && <span className="font-mono text-xs text-muted-foreground">{st.state}</span>}
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted-foreground">Al correr, las cifras cuentan desde este momento. No se borra ninguna bitácora.</p>
-      <Button size="lg" className="h-12 px-6 text-base font-semibold" onClick={onStart}>
-        <Play /> Correr demostración
-      </Button>
     </div>
   );
 }
@@ -349,7 +342,7 @@ function Intro({ preflight, onStart }: { preflight: null | "revisando" | "ok"; o
 function StageVerify({ c }: { c: VerifyController }) {
   return (
     <div className="space-y-4">
-      <p className="font-mono text-xs text-muted-foreground">Finalidad: Programa Juventudes 2026 · SEJUVE-JUVENTUDES-2026</p>
+      <p className="text-[15px] font-medium text-muted-foreground">Programa Juventudes 2026</p>
       {c.rows.length === 0 ? <VerifyForm c={c} compact /> : <VerifyResult c={c} compact />}
     </div>
   );
@@ -364,7 +357,7 @@ function AttackPane({ a, onFire }: { a: Attack; onFire: () => void }) {
         <dt className="text-muted-foreground">Pregunta</dt>
         <dd>¿Esta persona debe predial?</dd>
         <dt className="text-muted-foreground">Finalidad</dt>
-        <dd>Juventudes 2026 (no hay póliza con Finanzas)</dd>
+        <dd>Juventudes 2026 (sin política con Finanzas)</dd>
       </dl>
       <Button size="lg" variant="outline" className="h-12 w-full border-signal text-base font-semibold" disabled={a.status !== "listo"} onClick={onFire}>
         Consultar predial a Finanzas
@@ -373,13 +366,12 @@ function AttackPane({ a, onFire }: { a: Attack; onFire: () => void }) {
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: ease.out }} className="border-l-4 border-blocked py-1 pl-5" role="status">
           <p className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-blocked">
             <span className="block h-2.5 w-8 rounded-[1px] bg-blocked" aria-hidden />
-            Bloqueado
+            Consulta rechazada
           </p>
-          <p className="mt-2 text-[17px] font-medium">No hay fundamento legal para esa pregunta.</p>
+          <p className="mt-2 text-[17px] font-medium">Finanzas no la contestó: no hay fundamento legal.</p>
           <p className="mt-1 text-[15px] text-muted-foreground">
-            <span className="font-mono text-sm text-blocked">{a.code}</span> · quedó registrado en la bitácora de SEJUVE y en la de Finanzas, con el mismo tx_id.
+            <span className="font-mono text-sm text-blocked">{a.code}</span> · en las bitácoras de SEJUVE y Finanzas
           </p>
-          <p className="mt-3 text-lg font-semibold">Finanzas: 0 registros leídos.</p>
         </motion.div>
       )}
       {a.status === "error" && <p className="text-blocked">No se pudo enviar: {a.message}</p>}
@@ -392,11 +384,9 @@ function StageIntegrity({ c, tampered }: { c: IntegrityController; tampered: num
     <div className="space-y-5">
       {tampered !== null ? (
         <p className="border-l-4 border-signal py-1 pl-4 text-[15px]">
-          Alguien borró la entrada <span className="font-mono font-semibold">seq {tampered}</span> directamente en la base de SEJUVE. No se emitió ningún evento: el mapa no cambia.
+          Se borró la entrada <span className="font-mono font-semibold">seq {tampered}</span> directo en la base. Sin evento: el mapa no cambia.
         </p>
-      ) : (
-        <p className="text-[15px] text-muted-foreground">La bitácora de SEJUVE, tal como está en su base.</p>
-      )}
+      ) : null}
       <IntegrityPanel c={c} compact />
     </div>
   );
@@ -407,7 +397,7 @@ function StageEvidence({ c }: { c: EvidenceController }) {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="mb-1 text-[15px] font-semibold">Controles con evidencia en esta sesión</h3>
+        <h3 className="mb-1 text-[15px] font-semibold">Controles con evidencia</h3>
         <IsoControlList events={events} limit={6} />
       </div>
       <EvidencePanel c={c} compact />

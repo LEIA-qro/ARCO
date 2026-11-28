@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,7 +14,6 @@ import { alertTitle } from "../lib/alerts";
 import { fmtHora, useNow } from "../lib/hooks";
 import { ledgerEntries, useLedgerVersion } from "../lib/ledger";
 import { attendAlert, usePanelState, type AlertItem } from "../lib/panel-state";
-import { PageHead } from "../shell/page-head";
 
 // ---------------------------------------------------------------- supervisor: equipo
 
@@ -45,13 +44,12 @@ export function EquipoView() {
   const open = s.alerts.filter((a) => !a.attended).length;
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <PageHead kicker="SEJUVE · Supervisora de área" title="Actividad del equipo" lead="Quién consultó, cuánto de su cuota lleva y qué se bloqueó. Nunca el valor de una respuesta." />
       <dl className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
         {[
           ["Personas activas", people.length],
           ["Consultas de hoy", people.reduce((a, [, x]) => a + x.sent, 0)],
           ["Alertas sin atender", open],
-          ["Casos en revisión documental", review],
+          ["En revisión documental", review],
         ].map(([l, v]) => (
           <div key={l as string}>
             <dt className="text-[13px] text-muted-foreground">{l}</dt>
@@ -92,7 +90,6 @@ export function EquipoView() {
           </TableBody>
         </Table>
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">Funcionarios sintéticos: con una sola sesión de demo (#16 pendiente) el equipo real tendría una persona.</p>
     </div>
   );
 }
@@ -106,7 +103,7 @@ function AttendDialog({ a, onClose }: { a: AlertItem | null; onClose: () => void
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Cerrar la alerta con una nota</DialogTitle>
-          <DialogDescription>{a ? alertTitle(a) : ""}. La nota queda en esta sesión; el endpoint para guardarla todavía no existe.</DialogDescription>
+          <DialogDescription>{a ? alertTitle(a) : ""}</DialogDescription>
         </DialogHeader>
         <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Qué se revisó y qué se decidió" rows={4} />
         <DialogFooter>
@@ -135,7 +132,6 @@ function AlertTable({ items, onOpen, onAttend }: { items: AlertItem[]; onOpen?: 
       <Empty className="border border-dashed">
         <EmptyHeader>
           <EmptyTitle>Nada pendiente</EmptyTitle>
-          <EmptyDescription>Cuando un nodo bloquee algo con alerta o registre un incidente, llega aquí y se queda hasta que alguien lo atienda.</EmptyDescription>
         </EmptyHeader>
       </Empty>
     );
@@ -198,7 +194,6 @@ export function AlertasView() {
   const items = s.alerts.filter((a) => a.type === "alerta" && (tab === "todas" || !a.attended));
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <PageHead kicker={`SEJUVE · ${s.role === "dpo" ? "Oficial de Protección de Datos" : "Supervisora de área"}`} title="Alertas del área" lead="Un rechazo con alerta llega de los dos lados; aquí cuenta una sola vez. El toast se va; esto se queda." />
       <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="mb-3">
         <TabsList>
           <TabsTrigger value="abiertas">Sin atender</TabsTrigger>
@@ -218,11 +213,6 @@ export function IncidentesView({ technical = false }: { technical?: boolean }) {
   const items = technical ? s.alerts.filter((a) => a.type === "incidente") : s.alerts;
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <PageHead
-        kicker={technical ? "SEJUVE · Admin de nodo" : "SEJUVE · Oficial de Protección de Datos"}
-        title={technical ? "Incidentes técnicos" : "Bitácora de vulneraciones"}
-        lead={technical ? "Firmas inválidas, nodos desconocidos y problemas con la configuración firmada. Sin consultas ni seudónimos." : "Artículo 33: cada incidente con lo que registró cada lado. Base del aviso del artículo 34 si toca datos personales."}
-      />
       <AlertTable items={items} onOpen={technical ? undefined : setOpen} onAttend={setAttending} />
       <AttendDialog a={attending} onClose={() => setAttending(null)} />
       <Sheet open={Boolean(open)} onOpenChange={(v) => !v && setOpen(null)}>
@@ -230,7 +220,6 @@ export function IncidentesView({ technical = false }: { technical?: boolean }) {
           {open && (
             <>
               <SheetHeader className="border-b">
-                <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">{open.type === "alerta" ? "Consulta bloqueada con alerta" : "Incidente de seguridad"}</p>
                 <SheetTitle className="text-xl">{alertTitle(open)}</SheetTitle>
                 <SheetDescription>
                   {reasonLabel(open.code)} · <span className="font-mono">{open.code}</span>
@@ -239,11 +228,11 @@ export function IncidentesView({ technical = false }: { technical?: boolean }) {
               <div className="space-y-4 px-4 text-[15px]">
                 <p>
                   <strong>{nodeLabel(open.node)}</strong> lo registró{open.peer ? ` y también ${nodeLabel(open.peer)}` : ""}
-                  {open.tx_id ? ", con el mismo tx_id: se pueden conciliar." : "."}
+                  {open.tx_id ? ", con el mismo tx_id." : "."}
                 </p>
                 {open.tx_id && <p className="font-mono text-xs break-all">tx {open.tx_id}</p>}
                 <p className="border-l-4 border-border pl-3 text-sm text-muted-foreground">
-                  {open.type === "alerta" ? "No se leyó ningún dato personal: la consulta se detuvo antes. Seudónimos afectados: ninguno." : "No hay datos personales involucrados: el sobre se rechazó antes de abrirse."}
+                  {open.type === "alerta" ? "No se leyó ningún dato personal." : "Sin datos personales: el sobre se rechazó sin abrirse."}
                 </p>
               </div>
             </>
@@ -276,12 +265,11 @@ const POLICIES = [
 export function PoliticasView() {
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <PageHead kicker="Directorio · configuración firmada v1" title="Pólizas vigentes" lead="Quién puede preguntar qué, a quién y con qué fundamento. Se cofirman fuera de línea: aquí no se editan." />
       <div className="overflow-x-auto rounded-lg border">
         <Table className="text-[15px]">
           <TableHeader>
             <TableRow className="bg-muted/50">
-              <TableHead>Póliza</TableHead>
+              <TableHead>Política</TableHead>
               <TableHead>Pregunta</TableHead>
               <TableHead>A quién</TableHead>
               <TableHead>Recibe el custodio</TableHead>
@@ -310,13 +298,13 @@ export function PoliticasView() {
               <TableCell className="font-medium">¿Debe predial?</TableCell>
               <TableCell>Finanzas</TableCell>
               <TableCell colSpan={4} className="font-medium text-blocked">
-                No hay póliza: cualquier consulta de SEJUVE a Finanzas se bloquea y queda registrada.
+                Sin política: se bloquea y queda registrada.
               </TableCell>
             </TableRow>
           </TableBody>
         </Table>
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">Vigencia de la configuración: 27-nov-2026 → 4-dic-2026. Lo que no está aquí no se puede preguntar.</p>
+      <p className="mt-3 text-sm text-muted-foreground">Vigencia: 27-nov-2026 → 4-dic-2026</p>
     </div>
   );
 }
