@@ -50,12 +50,14 @@ interface Props {
   consultas: ConsultaCiudadana[];
   curpMascara: string;
   /** claves de las consultas ya denunciadas en esta visita */
-  denunciadas: ReadonlySet<string>;
+  denunciadas?: ReadonlySet<string>;
   onAbrir: (clave: string) => void;
   onSalir: () => void;
 }
 
-export const TusConsultas = forwardRef<HTMLHeadingElement, Props>(function TusConsultas({ consultas, curpMascara, denunciadas, onAbrir, onSalir }, tituloRef) {
+const SIN_DENUNCIAS: ReadonlySet<string> = new Set();
+
+export const TusConsultas = forwardRef<HTMLHeadingElement, Props>(function TusConsultas({ consultas, curpMascara, denunciadas = SIN_DENUNCIAS, onAbrir, onSalir }, tituloRef) {
   return (
     <div className="flex flex-col gap-6">
       <BarraSesion curpMascara={curpMascara} onSalir={onSalir} />
