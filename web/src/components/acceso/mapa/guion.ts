@@ -9,7 +9,9 @@
  *
  * Ciclo: estado completo → zoom a la zona de las sedes → cada consulta con la cámara siguiéndola
  * (encuadra origen→destino, se asienta en el destino, acompaña la vuelta) → zona con el resumen →
- * abre otra vez al estado.
+ * abre otra vez al estado. Una sola cosa ocurre a la vez: cada consulta se retira (su ruta se
+ * desvanece) antes de que la cámara vaya a la siguiente, y en el resumen solo queda el resultado en
+ * cada sede, sin rutas. Ninguna pausa pasa de ~2.5 s sin movimiento.
  */
 import type { NodeId } from "@/lib/arco/types";
 import { FASE } from "../partitura/simulacion";
@@ -25,7 +27,9 @@ export const F = {
 /** duración de una consulta, del despegue al sello asentado */
 export const DUR = F.sello + 0.3;
 /** la cámara llega al encuadre de la consulta un poco antes de que salga */
-const LEAD = 0.7;
+export const LEAD = 1.0;
+/** al terminar, la consulta se retira (su ruta se desvanece) antes de mover la cámara */
+export const RETIRO = 0.9;
 
 export interface Solicitud {
   id: string;
@@ -34,19 +38,19 @@ export interface Solicitud {
   inicio: number;
 }
 
-const T_ZOOM = [1.4, 3.6] as const;
+const T_ZOOM = [1.4, 3.8] as const;
 const R1 = T_ZOOM[1] + 0.6 + LEAD;
 
 export const SOLICITUDES: readonly Solicitud[] = (["registro_civil", "cea", "finanzas"] as const).map((destino, i) => ({
   id: destino,
   destino,
   bloqueada: destino === "finanzas",
-  inicio: R1 + i * (DUR + LEAD),
+  inicio: R1 + i * (DUR + RETIRO + LEAD),
 }));
 
-const FIN_CONSULTAS = SOLICITUDES[SOLICITUDES.length - 1].inicio + DUR;
-/** de vuelta a la zona: las tres consultas resueltas a la vista */
-export const T_RESUMEN = FIN_CONSULTAS + 0.8;
+const FIN_CONSULTAS = SOLICITUDES[SOLICITUDES.length - 1].inicio + DUR + RETIRO;
+/** de vuelta a la zona: el resultado de las tres consultas en sus sedes */
+export const T_RESUMEN = FIN_CONSULTAS + LEAD;
 export const T_SALIDA = T_RESUMEN + 1.6;
 const T_ESTADO = T_SALIDA + 2.2;
 export const CICLO = T_ESTADO + 0.8;
@@ -75,7 +79,7 @@ export const CLAVES: readonly Clave[] = [
     { t: s.inicio + F.bajada + 0.3, e: { tipo: "par", destino: s.destino, sesgo: SESGO } } as Clave,
     // acompaña la vuelta
     { t: s.inicio + F.fin, e: { tipo: "par", destino: s.destino, sesgo: -SESGO } } as Clave,
-    { t: s.inicio + DUR, e: { tipo: "par", destino: s.destino, sesgo: -SESGO } } as Clave,
+    { t: s.inicio + DUR + RETIRO, e: { tipo: "par", destino: s.destino, sesgo: -SESGO } } as Clave,
   ]),
   { t: T_RESUMEN, e: { tipo: "zona" } },
   { t: T_SALIDA, e: { tipo: "zona" } },
@@ -100,14 +104,25 @@ export function tramo(tc: number): { a: Encuadre; b: Encuadre; s: number; quieta
   return { a: ultimo, b: ultimo, s: 1, quieta: true };
 }
 
-/** opacidad de una consulta: plena mientras ocurre, tenue cuando ya pasó, plena en el resumen, se va al abrir */
+/** opacidad de la traza/ruta de una consulta: plena mientras ocurre y se retira por completo al terminar */
 export function opacidad(tc: number, s: Solicitud): number {
   const a = tc - s.inicio;
   if (a < 0) return 0;
-  if (tc >= T_SALIDA) return Math.max(0, 1 - (tc - T_SALIDA) / 1.2);
-  if (tc >= FIN_CONSULTAS) return Math.min(1, 0.35 + (0.65 * (tc - FIN_CONSULTAS)) / 0.8);
   if (a <= DUR) return 1;
-  return Math.max(0.35, 1 - (0.65 * (a - DUR)) / LEAD);
+  return Math.max(0, 1 - (a - DUR) / RETIRO);
+}
+
+/**
+ * Cuánto se enfoca una consulta (0–1): desde que la cámara va hacia ella hasta que se retira. Mientras
+ * hay foco, las sedes que no son origen ni destino bajan de opacidad.
+ */
+export function foco(tc: number): { destino: Solicitud["destino"] | null; k: number } {
+  for (const s of SOLICITUDES) {
+    const t0 = s.inicio - LEAD;
+    const t1 = s.inicio + DUR + RETIRO;
+    if (tc >= t0 && tc < t1) return { destino: s.destino, k: Math.min(1, (tc - t0) / 0.5, (t1 - tc) / 0.5) };
+  }
+  return { destino: null, k: 0 };
 }
 
 /** instante del movimiento reducido: el resumen en la zona, con las tres consultas resueltas */
