@@ -85,7 +85,13 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" className="h-11 gap-2 px-4 text-[15px]" onClick={async () => setCopia((await copiarTexto(consulta.referencia)) ? "ok" : "fallo")}>
               {copia === "ok" ? <Check className="size-4 text-ok" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
-              {copia === "ok" ? T.copiado : T.copiar}
+              {/* el texto largo reserva el ancho: "Copiado" no encoge el botón */}
+              <span className="grid">
+                <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+                  {T.copiar}
+                </span>
+                <span className="col-start-1 row-start-1">{copia === "ok" ? T.copiado : T.copiar}</span>
+              </span>
             </Button>
             <span role="status" className="text-[15px] text-muted-foreground">
               {copia === "fallo" ? "No se pudo copiar. Anótalo." : ""}
