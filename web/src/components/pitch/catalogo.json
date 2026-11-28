@@ -158,6 +158,13 @@
           "tipo": "hibrida",
           "se_ve": "Un plano: Registro Civil es un recinto con su sistema y sus expedientes dentro; el conector de ARCO se monta sobre la frontera y lee el sistema (solo lectura). Entra una pregunta de SEJUVE, sale un sí firmado; los expedientes no cruzan.",
           "recomendada": false
+        },
+        {
+          "id": "solucion-j",
+          "nombre": "Qué es ARCO · Como una terminal bancaria",
+          "tipo": "datos",
+          "se_ve": "La analogía en dos renglones tipográficos con la misma geometría: arriba, en gris, Comercio y Banco (vuelve «aprobado», tu cuenta se queda); abajo, SEJUVE y Registro Civil (vuelve un sí firmado, tu acta se queda). Sin tarjetas ni terminales dibujadas.",
+          "recomendada": false
         }
       ]
     },

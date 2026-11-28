@@ -460,6 +460,23 @@
           "equipos": [],
           "elegida_por": [],
           "recomendada": false
+        },
+        {
+          "id": "solucion-j",
+          "nombre": "Qué es ARCO · Como una terminal bancaria",
+          "tipo": "datos",
+          "se_ve": "La analogía en dos renglones tipográficos con la misma geometría: arriba, en gris, Comercio y Banco (vuelve «aprobado», tu cuenta se queda); abajo, SEJUVE y Registro Civil (vuelve un sí firmado, tu acta se queda). Sin tarjetas ni terminales dibujadas.",
+          "pasa": [
+            "Comercio pregunta al Banco y recibe «aprobado»; la cuenta se queda",
+            "Debajo entran SEJUVE y Registro Civil",
+            "La pregunta va, el sí firmado vuelve; el acta se queda"
+          ],
+          "pieza_real": "nueva",
+          "costo": "bajo",
+          "riesgo": "Sigue siendo una analogía: dice a qué se parece ARCO más que qué es.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
         }
       ],
       "porque": "Cumple la acotación del guion y aterriza la analogía en una pieza real ya construida; el «Sí» de 7xl se lee desde el fondo.",
