@@ -21,7 +21,10 @@ export function Cabecera({ logoFijo = false }: { logoFijo?: boolean }) {
           <Link href="/" aria-label="ARCO, inicio" className={`${logoFijo ? "" : hero.logoCabecera} rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring`}>
             <ArcoLockup aria-hidden className="h-9 w-auto text-brand dark:text-foreground md:h-11" />
           </Link>
-          <EnlacesExternos />
+          {/* hueco = ancho del logo (h-9 → 72 px; md:h-11 → 88 px) + el gap (12 / 16 px) */}
+          <div className={logoFijo ? "" : `${hero.glifosCabecera} [--hueco-logo:84px] md:[--hueco-logo:104px]`}>
+            <EnlacesExternos />
+          </div>
         </div>
         <nav aria-label="Principal" className="flex items-center gap-1 md:gap-4">
           <Link href="/qa/" className={`${ENLACE} max-[420px]:hidden`}>QA</Link>

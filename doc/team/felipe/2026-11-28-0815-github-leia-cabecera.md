@@ -15,3 +15,6 @@ Capturas de `/` y `/qa/` a 1440 y 390 px (CSP real).
 
 ## Pendiente
 - Nada.
+
+## Ajuste 08:20: sin hueco cuando no hay logo
+En la landing el logo de la cabecera está oculto hasta bajar (animación ligada al scroll, 18–42 vh), y los glifos dejaban su hueco. Ahora los glifos se corren a la izquierda el ancho del logo más el gap (`--hueco-logo`: 84 px; 104 px en md) y vuelven a su lugar con la misma línea de tiempo del scroll (`hero.module.css`, `.glifosCabecera`). En `/qa/` (logo fijo) no cambia nada. Capturas a 1440 y 390 px.
