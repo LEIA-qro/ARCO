@@ -159,12 +159,8 @@ def test_expired_node_blocks_queries_and_refresh_recovers(bundle, monkeypatch):
     doc, _, keys, _, _ = bundle
     node = Node("sejuve")
     app = create_local_app("sejuve", node)
-    from node.auth import Login
     import pyotp
     secret = app.state.auth.create("admin", "synthetic-admin-password", "admin_nodo", [])
-    result = app.state.auth.login(Login(username="admin", password="synthetic-admin-password",
-                                       totp=pyotp.TOTP(secret).now()))
-    auth_header = {"Authorization": "Bearer " + result["access_token"]}
     at = doc["config"]["expires_at"]
     monkeypatch.setattr("registry.trust.now", lambda: at)
     replacement = {**doc["config"], "version": 2, "issued_at": at, "expires_at": at + 3600}
@@ -177,6 +173,9 @@ def test_expired_node_blocks_queries_and_refresh_recovers(bundle, monkeypatch):
             blocked = await client.post("/api/verify", json={})
             assert blocked.status_code == 503
             assert blocked.json()["detail"] == "CONFIG_EXPIRED"
+            login = await client.post("/api/auth/login", json={"username": "admin",
+                                      "password": "synthetic-admin-password", "totp": pyotp.TOTP(secret).now()})
+            auth_header = {"Authorization": "Bearer " + login.json()["access_token"]}
             refreshed = await client.post("/api/registry/refresh", headers=auth_header)
             assert refreshed.status_code == 200
             assert refreshed.json()["version"] == 2
