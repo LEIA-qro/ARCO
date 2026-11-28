@@ -77,12 +77,14 @@ function TamperE() {
   const sube = useValor((c) => mezcla(0, -360, inclina(c)));
   const esc = useValor((c) => mezcla(1, 0.9, inclina(c)));
   const entra = useValor((c) => c.rampa(0, 0, 0.6));
+  // de canto, la maqueta (con luz propia) baja para que manden los estratos
+  const mapa = useValor((c) => c.rampa(0, 0, 0.6) * mezcla(1, 0.6, inclina(c)));
   const ruptura = useValor((c) => c.rampa(4, 0.2, 0.7));
   const rupturaY = useValor((c) => mezcla(12, 0, c.rampa(4, 0.2, 0.7)));
   const yCinta = 146 - ejeY(0, PASO);
   return (
     <div className="absolute inset-0 overflow-hidden bg-background">
-      <motion.div className="absolute inset-0" style={{ opacity: entra, rotateX: rot, y: sube, scale: esc, transformPerspective: 2200, originY: 0.5 }}>
+      <motion.div className="absolute inset-0" style={{ opacity: mapa, rotateX: rot, y: sube, scale: esc, transformPerspective: 2200, originY: 0.5 }}>
         <MapaPitch instante={() => INSTANTE} zona={(w, h) => ({ x0: 160, x1: w - 160, y0: 120, y1: h - 140 })} atribucion={false} />
       </motion.div>
 

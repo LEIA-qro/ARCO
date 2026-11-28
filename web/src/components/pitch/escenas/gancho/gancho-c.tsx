@@ -8,7 +8,8 @@
  *
  * Piezas reales: el mapa es el `Diorama` compartido vía `MapaPitch` (no `MapaAcceso`, que corre con su
  * propio reloj); el formulario es `FormularioAcceso` montado en un `PuertoUI` con un servicio que no
- * hace nada (nadie hace `fetch`). La columna se arma como en `acceso/pantalla.tsx` (30rem, borde
+ * hace nada (nadie hace `fetch`). El mapa va a la misma escala que el formulario (1.75), como se
+ * vería la página real agrandada. La columna se arma como en `acceso/pantalla.tsx` (30rem, borde
  * izquierdo, centrado vertical). Se omite la pestaña «Modo demo» y el indicador del hub: dependen de
  * la red.
  */
@@ -47,6 +48,7 @@ function Login() {
         <MapaPitch
           instante={() => MOMENTOS.estado}
           ancho={MAPA_W}
+          escala={ESCALA}
           atribucion={false}
           zona={(w, h) => ({ x0: 80, x1: w - 80, y0: 300, y1: h - 90 })}
           fondo={<div className="pointer-events-none absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-card via-card/60 to-transparent" />}
