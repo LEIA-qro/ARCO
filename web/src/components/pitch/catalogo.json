@@ -63,9 +63,9 @@
         },
         {
           "id": "problema-b",
-          "nombre": "Barras y columna ARCO 0",
+          "nombre": "De los ataques a las copias",
           "tipo": "datos",
-          "se_ve": "Barra de Querétaro 12.6 contra barra fina de 9.5 nacional; la barra se parte en 13 PDFs que caen en «Hoy» frente a «ARCO · 0».",
+          "se_ve": "Arranca en el último cuadro del gancho: el contador de intentos se detiene, cada dígito se voltea en una hoja y de cada hoja sale una copia a las cuatro dependencias de «Hoy»; arriba entra «ARCO · 0 documentos copiados».",
           "recomendada": false
         },
         {

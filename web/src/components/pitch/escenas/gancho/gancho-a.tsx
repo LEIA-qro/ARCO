@@ -4,7 +4,8 @@
  *
  * Negro. Un número gigante corre desde el primer clic a 10,274 intentos por segundo (Fortinet, México
  * 2024). A los 5 s se fija debajo «51,370 cada 5 segundos» y el número sigue corriendo: la escena se
- * queda ahí mientras habla el presentador.
+ * queda ahí mientras habla el presentador. En `/pitch/` la escena que sigue (`problema-b`) arranca en
+ * este mismo cuadro y voltea los dígitos en documentos: si cambia el aspecto de aquí, cambia allá.
  *
  * Todo sale del reloj: `c.desde(1)` (segundos reales desde el primer clic) para el contador y
  * `c.rampa(i, …)` para lo demás. Cero setState por cuadro.
@@ -19,7 +20,7 @@ import { A_LOS_5, FUENTE, MARCA_S, TASA, desdeClic } from "./comun";
 const BEATS = [
   { dur: 0.8, hold: 0.6 }, // 0 · negro y el 0
   { dur: MARCA_S }, //        1 · corre el contador (encadena solo a los 5 s)
-  { dur: 0.7, hold: 14 }, //  2 · «51,370 cada 5 segundos»; el contador sigue mientras se habla
+  { dur: 0.7, hold: 5 }, //   2 · «51,370 cada 5 segundos»; el contador sigue mientras se habla
 ] as const;
 
 function GanchoA() {
@@ -58,6 +59,6 @@ export const ganchoA: Escena = {
   notas: [
     "(en silencio; clic para arrancar el contador)",
     "(2 s de silencio mirando el contador)",
-    "En los cinco segundos que llevo aquí parado, en México ocurrieron más de 50 mil intentos de ciberataque. Y aun así, para inscribirnos a este hackathon, los cinco subimos identificación oficial, CURP y comprobante de domicilio en un PDF. Una pregunta: ¿cuántas copias de sus documentos tiene hoy el gobierno del estado? Nadie lo sabe. Y cada copia es una fuga esperando ocurrir.",
+    "En los cinco segundos que llevo aquí parado, en México ocurrieron más de 50 mil intentos de ciberataque.",
   ],
 };

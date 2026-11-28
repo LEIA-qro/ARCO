@@ -23,3 +23,13 @@ export const SECUENCIA: readonly string[] = MOMENTOS_PITCH.flatMap((m) => {
 
 /** las escenas de la secuencia, ya resueltas contra el registro (un id que no exista se omite: lo caza la prueba) */
 export const ESCENAS_PITCH: readonly Escena[] = SECUENCIA.flatMap((id) => escenaPorId(id) ?? []);
+
+/**
+ * Fronteras que se cruzan con CORTE en vez de fundido, hacia adelante: la escena que entra arranca en el
+ * mismo cuadro en que termina la que sale (el contador de `gancho-a` sigue en `problema-b`), y un
+ * fundido delataría el empalme. Las demás fronteras, y el regreso por esta, siguen con su fundido.
+ */
+export const CORTES: ReadonlySet<string> = new Set(["gancho-a>problema-b"]);
+
+/** ¿el paso de la escena i a la siguiente es un corte? */
+export const corteTras = (i: number) => CORTES.has(`${SECUENCIA[i]}>${SECUENCIA[i + 1]}`);

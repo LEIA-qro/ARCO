@@ -16,7 +16,7 @@ import { leerParametros, type ParametrosPitch } from "../motor/parametros";
 import type { Reloj } from "../motor/reloj";
 import type { EstadoPitch, Orden } from "./canal";
 import { hashDe, planDe, posicionDelHash, type Posicion } from "./plan";
-import { ESCENAS_PITCH, SECUENCIA } from "./secuencia";
+import { corteTras, ESCENAS_PITCH, SECUENCIA } from "./secuencia";
 
 /** fundido cruzado entre escenas */
 export const CRUCE_MS = 480;
@@ -216,7 +216,7 @@ export function crearControl(arr: Arranque) {
       // quieta en su última espera: es el momento de montar la siguiente sin que se note
       if (!pre) pre = precargar(capa.i + 1);
       const d = c.desde(u);
-      if (auto && capa.i < N - 1 && d !== null && d >= finAuto) cambiar(capa.i + 1);
+      if (auto && capa.i < N - 1 && d !== null && d >= finAuto) cambiar(capa.i + 1, { corte: corteTras(capa.i) });
     });
   };
 
@@ -236,6 +236,8 @@ export function crearControl(arr: Arranque) {
       finCruce = setTimeout(terminarCruce, CRUCE_MS + 60);
     }
     olvidar(fuera);
+    // la pre-carga quedó escrita en el cuadro en que se montó: que escriba el de ahora antes de verse
+    relojes.get(capa.clave)?.paso(0);
     pintar();
     activar(capa);
   };
@@ -292,7 +294,7 @@ export function crearControl(arr: Arranque) {
       const a = actual();
       if (a.i < 0) return void cambiar(0);
       if (intentar((r) => r.avanzar(), a.clave)) return;
-      if (cambiar(a.i + 1) && origen === null) ponerOrigen(Date.now());
+      if (cambiar(a.i + 1, { corte: corteTras(a.i) }) && origen === null) ponerOrigen(Date.now());
     },
     anterior() {
       if (arr.congelada) return;

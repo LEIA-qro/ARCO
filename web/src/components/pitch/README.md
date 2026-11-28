@@ -13,7 +13,7 @@ proyector. `/pitch/presentador/` es la vista de quien habla (otra ventana del MI
 2. `P` (o el enlace que sale al mover el puntero) abre la vista de presentador. Déjala en la laptop.
 3. Primer clic: entra el gancho, en cero. Segundo clic: arranca el contador y, con él, el reloj de los 3:00.
 4. Cada clic avanza un beat; al terminar la última espera de una escena, el clic pasa a la siguiente (fundido de
-   0.48 s). Al final se queda en el último cuadro del cierre, con el contador corriendo, para las preguntas.
+   0.48 s; del gancho al problema es un corte: el contador sigue y sus dígitos se voltean en documentos). Al final se queda en el último cuadro del cierre, con el contador corriendo, para las preguntas.
 
 | Tecla | Qué hace |
 |---|---|
@@ -55,11 +55,11 @@ los momentos. Para probar otra escena en un momento, una línea en `CAMBIOS`: `{
 momento). `secuencia.test.ts` falla si un id no existe, si hay dos del mismo momento, si se rompe el orden, si una
 escena no trae una nota por beat, si su último beat no tiene `hold` o si la corrida sola pasa de 3:00.
 
-**Tiempos** (corrida sola, medidos por CDP el 28-nov): gancho 0:00–0:19.7 · problema –0:35.8 · qué es –1:00.3 ·
-demo –1:55.2 · valor –2:19.8 · viabilidad –2:39.2 · cierre –2:50.2. Total **2:50** de 3:00 (lo calcula `plan.ts`).
+**Tiempos** (corrida sola, los de `plan.ts`): gancho 0:00–0:10.7 · problema –0:33.8 · qué es –0:58.3 ·
+demo –1:53.1 · valor –2:17.7 · viabilidad –2:37.1 · cierre –2:48.1. Total **2:48** de 3:00.
 
 **Grabar el respaldo.** `python run_all.py` (o el servidor de abajo), abre `/pitch/?auto=1` a 1920×1080 en pantalla
-completa y graba la pantalla (QuickTime, OBS): arranca sola al cargar y dura 2:51 (1.4 s de gancho en cero + 2:50).
+completa y graba la pantalla (QuickTime, OBS): arranca sola al cargar y dura 2:50 (1.4 s de gancho en cero + 2:48).
 Graba también `?auto=1&tema=claro` por si el proyector lava los negros.
 
 **Cómo está hecho** (`presentacion/`): `control.ts` es el mando, fuera de React (capas, posición, reloj compartido,
@@ -71,6 +71,10 @@ automático, canal); `presentacion.tsx` pinta las capas en un solo `Lienzo`; `pl
 - *Fundido:* la que entra sube de 0 a 1 ENCIMA de la saliente, que sigue opaca: no se pasa por el fondo. A los 0.54 s
   la saliente se desmonta. Nunca hay más de dos escenas montadas; la demo (`consulta-g`, con el login y su mapa en
   WebGL) solo convive con sus vecinas, que son ligeras, y su mapa se va cuando el login se disuelve.
+- *Corte:* una frontera listada en `CORTES` (`secuencia.ts`) se cruza hacia adelante sin fundido, porque la escena
+  que entra arranca en el mismo cuadro en que termina la que sale. Hoy solo `gancho-a>problema-b`: `problema-b` pinta
+  el contador del gancho con el reloj compartido (misma clase, misma caja) y lo detiene 0.7 s después. Hacia atrás
+  esa frontera se cruza con el fundido de siempre.
 - *Contador compartido:* el clic que arranca el contador del gancho fija el origen del reloj de la presentación
   (`RelojPresentacion`, `motor/presentacion.ts`). Dentro de `/pitch/`, `cuadro.pitch` son los segundos desde ese clic y
   `cuadro.presentacion` es `true`: el gancho (`desdeClic`) y el cierre (`segundosPitch`) leen ese mismo reloj, así que el

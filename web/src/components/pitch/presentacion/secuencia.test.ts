@@ -3,7 +3,7 @@ import { ELEGIDAS } from "../archivo";
 import { escenaPorId } from "../registro";
 import { MOMENTOS_PITCH } from "../tipos";
 import { hashDe, minutos, planDe, posicionDelHash, PRESUPUESTO, siguientePosicion } from "./plan";
-import { ESCENAS_PITCH, SECUENCIA } from "./secuencia";
+import { CORTES, corteTras, ESCENAS_PITCH, SECUENCIA } from "./secuencia";
 
 // el mapa empaqueta Poppins con next/font/local, que solo existe dentro de Next
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", style: {}, variable: "" }) }));
@@ -33,6 +33,15 @@ describe("secuencia de la presentación", () => {
 
   it("la última espera de cada escena existe: el paso a la siguiente lo da el presentador", () => {
     for (const e of ESCENAS_PITCH) expect(e.beats.at(-1)?.hold, `${e.id}: su último beat no espera`).toBeGreaterThan(0);
+  });
+
+  it("cada corte une dos escenas vecinas de la secuencia", () => {
+    for (const c of CORTES) {
+      const [de, a] = c.split(">");
+      expect(SECUENCIA.indexOf(a), `${c}: no son vecinas`).toBe(SECUENCIA.indexOf(de) + 1);
+      expect(corteTras(SECUENCIA.indexOf(de))).toBe(true);
+    }
+    expect(corteTras(SECUENCIA.length - 1)).toBe(false);
   });
 });
 
