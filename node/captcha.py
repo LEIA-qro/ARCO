@@ -18,6 +18,7 @@ client has an issuance limit, so the endpoint can't be used to exhaust memory. N
 stored; answers are compared in constant time and never logged.
 """
 import base64
+import json
 import hashlib
 import hmac
 import math
@@ -49,6 +50,7 @@ LENGTH = 5
 ALPHABET = "ACEFHKMNPRTUWXY3479"  # no 0/O/Q/D, 1/I/L/J, 2/Z, 5/S, 6/G, 8/B, V
 AUTOMATION_ENV = "ARCO_CAPTCHA_AUTOMATION"
 AUTOMATION_HEADER = "x-arco-automation"
+TEST_ANSWERS_ENV = "ARCO_CAPTCHA_TEST_ANSWERS"  # e2e only (tests/e2e/captcha); run_all.py never sets it
 CODES = ("CAPTCHA_REQUIRED", "CAPTCHA_INVALID", "CAPTCHA_EXPIRED", "CAPTCHA_USED")
 
 Purpose = Literal["login", "tracker"]
@@ -110,6 +112,7 @@ class Captcha:
             if len(self._challenges) >= self.max_live:  # filled up while drawing
                 raise HTTPException(429, "RATE_LIMIT", headers={"Retry-After": "30"})
             self._challenges[_digest(challenge_id)] = _Challenge(purpose, kind, answer.encode(), t + TTL)
+        _publish_for_e2e(challenge_id, purpose, kind, answer)
         return {"challenge_id": challenge_id, "kind": kind, **body, "expires_in": TTL}
 
     def _charge(self, client: str, kind: str, t: float) -> int:
@@ -173,6 +176,17 @@ class Captcha:
         """Local automation exemption (attacks/, tests): only with the key this process generated."""
         key = self.automation_key
         return bool(key and presented) and hmac.compare_digest(presented.encode(), key.encode())
+
+
+def _publish_for_e2e(challenge_id: str, purpose: str, kind: str, answer: str) -> None:
+    """Test hook for the end-to-end harness: off unless ARCO_CAPTCHA_TEST_ANSWERS names a file."""
+    path = os.environ.get(TEST_ANSWERS_ENV)
+    if not path:
+        return
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    with os.fdopen(fd, "a", encoding="utf-8") as stream:
+        stream.write(json.dumps({"challenge_id": challenge_id, "purpose": purpose, "kind": kind,
+                                 "answer": answer}) + "\n")
 
 
 # ---------------------------------------------------------------------- automation exemption
