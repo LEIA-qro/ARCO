@@ -52,7 +52,7 @@ web/
   public/brand/         SVG finales de la marca
 ```
 
-Rutas actuales: `/` inicio (mapa interactivo), `/acceso` login TOTP, `/panel` UI del producto (14 vistas), `/mis-datos` rastreador ciudadano (simulado), `/auditoria` verificador, `/pitch` en preparación (`/pitch/presentador` y `/pitch/control` previstos).
+Rutas actuales: `/` inicio (mapa interactivo), `/acceso` login TOTP, `/panel` UI del producto (14 vistas), `/mis-datos` rastreador ciudadano (simulado), `/auditoria` verificador, `/pitch` la presentación encadenada (clicker o teclado), `/pitch/presentador` la vista de quien presenta, `/pitch/laboratorio` las opciones de escena (`/pitch/control`, desde el celular, sigue solo previsto).
 
 ## Reglas
 
@@ -97,9 +97,9 @@ python run_all.py        # http://127.0.0.1:8787
 
 **Desarrollo con recarga en vivo.** `npm run dev` corre en el puerto 3000 y el hub en el 8787; `web/next.config.mjs` ya incluye el proxy de desarrollo (`rewrites` para `/events/` y `/api/:path*/` hacia `http://127.0.0.1:8787`, con `compress: false`).
 
-## Pitch (diseño acordado, sin implementar)
+## Pitch
 
-El pitch es una sección de la misma web, no un PowerPoint. Detalle de la investigación en `doc/pitch-research.md`.
+El pitch es una sección de la misma web, no un PowerPoint. Detalle de la investigación en `doc/pitch-research.md`. Ya está construido: cómo se presenta, las teclas, la vista de presentador, cómo cambiar la secuencia y cómo grabar el respaldo están en `src/components/pitch/README.md` (lo de abajo es el diseño acordado; donde difiera, manda ese README).
 
 **Quién hace qué.**
 - **Diego Perea (DS3):** la analítica y la búsqueda de las cifras con las que abre el pitch (costos, incidentes, datos verificables y sus fuentes), y los ensayos y el Q&A.
@@ -109,10 +109,10 @@ Cada cifra que aparezca en una escena lleva su fuente visible y sale de lo que e
 
 - **Lienzo fijo de 1920×1080** escalado a la pantalla con `transform: scale()`.
 - **Escenas y beats.** Cada escena declara `{ id, title, beats: [{ dur, delay?, hold? }], notes }` y dibuja a partir del progreso `p[i]` (0 a 1) de cada beat. La tecla solo cambia de beat; el progreso avanza solo y se revierte al ir hacia atrás.
-- **Controles:** → / espacio / PageDown avanza (clicker), ← retrocede, `F` pantalla completa, `N` notas, `O` vista general, `.` pantalla negra, `A` reproducir solo. La posición vive en el hash (`#escena-3`).
+- **Controles:** → / espacio / AvPág / clic avanza (clicker), ← / RePág retrocede, Inicio / Fin, `R` reinicia la escena, `F` pantalla completa, `B` o `.` pantalla negra, `A` reproducir solo, `P` vista de presentador. La posición vive en el hash (`#consulta-g/3`). `N` (notas) y `O` (vista general) no se hicieron.
 - **Vista de presentador** en otra ventana, con notas y cuenta atrás de 3:00, sincronizada por `BroadcastChannel` (no usa red).
 - **Control desde el celular:** opcional, por SSE del hub. Si falla el wifi, el pitch sigue funcionando con teclado.
-- **Respaldo:** un modo `?headless` para grabar el video con un navegador automatizado.
+- **Respaldo:** `/pitch/?auto=1` corre toda la presentación sola con los `hold` de cada beat (2:50); se graba la pantalla.
 
 ## Superficies
 
@@ -155,4 +155,4 @@ Se usa Impeccable (plugin de Claude Code) para las superficies nuevas. Flujo cor
 ## Pendiente
 
 - La infraestructura de AWS que se probó al inicio (`infra/`, sin subir al repo) desplegaba un prototipo anterior con base de datos y blockchain. No corresponde a este stack ni al blueprint; descartada.
-- Completar `/pitch` (actualmente marcador `"Presentación en preparación"`) y consolidarlo con el guion en `doc/pitch.md`.
+- Ensayar `/pitch` con el clicker y el proyector reales y ajustar los `hold` de cada beat a la voz (`doc/pitch.md`).

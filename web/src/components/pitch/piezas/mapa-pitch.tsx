@@ -54,7 +54,7 @@ export interface PropsMapaPitch {
 }
 
 export function MapaPitch({ instante, zona, x = 0, y = 0, ancho = ZONA.ancho, alto = ZONA.alto, escala = ESCALA_MAPA, fondo, atribucion = "abajo-derecha", nombres = false, className, children }: PropsMapaPitch) {
-  const { reloj, congelado, reducido } = useEscena();
+  const { reloj, congelado, reducido, pausada } = useEscena();
   const fn = useRef(instante);
   fn.current = instante;
   const zonaRef = useRef(zona);
@@ -84,7 +84,8 @@ export function MapaPitch({ instante, zona, x = 0, y = 0, ancho = ZONA.ancho, al
     [reloj],
   );
 
-  const fijar = congelado || reducido;
+  // pre-cargada (invisible, reloj en pausa): un solo cuadro fijo, sin el bucle propio del mapa
+  const fijar = congelado || reducido || pausada;
   // redondeo a 10 ms: con movimiento reducido el instante solo cambia al saltar de beat
   const fijo = useDiscreto((c) => (fijar ? Math.round(fn.current(c) * 100) / 100 : null));
 

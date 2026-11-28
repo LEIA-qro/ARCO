@@ -41,6 +41,8 @@ export interface OpcionesReloj {
   pitchCongelado?: number | null;
   /** primer avance de la escena (el presentador hizo el primer clic) */
   alPrimerAvance?: () => void;
+  /** la escena va dentro de la presentación encadenada: `origenPitch` es el reloj compartido de `/pitch/` */
+  presentacion?: boolean;
 }
 
 /** hora fija para las capturas: 28-nov-2026 10:42:00 local */
@@ -64,6 +66,10 @@ function progresoEn(b: Beat, s: number): number {
   if (b.dur <= 0) return d >= 0 ? 1 : 0;
   return clamp01(d / b.dur);
 }
+
+/** el bucle integra en pasos de, como mucho, este tamaño (s); y no más de tantos por cuadro (10 min) */
+const PASO_MAX = 0.1;
+const PASOS_MAX = 6000;
 
 export function crearReloj(op: OpcionesReloj) {
   const { beats } = op;
@@ -99,8 +105,20 @@ export function crearReloj(op: OpcionesReloj) {
     finEn = p[b] >= 1 ? inicios[b] + (beats[b].delay ?? 0) + beats[b].dur : null;
   };
 
+  // un suscriptor que lanza no tapa a los demás ni corta el bucle: se registra una vez y se sigue
+  const fallidos = new WeakSet<(c: Cuadro) => void>();
+  const llamar = (fn: (c: Cuadro) => void) => {
+    try {
+      fn(cuadro);
+    } catch (e) {
+      if (!fallidos.has(fn)) {
+        fallidos.add(fn);
+        console.error("pitch: una animación de la escena falló; la escena sigue", e);
+      }
+    }
+  };
   const avisar = () => {
-    for (const fn of suscriptores) fn(cuadro);
+    for (const fn of suscriptores) llamar(fn);
   };
 
   const cambiar = (b: number) => {
@@ -139,12 +157,32 @@ export function crearReloj(op: OpcionesReloj) {
     }
   };
 
+  /**
+   * Avanza hasta `ms` (reloj monótono) en pasos de 0.1 s como mucho: después de un cuadro largo, o de
+   * un rato con la pestaña oculta (sin cuadros), el progreso alcanza al tiempo en vez de quedarse atrás.
+   */
+  const avanzarHasta = (ms: number) => {
+    let dt = Math.max(0, (ms - prev) / 1000);
+    prev = Math.max(prev, ms);
+    for (let k = 0; dt > PASO_MAX && k < PASOS_MAX; k++) {
+      paso(PASO_MAX);
+      dt -= PASO_MAX;
+    }
+    paso(Math.min(dt, PASO_MAX));
+  };
+
   const cuadroLoop = (ms: number) => {
-    const dt = Math.max(0, (ms - prev) / 1000);
-    prev = ms;
-    paso(dt);
-    avisar();
+    // primero el cuadro siguiente: si algo de este lanza, el reloj no se detiene
     if (corriendo) raf = op.raf(cuadroLoop);
+    avanzarHasta(ms);
+    avisar();
+  };
+
+  /** antes de un mando: si hace rato que no hay cuadro (pestaña oculta), se pone al día con el reloj */
+  const alDia = () => {
+    if (!corriendo || congelado) return;
+    const ms = op.ahora();
+    if (ms - prev > 100) avanzarHasta(ms);
   };
 
   const expuesto = (i: number): number => {
@@ -177,6 +215,9 @@ export function crearReloj(op: OpcionesReloj) {
       if (congelado) return op.pitchCongelado ?? t;
       const o = op.origenPitch?.() ?? null;
       return o === null ? null : (op.pared() - o) / 1000;
+    },
+    get presentacion() {
+      return Boolean(op.presentacion);
     },
     get ahora() {
       return congelado ? HORA_CONGELADA + t * 1000 : op.pared();
@@ -234,13 +275,14 @@ export function crearReloj(op: OpcionesReloj) {
     /** escucha cada cuadro; se llama de inmediato con el cuadro actual */
     suscribir(fn: (c: Cuadro) => void) {
       suscriptores.add(fn);
-      fn(cuadro);
+      llamar(fn);
       return () => {
         suscriptores.delete(fn);
       };
     },
     /** siguiente beat; false si ya está en el último */
     avanzar(): boolean {
+      alDia();
       if (beat >= n - 1) return false;
       primerAvance();
       if (congelado) irA(beat + 1);
@@ -250,11 +292,17 @@ export function crearReloj(op: OpcionesReloj) {
       }
       return true;
     },
-    /** vuelve al punto de espera anterior (el último beat con `hold`, o el 0) */
+    /**
+     * Vuelve al punto de espera anterior (el último beat con `hold`). Si antes no hay ninguno (los beats
+     * previos encadenan solos desde el arranque de la escena), devuelve false: retroceder ahí solo
+     * volvería a correr hasta el mismo punto, así que quien presenta cruza a la escena anterior.
+     */
     retroceder(): boolean {
+      alDia();
       if (beat <= 0) return false;
       let j = beat - 1;
       while (j > 0 && beats[j].hold === undefined) j--;
+      if (beats[j].hold === undefined) return false;
       if (congelado) irA(j);
       else {
         beat = j;
@@ -285,6 +333,15 @@ export function crearReloj(op: OpcionesReloj) {
     detener() {
       corriendo = false;
       op.cancelar(raf);
+    },
+    /**
+     * Se pone al día con el reloj monótono sin esperar un cuadro: con la pestaña oculta no hay cuadros,
+     * y así los beats encadenados siguen su curso (lo llama un temporizador mientras está oculta).
+     */
+    alcanzar() {
+      if (!corriendo || congelado) return;
+      avanzarHasta(op.ahora());
+      avisar();
     },
     /** avanza a mano `dt` segundos (pruebas) */
     paso(dt: number) {

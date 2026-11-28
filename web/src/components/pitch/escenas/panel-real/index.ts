@@ -4,4 +4,4 @@
  */
 export { PaginaReal, usePuntos, ESCALA_PAGINA, SESION_FUNCIONARIA, type CajaPunto, type PropsPaginaReal } from "./arnes";
 export { ANILLO, Comprobante, CuerpoVerificar, SEL_VERIFICAR, TRAMITE, controladorGuion, siSimulado, type GuionVerificar } from "./verificar";
-export { ALTO_MIS_DATOS, CuerpoMisDatos, useConsultasDeLaPersona } from "./mis-datos";
+export { ALTO_MIS_DATOS, CuerpoDenuncia, CuerpoIncidencia, CuerpoMisDatos, ESCALA_INCIDENCIA, INCIDENCIA_ABIERTA, SEL_MIS_DATOS, SOLO_FORMULARIO, SOLO_INCIDENCIA, useConsultasDeLaPersona } from "./mis-datos";

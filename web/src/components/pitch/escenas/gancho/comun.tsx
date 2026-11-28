@@ -6,6 +6,8 @@
  * El contador cuenta desde que el presentador da el primer clic (entrar al beat 1): `c.desde(1)` son
  * los segundos REALES desde ese clic, así que lo que dice el número cuadra con el reloj de la sala.
  * Con `?t=` congelado vale `t` menos el inicio del beat 1 (determinista).
+ * En `/pitch/` ese mismo clic arranca el reloj de la presentación (`c.pitch`) y el contador lo lee de
+ * ahí: al volver atrás o recargar no se reinicia, y el cierre muestra el mismo número.
  */
 import { cn } from "cn";
 import { formatoCifra } from "../../piezas";
@@ -21,7 +23,8 @@ export const MARCA_S = 5;
 /** 51,370: lo que marca el contador a los 5 s (más de 50 mil desde t = 4.87 s) */
 export const A_LOS_5 = formatoCifra(TASA * MARCA_S);
 
-export const desdeClic = (c: Cuadro) => c.desde(1);
+/** en la presentación encadenada (`/pitch/`) manda su reloj compartido: el cierre sigue este mismo contador */
+export const desdeClic = (c: Cuadro) => (c.presentacion ? c.pitch : c.desde(1));
 
 export const FUENTE = `Fortinet FortiGuard Labs, México 2024 · ${formatoCifra(TASA)} intentos por segundo`;
 /** cuando la tasa ya está en pantalla, la fuente no la repite */

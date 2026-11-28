@@ -84,6 +84,9 @@ export function Lienzo({ children, zonas = false, className }: { children: React
       <div
         ref={hoja}
         data-pitch-lienzo
+        // los cortes sm…2xl valen siempre aquí dentro (globals.css): las pantallas reales se ven como en
+        // la ventana de 1920 px para la que se diseñó el lienzo, aunque la de verdad sea más angosta
+        data-escritorio=""
         className={cn("invisible absolute top-0 left-0 origin-top-left overflow-hidden bg-background text-foreground", className)}
         style={{ width: ZONA.ancho, height: ZONA.alto, contain: "layout paint" }}
       >

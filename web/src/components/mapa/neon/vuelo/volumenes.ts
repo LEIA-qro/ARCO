@@ -157,12 +157,18 @@ export function prepararVolumenes(canvas: HTMLCanvasElement, ciudad: Ciudad) {
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  // con la ciudad plana el lienzo queda vacío: se limpia una vez y no se vuelve a presentar en cada cuadro
+  // (cambiar el tamaño del lienzo también lo deja vacío, así que la marca sigue valiendo)
+  let vacio = false;
   return {
     pintar(p: Lente, alzar: Float32Array, relieve: number, estados: EstadoLuz[]) {
       if (gl.isContextLost()) return false;
+      const plano = alzar[0] === 0;
+      if (plano && vacio) return true;
+      vacio = plano;
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      if (alzar[0] === 0) return true;
+      if (plano) return true;
       estados.forEach((e, i) => rgba.set([...canales(e.color), e.fuerza], 4 * i));
       gl.uniformMatrix4fv(matriz, false, p.clip);
       gl.uniform1fv(alturas, alzar); gl.uniform1f(tierra, relieve); gl.uniform4fv(luces, rgba);

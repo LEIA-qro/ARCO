@@ -40,7 +40,8 @@ export function summarize(rows: Row[]): Summary {
     return { tone: "bloqueado", title: "El folio no corresponde a esta persona", detail: "Revisa el folio. El intento quedó en ambas bitácoras.", short: "bloqueado" };
   }
   if (denied) {
-    return { tone: "bloqueado", title: "Una consulta se bloqueó", detail: `${yes} requisito${yes === 1 ? "" : "s"} confirmado${yes === 1 ? "" : "s"}. El bloqueo quedó en ambas bitácoras.`, short: "bloqueado" };
+    // sin subtítulo: cuántos se confirmaron y quién bloqueó lo dicen las filas de abajo
+    return { tone: "bloqueado", title: "Una consulta se bloqueó", detail: "", short: "bloqueado" };
   }
   if (yes === rows.length) return { tone: "ok", title: "Requisitos de edad y residencia confirmados", detail: "", short: "confirmado" };
   return {
