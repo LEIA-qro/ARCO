@@ -549,6 +549,25 @@
           ],
           "elegida_por": [],
           "recomendada": false
+        },
+        {
+          "id": "consulta-g",
+          "nombre": "Demo única · Verificar completo",
+          "tipo": "ui",
+          "se_ve": "La página real /panel/verificar/ a pantalla completa, con el shell del panel y la sesión de la operadora de SEJUVE; la cámara se acerca a donde pasa algo. Sin mapa.",
+          "pasa": [
+            "Ya dentro: colapsa la barra lateral y captura folio, CURP y cuenta",
+            "Clic en «Verificar»: llegan los dos sí firmados (Registro Civil y CEA)",
+            "Abre un momento el comprobante firmado de Registro Civil",
+            "Consulta a la Secretaría de Finanzas fuera del trámite: bloqueada por política",
+            "Corte a /mis-datos/: la persona ve las tres consultas, dos atendidas y una bloqueada"
+          ],
+          "pieza_real": "PanelShell de panel/shell/panel-shell.tsx, VerifyWorkbench y ReceiptSheet de panel/verificar/verify-view.tsx, layout de app/mis-datos y TusConsultas de mis-datos/tus-consultas.tsx, montados con el arnés de pitch/escenas/panel-real/",
+          "costo": "medio",
+          "riesgo": "La página real no pregunta a Finanzas: el intento es una tercera fila del resultado real, puesta por el guion. Necesita una ventana de 1280 px o más de ancho.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
         }
       ],
       "porque": "Consenso de cuatro equipos: el formulario es «captura el folio» y el mapa es «viaja», con piezas reales y la barra en 0.",
