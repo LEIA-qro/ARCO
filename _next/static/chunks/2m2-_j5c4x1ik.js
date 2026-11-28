@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,32651,e=>{"use strict";var t=e.i(18566),o=e.i(71645),u=e.i(98485),i=e.i(61405);e.s(["PanelHome",0,function(){let e=(0,i.t)(),l=(0,t.useRouter)(),r=e?.rol;return(0,o.useEffect)(()=>{r&&l.replace((0,u.N)(r))},[r,l]),null}])}]);
