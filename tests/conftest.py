@@ -12,6 +12,7 @@ from data.seed import build
 from node import app as node_app
 from node import peers
 from node.auth import current_officer
+from pki import make_ca
 
 
 def signed_in(app, role="operador_tramite"):
@@ -58,3 +59,11 @@ def arco(tmp_path, monkeypatch, signed_registry):
     monkeypatch.setattr(peers, "post", fake_post)
     local = signed_in(node_app.create_local_app("sejuve", nodes["sejuve"]))
     return {"nodes": nodes, "local": local, "sent": sent, "post": fake_post, "signed_in": signed_in}
+
+
+@pytest.fixture
+def pki(tmp_path, monkeypatch):
+    """PKI material in a temp dir, with every PKI helper pointed at it (test_pki, #22)."""
+    monkeypatch.setenv("ARCO_PKI_DIR", str(tmp_path))
+    make_ca.generate(tmp_path)
+    return tmp_path

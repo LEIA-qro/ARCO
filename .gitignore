@@ -27,6 +27,7 @@ data/authority/
 # Offline install cache and generated evidence
 wheelhouse/
 evidencia_*.zip
+data/pentest_report.*
 
 # OS / editors
 .DS_Store
