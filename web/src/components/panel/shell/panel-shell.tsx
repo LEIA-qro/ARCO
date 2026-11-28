@@ -250,10 +250,13 @@ function Dot({ ok, warn, label, detail }: { ok: boolean; warn?: boolean; label: 
 function Connection() {
   const st = usePanelHubStatus();
   const s = usePanelState();
+  // la fuente (hub o simulación) solo se conoce en el cliente: nada que pintar hasta montar
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
   const mock = getPanelStore().source === "mock";
   const hubText = { abierto: "conectado", conectando: "conectando…", reconectando: "reconectando…", sin_conexion: "sin conexión" }[st.state];
   // en la simulación el hub siempre está "abierto": solo se dice algo si se cae el nodo
-  if (mock && !s.mock.nodeDown) return null;
+  if (!montado || (mock && !s.mock.nodeDown)) return null;
   return (
     <div className="hidden items-center md:flex">
       <Dot ok={!s.mock.nodeDown} label="Nodo" detail="sin conexión" />
