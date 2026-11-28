@@ -16,7 +16,7 @@ import { leerParametros, type ParametrosPitch } from "../motor/parametros";
 import type { Reloj } from "../motor/reloj";
 import type { EstadoPitch, Orden } from "./canal";
 import { hashDe, planDe, posicionDelHash, type Posicion } from "./plan";
-import { corteTras, ESCENAS_PITCH, SECUENCIA } from "./secuencia";
+import { corteTras, enAnexo, ESCENAS_PITCH, RECORRIDO } from "./secuencia";
 
 /** fundido cruzado entre escenas */
 export const CRUCE_MS = 480;
@@ -77,8 +77,8 @@ export function leerArranque(search: string, hash: string): Arranque {
   const base = leerParametros(search);
   const q = new URLSearchParams(search);
   const pedida = q.get("escena");
-  const porId = pedida ? ESCENAS_PITCH.findIndex((e) => e.id === pedida) : -1;
-  const h = posicionDelHash(hash, ESCENAS_PITCH);
+  const porId = pedida ? RECORRIDO.findIndex((e) => e.id === pedida) : -1;
+  const h = posicionDelHash(hash, RECORRIDO);
   const dado = Number(q.get("origen"));
   q.delete("origen");
   const resto = q.toString();
@@ -89,7 +89,7 @@ export function leerArranque(search: string, hash: string): Arranque {
     guardarOrigen(origen);
     return { base, busqueda, i: h.i, beat: h.beat, congelada: false, origen };
   }
-  if (porId >= 0) return { base, busqueda, i: porId, beat: Math.min(base.beat ?? 0, ESCENAS_PITCH[porId].beats.length - 1), congelada: false, origen: null };
+  if (porId >= 0) return { base, busqueda, i: porId, beat: Math.min(base.beat ?? 0, RECORRIDO[porId].beats.length - 1), congelada: false, origen: null };
   guardarOrigen(null);
   return { base, busqueda, i: -1, beat: 0, congelada: false, origen: null };
 }
@@ -163,7 +163,9 @@ const ENTORNO: Entorno = {
 };
 
 export function crearControl(arr: Arranque, entorno: Entorno = ENTORNO) {
-  const N = ESCENAS_PITCH.length;
+  const N = RECORRIDO.length;
+  /** la última escena con tiempo (el cierre): el automático y «Fin» se quedan ahí; el anexo va detrás */
+  const ultima = ESCENAS_PITCH.length - 1;
   const id = idVentana();
   const abierta = entorno.pared();
   let sig = 1;
@@ -186,7 +188,7 @@ export function crearControl(arr: Arranque, entorno: Entorno = ENTORNO) {
   let cancelarPrecarga: (() => void) | null = null;
 
   const nueva = (i: number, beat: number, alFinal: boolean, papel: Papel): CapaInterna => {
-    const e = ESCENAS_PITCH[i];
+    const e = RECORRIDO[i];
     const t = arr.congelada ? arr.base.t : null;
     const parametros: ParametrosPitch = {
       ...arr.base,
@@ -194,7 +196,7 @@ export function crearControl(arr: Arranque, entorno: Entorno = ENTORNO) {
       beat: e ? (alFinal ? e.beats.length - 1 : beat) : 0,
       auto,
       // congelada: el contador global marca el segundo del plan en que cae ese instante
-      pitch: arr.base.pitch ?? (t !== null && e ? PLAN.tramos[i].inicio + t : null),
+      pitch: arr.base.pitch ?? (t !== null && e ? (enAnexo(i) ? PLAN.total : PLAN.tramos[i].inicio) + t : null),
     };
     return { clave: sig++, i, parametros, papel, alFinal, entra: false, corte: false };
   };
@@ -210,7 +212,7 @@ export function crearControl(arr: Arranque, entorno: Entorno = ENTORNO) {
   const actual = () => capas.find((c) => c.papel === "actual") as CapaInterna;
   const lista = (c: CapaInterna) => c.i < 0 || relojes.has(c.clave) || rotas.has(c.clave);
 
-  const estado = (): EstadoPitch => ({ tipo: "estado", id, abierta, i: pos.i, beat: pos.beat, origen, auto, negro, secuencia: SECUENCIA });
+  const estado = (): EstadoPitch => ({ tipo: "estado", id, abierta, i: pos.i, beat: pos.beat, origen, auto, negro, secuencia: RECORRIDO.map((e) => e.id) });
   const avisar = () => {
     const e = estado();
     for (const fn of oyentes) fn(e);
@@ -232,7 +234,7 @@ export function crearControl(arr: Arranque, entorno: Entorno = ENTORNO) {
     if (arr.congelada) return;
     try {
       const { pathname, search } = window.location;
-      history.replaceState(history.state, "", `${pathname}${arr.busqueda ?? search}${pos.i < 0 ? "" : hashDe(ESCENAS_PITCH[pos.i].id, pos.beat)}`);
+      history.replaceState(history.state, "", `${pathname}${arr.busqueda ?? search}${pos.i < 0 ? "" : hashDe(RECORRIDO[pos.i].id, pos.beat)}`);
     } catch {
       /* sin history: la posición no se guarda */
     }
@@ -304,7 +306,7 @@ export function crearControl(arr: Arranque, entorno: Entorno = ENTORNO) {
     if (arr.congelada) return;
     if (capa.i < 0) return void pedirPrecarga(0, () => {});
     if (!r) return;
-    const e = ESCENAS_PITCH[capa.i];
+    const e = RECORRIDO[capa.i];
     const u = e.beats.length - 1;
     const b = e.beats[u];
     const finAuto = (b.delay ?? 0) + b.dur + (b.hold ?? 0);
@@ -325,7 +327,7 @@ export function crearControl(arr: Arranque, entorno: Entorno = ENTORNO) {
       // quieta en una espera: es el momento de montar la siguiente sin que se note
       if (!pre) pedirPrecarga(capa.i + 1, () => (pre = true));
       const d = c.desde(u);
-      if (auto && c.beat === u && capa.i < N - 1 && d !== null && d >= finAuto) cambiar(capa.i + 1, { corte: corteTras(capa.i) });
+      if (auto && c.beat === u && capa.i < ultima && d !== null && d >= finAuto) cambiar(capa.i + 1, { corte: corteTras(capa.i) });
     });
   };
 
@@ -500,10 +502,10 @@ export function crearControl(arr: Arranque, entorno: Entorno = ENTORNO) {
       cambiar(0, { corte: true });
       avisar();
     },
-    /** al último cuadro del cierre */
+    /** al último cuadro del cierre (el anexo queda detrás: un clic más) */
     fin() {
       if (arr.congelada || quitaNegro()) return;
-      if (actual().i >= 0) cambiar(N - 1, { alFinal: true, corte: true });
+      if (actual().i >= 0) cambiar(ultima, { alFinal: true, corte: true });
     },
     /** monta de nuevo la escena actual desde su primer beat; en el gancho, también el reloj en cero */
     reiniciar() {
@@ -567,7 +569,7 @@ export function crearControl(arr: Arranque, entorno: Entorno = ENTORNO) {
     /** el hash cambió a mano: salta ahí */
     irAlHash(hash: string) {
       if (arr.congelada) return;
-      const p = posicionDelHash(hash, ESCENAS_PITCH);
+      const p = posicionDelHash(hash, RECORRIDO);
       // un hash que no es de la presentación (escrito a mano): se vuelve a escribir el bueno
       if (!p) return void publicar();
       if (p.i === pos.i && p.beat === pos.beat) return;
@@ -582,7 +584,7 @@ export function crearControl(arr: Arranque, entorno: Entorno = ENTORNO) {
       rotas.delete(clave);
       if (capa.alFinal && !reloj.congelado) {
         // se llega desde la escena siguiente: su último beat ya terminó
-        const b = ESCENAS_PITCH[capa.i].beats[reloj.n - 1];
+        const b = RECORRIDO[capa.i].beats[reloj.n - 1];
         for (let k = Math.ceil(((b.delay ?? 0) + b.dur) / 0.1) + 1; k > 0; k--) reloj.paso(0.1);
       }
       if (capa.papel === "actual") activar(capa);

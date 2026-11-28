@@ -49,7 +49,7 @@ se recupera de `sessionStorage` (misma pestaña). Abrir `/pitch/` sin hash siemp
 | `/pitch/?escena=valor-h` (`&beat=N`) | arrancar en vivo en esa escena |
 | `/pitch/?escena=cierre-a&t=4` | esa escena congelada en el segundo 4 (capturas); sin teclas ni hash |
 | `…&pitch=175` | con `?t=`: segundos de presentación que marca el contador. Sin él, el segundo del plan en que cae ese instante (cierre-a t=4 → 163.1 s → 1,675,689): la misma URL da siempre el mismo cuadro |
-| `/pitch/?auto=1` | corre toda sola, sin pantalla inicial, con el `hold` de cada beat; se detiene en el cierre |
+| `/pitch/?auto=1` | corre toda sola, sin pantalla inicial, con el `hold` de cada beat; se detiene en el cierre (no entra a la ficha) |
 | `?tema=claro` · `?zonas=1` · `?movimiento=reducido` | como en el laboratorio |
 
 **Vista de presentador** (`/pitch/presentador/`). Muestra la nota del beat actual (las `notas` de la escena; lo que
@@ -63,6 +63,12 @@ funciona sola. No cruza a otro navegador ni a otro dispositivo. Con dos o más v
 sigue a una sola (la que se está viendo; luego la que ya arrancó; luego la más nueva), solo esa obedece sus órdenes,
 y avisa «Hay más de una pantalla del público abierta». Si la ventana del público queda oculta (otra pestaña encima),
 sigue corriendo: un clic de la vista cruza de escena con un solo clic y los beats encadenados entran solos.
+
+**Ficha técnica (anexo, fuera de los 3:00).** Tras el último beat del cierre (el QR), un clic más lleva a
+`ficha-a` («Cómo está hecho»: arquitectura y stack, para las preguntas del jurado); ← vuelve al cierre con el QR.
+No cuenta en el plan ni en el reloj, `?auto=1` y Fin se quedan en el cierre, y la vista de presentador la lista como
+«anexo». Vive en `escenas/ficha/` (momento `ficha`, sin elegida) y la encadena `ANEXO` en `presentacion/secuencia.ts`.
+Los logos salen de `simple-icons` (devDependency): `node scripts/pitch-logos.mjs` regenera `escenas/ficha/logos.ts`.
 
 **Cambiar la secuencia** (`presentacion/secuencia.ts`). Por omisión son las `ELEGIDAS` de `archivo.ts` en el orden de
 los momentos. Para probar otra escena en un momento, una línea en `CAMBIOS`: `{ piloto: "piloto-g" }` (`null` quita el

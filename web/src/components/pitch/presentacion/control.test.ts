@@ -3,7 +3,7 @@ import { leerParametros } from "../motor/parametros";
 import { crearReloj, type Reloj } from "../motor/reloj";
 import { elegirPublico, type EstadoPitch, type PublicoVisto } from "./canal";
 import { CRUCE_MS, REBOTE_MS, crearControl, leerArranque, type Entorno } from "./control";
-import { ESCENAS_PITCH } from "./secuencia";
+import { ESCENAS_PITCH, RECORRIDO } from "./secuencia";
 
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", style: {}, variable: "" }) }));
 
@@ -24,17 +24,17 @@ afterEach(() => {
   delete g.sessionStorage;
 });
 
-function arnes(i: number, beat: number) {
+function arnes(i: number, beat: number, auto = false) {
   let t = 1000;
   let pared = 1_800_000_000_000;
   const entorno: Entorno = { ahora: () => t, pared: () => pared, oculta: () => false, ocioso: (fn) => (fn(), () => {}) };
-  const control = crearControl({ base: leerParametros(""), i, beat, congelada: false, origen: null }, entorno);
+  const control = crearControl({ base: leerParametros(auto ? "?auto=1" : ""), i, beat, congelada: false, origen: null }, entorno);
   const relojes = new Map<number, Reloj>();
   /** lo que haría React: cada capa nueva crea su reloj y avisa que está lista */
   const montar = () => {
     for (const c of control.vista.capas) {
       if (relojes.has(c.clave) || c.i < 0) continue;
-      const r = crearReloj({ beats: ESCENAS_PITCH[c.i].beats, raf: () => 0, cancelar: () => {}, ahora: () => t, pared: () => pared, beat: c.parametros.beat ?? 0, alCambiarBeat: (b) => control.alBeat(c.clave, b) });
+      const r = crearReloj({ beats: RECORRIDO[c.i].beats, raf: () => 0, cancelar: () => {}, ahora: () => t, pared: () => pared, beat: c.parametros.beat ?? 0, alCambiarBeat: (b) => control.alBeat(c.clave, b) });
       relojes.set(c.clave, r);
       control.alListo(c.clave, r);
     }
@@ -49,7 +49,7 @@ function arnes(i: number, beat: number) {
       montar();
     }
   };
-  const capas = () => control.vista.capas.map((c) => `${c.papel}:${ESCENAS_PITCH[c.i]?.id ?? "inicio"}`);
+  const capas = () => control.vista.capas.map((c) => `${c.papel}:${RECORRIDO[c.i]?.id ?? "inicio"}`);
   montar();
   return { control, correr, capas, adelantar: (ms: number) => ((t += ms), (pared += ms)) };
 }
@@ -57,6 +57,34 @@ function arnes(i: number, beat: number) {
 const ultimo = (i: number) => ESCENAS_PITCH[i].beats.length - 1;
 
 describe("mando de la presentación", () => {
+  it("tras el cierre, un clic más lleva al anexo (la ficha) y ← vuelve al cierre ya terminado", () => {
+    const cierre = ESCENAS_PITCH.length - 1;
+    const { control, correr, capas } = arnes(cierre, ultimo(cierre));
+    correr(9000);
+    expect(capas()).toContain(`espera:${RECORRIDO[cierre + 1].id}`);
+    control.siguiente();
+    correr(CRUCE_MS + 400);
+    expect(capas()).toEqual([`actual:${RECORRIDO[cierre + 1].id}`]);
+    control.siguiente(); // el anexo es lo último: no hay más
+    correr(800);
+    expect(control.estado().i).toBe(cierre + 1);
+    control.anterior();
+    correr(CRUCE_MS + 400);
+    expect(control.estado()).toMatchObject({ i: cierre, beat: ultimo(cierre) });
+    control.siguiente();
+    correr(CRUCE_MS + 400);
+    control.fin(); // Fin: al último cuadro del cierre, no al anexo
+    correr(CRUCE_MS + 400);
+    expect(control.estado().i).toBe(cierre);
+  });
+
+  it("en automático la presentación termina en el cierre: no entra sola al anexo", () => {
+    const cierre = ESCENAS_PITCH.length - 1;
+    const { control, correr } = arnes(cierre, 0, true);
+    correr(60_000);
+    expect(control.estado().i).toBe(cierre);
+  });
+
   it("← durante un fundido deshace el cruce: vuelve la que salía, sin pasar por el fondo", () => {
     const { control, correr, capas } = arnes(1, ultimo(1));
     correr(6000);

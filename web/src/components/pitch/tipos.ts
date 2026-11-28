@@ -8,8 +8,13 @@
  */
 import type { ComponentType } from "react";
 
-/** Los nueve momentos del pitch, en orden (los mismos de doc/design/pitch/ideas/escenas.json). */
-export const MOMENTOS_PITCH = ["gancho", "problema", "que-es", "solucion", "consulta", "bloqueo", "valor", "piloto", "cierre"] as const;
+/**
+ * Los momentos del pitch, en orden (los mismos de doc/design/pitch/ideas/escenas.json). Los nueve
+ * primeros son los 3:00; `ficha` (la ficha técnica para las preguntas) va después del cierre y fuera
+ * del tiempo: no tiene elegida en `archivo.ts`, y la presentación la encadena como anexo
+ * (`presentacion/secuencia.ts`, `ANEXO`).
+ */
+export const MOMENTOS_PITCH = ["gancho", "problema", "que-es", "solucion", "consulta", "bloqueo", "valor", "piloto", "cierre", "ficha"] as const;
 export type MomentoPitch = (typeof MOMENTOS_PITCH)[number];
 
 export type TipoEscena = "datos" | "ui" | "hibrida" | "mundo";
