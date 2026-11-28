@@ -2,8 +2,7 @@
 /**
  * piloto-g · Años y calle (híbrida).
  *
- * Parte 1 · Probado: «>1,345» y, al lado, 1,345 marcas (una por año laboral) que se encienden con la
- * cuenta.
+ * Parte 1: sin cifra (se quitó la de un caso extranjero el 28-nov; la escena está archivada).
  * Parte 2 · Modular: una calle y seis lugares, cada dependencia con su sistema dentro. Los conectores
  * bajan uno por uno y se asientan ENCIMA de cada recinto (el sistema de abajo no cambia); mientras se
  * monta el siguiente, las que ya están siguen preguntando y recibiendo su sí. Quedan lugares: una
@@ -16,60 +15,16 @@ import { useId } from "react";
 import { motion } from "motion/react";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
-import { Fuente, Rotulo } from "../../piezas";
+import { Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
-import { CifraEstonia, Conector, DEPENDENCIAS, ESTONIA, FUENTE_ESTONIA, Punto, Renglones, SIGUIENTES, VOZ_1, VOZ_2, enCamino } from "./viabilidad";
+import { Conector, DEPENDENCIAS, Punto, Renglones, SIGUIENTES, VOZ_1, VOZ_2, enCamino } from "./viabilidad";
 
 const BEATS = [
-  { dur: 1.8, hold: 4 }, // 0 · Estonia: la cifra y sus 1,345 marcas
+  { dur: 1.8, hold: 4 }, // 0 · (sin cifra: archivada)
   { dur: 4.8, hold: 5 }, // 1 · la calle: se suman una por una, encima de su sistema
 ] as const;
 
 const sale = (c: Cuadro) => 1 - c.rampa(1, 0, 0.3, "lineal");
-
-/* ---------- 1 · Probado ---------- */
-
-const MARCA = { cols: 36, paso: 22, lado: 12, x: 1032, y: 122 };
-const FILAS_LLENAS = Math.floor(ESTONIA.valor / MARCA.cols);
-const RESTO = ESTONIA.valor - FILAS_LLENAS * MARCA.cols;
-const ALTO_MARCAS = (FILAS_LLENAS + 1) * MARCA.paso;
-const cuenta = (c: Cuadro) => c.rampa(0, 0.2, 1.8, "inOut");
-
-function Probado() {
-  const id = useId();
-  const o = useValor((c) => c.rampa(0, 0, 0.5, "lineal") * sale(c));
-  // las marcas se descubren de arriba abajo con la cuenta: la máscara sube lo que falta y el dibujo baja lo mismo
-  const sube = useValor((c) => -(1 - cuenta(c)) * ALTO_MARCAS);
-  const baja = useValor((c) => (1 - cuenta(c)) * ALTO_MARCAS);
-  const pie = useValor((c) => c.rampa(0, 0.9, 1.5));
-  return (
-    <motion.div className="absolute inset-0" style={{ opacity: o }}>
-      <p className="absolute text-[260px] leading-none font-semibold tracking-[-0.04em]" style={{ left: 96, top: 262 }}>
-        <CifraEstonia progreso={cuenta} />
-      </p>
-      <p className="absolute text-[64px] leading-[1.08] font-medium tracking-tight" style={{ left: 104, top: 548 }}>
-        años laborales
-        <br />
-        ahorrados al año
-      </p>
-      <motion.p className="absolute text-[40px] leading-none text-muted-foreground" style={{ left: 104, top: 738, opacity: pie }}>
-        {ESTONIA.donde}
-      </motion.p>
-      <motion.div className="absolute overflow-hidden" style={{ left: MARCA.x, top: MARCA.y, width: MARCA.cols * MARCA.paso, height: ALTO_MARCAS, y: sube }}>
-        <motion.svg width={MARCA.cols * MARCA.paso} height={ALTO_MARCAS} aria-hidden="true" style={{ y: baja }}>
-          <defs>
-            <pattern id={id} width={MARCA.paso} height={MARCA.paso} patternUnits="userSpaceOnUse">
-              <rect x={(MARCA.paso - MARCA.lado) / 2} y={(MARCA.paso - MARCA.lado) / 2} width={MARCA.lado} height={MARCA.lado} rx={3} className="fill-signal" />
-            </pattern>
-          </defs>
-          <rect width={MARCA.cols * MARCA.paso} height={FILAS_LLENAS * MARCA.paso} fill={`url(#${id})`} />
-          <rect y={FILAS_LLENAS * MARCA.paso} width={RESTO * MARCA.paso} height={MARCA.paso} fill={`url(#${id})`} />
-        </motion.svg>
-      </motion.div>
-      <Fuente esquina="abajo-derecha">{FUENTE_ESTONIA}</Fuente>
-    </motion.div>
-  );
-}
 
 /* ---------- 2 · Modular ---------- */
 
@@ -167,7 +122,6 @@ function Modular() {
 function PilotoG() {
   return (
     <div className="absolute inset-0 bg-background">
-      <Probado />
       <Modular />
     </div>
   );
