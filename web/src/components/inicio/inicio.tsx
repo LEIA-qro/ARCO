@@ -57,10 +57,13 @@ function zonaSegura(_: HTMLElement, w: number, h: number): Caja2 {
   const lado = Math.max(16, Math.min(72, w * 0.036));
   if (w >= 1024) {
     const columna = Math.min(96, Math.max(32, w * 0.05)) + Math.max(w * 0.4, 480);
-    return { x0: Math.max(w * 0.47, columna + 32), x1: w - lado, y0: 104, y1: h - 72 };
+    return { x0: Math.max(w * 0.47, columna + 32), x1: w - lado, y0: 88, y1: h - 28 };
   }
   return { x0: lado, x1: w - lado, y0: 76, y1: Math.round(h * 0.5) };
 }
+
+/** En escritorio el estado llena el alto libre arriba (plano general más cerca); en celular, el de siempre. */
+const planoGeneral = (w: number) => (w >= 1024 ? 1.22 : 1);
 
 /**
  * Velo del tema claro sobre la maqueta (que es oscura en los dos temas): fondo sólido hasta `solido` %
@@ -104,6 +107,7 @@ export function Inicio() {
           zonaSegura={zona}
           conductor={conductor}
           planoLimpio
+          planoGeneral={planoGeneral}
           fondo={
             <>
               {/* contraste para la columna de texto (escritorio) y bruma hacia el horizonte */}

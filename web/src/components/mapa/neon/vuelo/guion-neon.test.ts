@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CICLO, DUR, F, MOMENTOS, RETIRO, SOLICITUDES, T_QUIETO } from "../../guion";
 import { alturasGuion, arcosGuion, CONSULTAS, cercania, faseGuion, lucesGuion, marcasGuion, PROTAGONISTAS } from "./guion-neon";
-import { prepararCamaraGuion, tomaEn, tomasGuion } from "./camara-guion";
+import { ACERCAR_MAX, prepararCamaraGuion, tomaEn, tomasGuion } from "./camara-guion";
 import { cima, VUELO } from "./partitura";
 import { ids, type SedeVuelo } from "./sedes-vuelo";
 import { MUESTRA_CONTORNO } from "../../camara";
@@ -146,5 +146,23 @@ describe("cámara del guion con la lente neon", () => {
     }
     // sin la opción (pitch), todo igual que siempre
     for (const t of [MOMENTOS.estado, MOMENTOS.firmado]) expect(marcasGuion(t, false)).toBe(1);
+  });
+
+  it("plano general más cerca: el estado crece, sigue dentro de la zona segura y las tomas de cerca no cambian", () => {
+    for (const a of [area, { w: 1920, h: 1080, seguro: { x0: 902, y0: 88, x1: 1851, y1: 1052 } }]) {
+      const base = tomasGuion(a), cerca = tomasGuion(a, ACERCAR_MAX);
+      expect(cerca.estado.distancia).toBeCloseTo(base.estado.distancia / ACERCAR_MAX, 6);
+      expect(cerca.zona).toEqual(base.zona);
+      const l = prepararCamaraGuion(a, ACERCAR_MAX)(MOMENTOS.estado);
+      for (const q of MUESTRA_CONTORNO) {
+        const b = l.p(q.x, q.y, 0);
+        expect(b.x).toBeGreaterThan(a.seguro.x0);
+        expect(b.x).toBeLessThan(a.seguro.x1);
+        expect(b.y).toBeGreaterThan(a.seguro.y0);
+        expect(b.y).toBeLessThan(a.seguro.y1);
+      }
+      // pedir más que el tope no lo saca de la zona
+      expect(tomasGuion(a, 3).estado.distancia).toBeCloseTo(cerca.estado.distancia, 6);
+    }
   });
 });
