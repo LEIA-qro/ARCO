@@ -36,8 +36,11 @@ function instanteMapa(c: Cuadro): number {
   return mezcla(T_QUIETO, T_ESTADO, c.rampa(0, 0, 2.6, "lineal"));
 }
 
-/** la capital en el encuadre del estado (px del lienzo; medido en captura con esta zona) */
-const CAPITAL = { x: 706, y: 756 } as const;
+/**
+ * Un punto del estado en su encuadre (px del lienzo; medido en captura de la maqueta neon con esta zona):
+ * dentro del borde poniente, junto a SEJUVE, sin tapar ningún rótulo.
+ */
+const CAPITAL = { x: 776, y: 738 } as const;
 
 function CierreC() {
   // al entrar el sello se apaga todo lo de encima del mapa: bajo el marino solo se adivina el estado
@@ -75,10 +78,10 @@ function CierreC() {
       <motion.div style={{ opacity: rotulo }}>
         <Rotulo />
       </motion.div>
-      {/* el rótulo va a la izquierda: la cifra y el mapa, juntos a la derecha; bajo el sello (marino al 92 %) se apagan */}
+      {/* el rótulo va a la izquierda: la cifra y el mapa, juntos a la derecha; bajo el sello (marino al 95 %) se apagan */}
       <Fuente esquina="abajo-derecha" lineas={[{ texto: "Fortinet FortiGuard Labs, México 2024", opacidad: fuente }, { texto: CREDITO_MAPA, opacidad: rotulo }]} />
 
-      <SelloFinal beat={2} desde={CAPITAL} opacidad={0.92} pie={<PieContador />} fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>} />
+      <SelloFinal beat={2} desde={CAPITAL} opacidad={0.95} pie={<PieContador />} fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>} />
     </div>
   );
 }

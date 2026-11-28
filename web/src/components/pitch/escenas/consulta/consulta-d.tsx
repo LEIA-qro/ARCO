@@ -35,7 +35,7 @@ const T_CURP = 2.2;
 /** encuadre del mapa entero: las sedes a la derecha del globo */
 const ZONA_D = (w: number, h: number) => ({ x0: ZONA.margen + 820, x1: w - ZONA.margen, y0: ZONA.margen + 40, y1: h - ZONA.margen - 40 });
 /** dónde cae la cabeza de SEJUVE con ese encuadre (medido en captura; el mapa deriva unos px en vivo) */
-const SEJUVE = { x: 1029, y: 393 } as const;
+const SEJUVE = { x: 1031, y: 631 } as const;
 
 const GLOBO = { x: ZONA.margen, y: 150, ancho: 784, alto: 760 } as const;
 

@@ -9,8 +9,9 @@
  * Versión honesta de la idea: teñir uno de cada cinco municipios mentiría sobre cómo se reparte la
  * población (la cifra es estatal; no dice dónde viven). Por eso el tinte es uniforme sobre todo el
  * estado. Y no se dibuja el estado: el tinte es una capa con `mix-blend-mode` entre la placa y las
- * marcas (`color-dodge` en oscuro: aclara lo que ya tiene luz y deja el negro en negro; `color-burn` en
- * claro: oscurece lo que ya tiene tono y deja el blanco en blanco). Una máscara la apaga detrás del texto.
+ * marcas, en modo `color`: toma el tono del azul y conserva la luz de lo de abajo, así el estado (claro)
+ * se ve azul y el fondo propio del mapa (casi negro, igual en los dos temas) sigue oscuro. Una máscara la
+ * apaga detrás del texto.
  */
 import { motion } from "motion/react";
 import { useValor } from "../../motor/contexto";
@@ -43,7 +44,7 @@ function PilotoF() {
           zona={(w, h) => ({ x0: COL.x + COL.w + 60, x1: w - ZONA.margen, y0: ZONA.margen, y1: h - ZONA.margen - 40 })}
           fondo={
             <motion.div
-              className="pointer-events-none absolute inset-0 bg-signal mix-blend-color-burn [mask-image:linear-gradient(to_right,transparent_38%,black_55%)] dark:mix-blend-color-dodge"
+              className="pointer-events-none absolute inset-0 bg-signal mix-blend-color [mask-image:linear-gradient(to_right,transparent_38%,black_55%)]"
               style={{ opacity: tinte }}
               aria-hidden="true"
             />
