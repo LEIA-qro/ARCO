@@ -10,7 +10,7 @@ Elegido por el equipo el 27-nov-2026: **J1** (timbre depurado), en sus dos forma
 | `arco-glifo.svg` | Glifo (sello circular con los tres arcos). Hereda el color. |
 | `arco-glifo-marino.svg` | Glifo en marino `#242B57`, para fondos claros. |
 | `arco-glifo-blanco.svg` | Glifo en blanco, para fondos oscuros. |
-| `favicon.svg` | Glifo que cambia solo entre tema claro y oscuro. Ya está copiado en `app/src/app/icon.svg`. |
+| `favicon.svg` | Glifo que cambia solo entre tema claro y oscuro. Ya está copiado en `web/src/app/icon.svg`. |
 
 **Reglas mínimas**
 - Lockup: no usarlo a menos de 24 px de alto; debajo de eso va el glifo.

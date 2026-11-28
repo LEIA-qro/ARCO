@@ -2,7 +2,7 @@
 
 Juicio independiente de las tres versiones del panel de ARCO, mirando las pantallas servidas con datos simulados (A en :3301, B en :3302, C en :3303). Lo que más pesa es la **limpieza**: el dueño se quejó de pantallas con demasiado texto y cosas que distraen.
 
-Capturas en `/private/tmp/claude-502/-Volumes-Nuevo-vol-Trabajo-Proyectos-hackaton-cripto-2026/e3b2f566-f31f-4fab-9cf1-76a3354da615/scratchpad/juez-interfaz/` con el nombre `<A|B|C>-<vista>.png`. Cada vista se capturó a 1366×768 en tema claro; verificar y bitácora también a 1920×1080, en oscuro y a 390 de ancho; `-full` es la página entera.
+Capturas generadas localmente en sesión de evaluación (`<A|B|C>-<vista>.png`). Cada vista se capturó a 1366×768 en tema claro; verificar y bitácora también a 1920×1080, en oscuro y a 390 de ancho; `-full` es la página entera.
 
 **Nota sobre el método.** El primer intento con `foto.sh` (Firefox sin ventana) dispara la captura al terminar de cargar: B salió con el área de contenido vacía y ningún estado `?estado=` alcanzó a pintarse en ninguno de los tres (los PNG quedaron en `firefox-intento1/`, no cuentan como defecto). Las capturas válidas se tomaron con Brave sin ventana por el protocolo de depuración, esperando 4 a 9 s por página. Un segundo intento mal parametrizado está en `descartar/` y tampoco cuenta.
 
