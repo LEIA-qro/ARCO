@@ -42,3 +42,20 @@
     animation-range: 18vh 42vh;
   }
 }
+
+/*
+ * Glifos de GitHub y LEIA: mientras el logo de la cabecera está guardado se corren a la izquierda
+ * para no dejar su hueco, y vuelven a su lugar conforme el logo aparece. El corrimiento es el ancho
+ * del logo (2 × su alto) más el espacio entre ambos; lo fija la cabecera en `--hueco-logo`.
+ */
+@keyframes correrGlifos {
+  from { transform: translateX(calc(-1 * var(--hueco-logo, 0px))); }
+  to { transform: none; }
+}
+@supports (animation-timeline: scroll()) {
+  .glifosCabecera {
+    animation: correrGlifos linear both;
+    animation-timeline: scroll(root);
+    animation-range: 18vh 42vh;
+  }
+}
