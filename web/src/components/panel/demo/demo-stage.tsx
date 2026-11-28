@@ -291,7 +291,7 @@ export function DemoStage() {
                 variant="outline"
                 size="icon-lg"
                 aria-label={paused ? "Reanudar" : "Pausa"}
-                disabled={!running}
+                disabled={!running || step === LAST}
                 onClick={() => {
                   ctl.current.paused = !paused;
                   setPaused(!paused);
@@ -299,7 +299,7 @@ export function DemoStage() {
               >
                 {paused ? <Play /> : <Pause />}
               </Button>
-              <Button variant="outline" size="lg" onClick={advance} disabled={!running}>
+              <Button variant="outline" size="lg" onClick={advance} disabled={!running || step === LAST}>
                 <SkipForward /> Siguiente <Kbd>→</Kbd>
               </Button>
               <Button variant="ghost" size="icon-lg" aria-label="Reiniciar" onClick={reset}>
