@@ -245,6 +245,8 @@ Qué inyecta (nada global de la pestaña cambia):
 - **Tamaño**: `escala` 1.5 = la app en una ventana de 1280×720. A plano completo los títulos de fila quedan en 27 px y el
   cuerpo en 22–24 px: acerca la `Camara` a la zona donde pasa algo y corta los encuadres en bordes de la app (bajo el
   encabezado, junto a la barra), no a media palabra. La barra colapsada da 208 px más de ancho a la vista.
+- **Sin texto del pitch encima** de las páginas reales: si falta decir algo, lo dice la página (o la voz). Lo que solo
+  sirve para operar (enlaces de datos de ejemplo, cuotas) se apaga con una prop del producto (`VerifyWorkbench sinAyudas`).
 - **Cursor**: `usePuntos(nombre, selectores, deps)` da el centro y el tamaño de cada control real en px del lienzo sin
   cámara. Pon el `CursorFantasma` DENTRO de la misma `Camara` y usa paradas `{x, y}`; las anclas `{ancla}` se resuelven
   con la cámara puesta y quedan viejas al moverse.

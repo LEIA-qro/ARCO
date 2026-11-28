@@ -7,16 +7,16 @@
  *   0 · la pantalla de acceso real (`LoginReal`, la de solucion-a, sin CAPTCHA), plano completo
  *   1 · breve: la cámara va al formulario, usuario y contraseña, «Continuar», código, «Verificando…»
  *       y el login se disuelve en el panel, como al entrar en el producto (≈7.5 s de login en total)
- *   2 · ya dentro, `/panel/verificar/` con su shell: colapsa la barra y la cámara va al formulario
+ *   2 · ya dentro, `/panel/verificar/` con su shell y la barra abierta: la cámara va al contenido
  *   3 · captura folio, CURP y cuenta
  *   4 · «Verificar»: salen las dos consultas y llegan los dos «sí» firmados
  *   5 · consulta a la Secretaría de Finanzas, fuera del trámite: bloqueada por política
  *   6 · corte a `/mis-datos/`: la persona ve las tres consultas (dos atendidas, una bloqueada)
  *
  * La página del panel es una captura de la app en una ventana de 1280×720 (escala 1.5), montada con
- * el arnés `panel-real`. Todo lo que se lee dentro de las páginas es del producto. Del pitch son solo
- * el cursor, el rótulo de simulación y dos notas al margen (qué se le pregunta a Finanzas y de quién
- * es la última pantalla).
+ * el arnés `panel-real`. Todo lo que se lee es del producto: del pitch solo es el cursor. No hay texto
+ * del pitch encima de las páginas. Verificar va sin sus ayudas de operación («Generar folio», «Datos de
+ * ejemplo», la cuota): `VerifyWorkbench sinAyudas`.
  *
  * No se abre el comprobante: en simulación dice «Firma: simulada: sin firma real» y el paso no cabía
  * en el minuto. El arnés lo sigue sabiendo montar (`Comprobante` en `panel-real/verificar.tsx`).
@@ -26,12 +26,11 @@
  * con el mismo desenlace «bloqueado» que el producto pinta cuando un custodio rechaza por política
  * (ver `panel-real/verificar.tsx`). Arnés y límites: `panel-real/arnes.tsx` y el README del pitch.
  */
-import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import type { Field } from "@/components/panel/verificar/use-verify";
 import { useDiscreto, useEscena, useValor } from "../../motor/contexto";
-import { clamp01, mezcla } from "../../motor/curvas";
-import { LIENZO, ZONA, type Region } from "../../lienzo";
+import { clamp01 } from "../../motor/curvas";
+import { LIENZO, type Region } from "../../lienzo";
 import { Camara, CursorFantasma, Rotulo, entreRegiones, escrito, type Parada } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
 import { CODIGO_PRUEBA, HALO_MAPA, LoginReal, USUARIO_PRUEBA, type FaseAcceso, type FocoAcceso, type PuntosAcceso } from "../acceso-real";
@@ -41,7 +40,7 @@ import { Capa } from "./comun";
 const BEATS = [
   { dur: 0.8, hold: 1.5 }, //  0 · el acceso real, plano completo («entramos a ARCO»)
   { dur: 5.2 }, //             1 · usuario, contraseña, código y entra: el login se disuelve en el panel (encadena)
-  { dur: 2.6 }, //             2 · ya dentro: colapsa la barra; la cámara va al formulario (encadena)
+  { dur: 2.6 }, //             2 · ya dentro: el panel completo; la cámara va al contenido (encadena)
   { dur: 4.6, hold: 3 }, //    3 · teclea folio, CURP y cuenta
   { dur: 3.2, hold: 9 }, //    4 · «Verificar»; llegan los dos sí
   { dur: 3.0, hold: 15 }, //   5 · plano completo; Finanzas: bloqueada
@@ -121,15 +120,13 @@ const veAcceso = (c: Cuadro) => c.rampa(B.acceso, 0, 0.5, "lineal") * (1 - c.ram
 
 // segundos dentro de cada beat
 const T = {
-  barra: 1.0, // 2 · clic en el botón de la barra
-  camForm: [1.35, 2.6],
+  camForm: [1.2, 2.6], // 2 · del plano completo al contenido
   folio: 0.55, // 3 · empieza a escribir cada campo
   curp: 2.1,
   cuenta: 3.45,
   clic: 0.35, // 4 · «Verificar»
   rc: 1.6, //        llega cada sí
   cea: 1.95,
-  camRes: [0.55, 1.9],
   camTodo: [0, 1.0], // 5 · plano completo
   sale: 0.9, //         sale la consulta a Finanzas
   bloqueo: 2.3, //      Finanzas la rechaza
@@ -140,7 +137,6 @@ const CPS = 18;
 // ---------------------------------------------------------------- estado de la página (discreto)
 
 interface Estado {
-  barra: boolean;
   folio: number;
   curp: number;
   cuenta: number;
@@ -162,7 +158,6 @@ function estado(c: Cuadro): Estado {
   const foco: Field | null = enviada || s1 < T.folio - 0.1 ? null : s1 < T.curp - 0.1 ? "folio" : s1 < T.cuenta - 0.1 ? "curp" : cuenta < TRAMITE.cuenta.length || s1 < T.cuenta + 0.9 ? "cuenta" : null;
   const s5 = c.en(B.finanzas);
   return {
-    barra: !(c.p(B.dentro) > 0 && c.en(B.dentro) >= T.barra),
     folio,
     curp,
     cuenta,
@@ -178,17 +173,14 @@ const clave = (c: Cuadro) => JSON.stringify(estado(c));
 
 // ---------------------------------------------------------------- cámara (px del lienzo)
 
-// La página a escala 1.5: barra colapsada 72 px, encabezado 84 px, formulario 120–744, resultado
-// 816–1872. Los encuadres cortan en bordes de la app (bajo el encabezado, junto a la barra), nunca a
-// media palabra. Lo que sobra a la derecha o abajo del lienzo es el mismo fondo de la página.
-const FORMULARIO: Region = { x: 0, y: 84, w: 1476, h: 830.25 }; //   ×1.30: lo que se teclea queda en 31 px
-const RESULTADO: Region = { x: 74, y: 84, w: 1846, h: 1038.375 }; // ×1.04: formulario y resultado enteros
-const MIS_DATOS: Region = { x: 71, y: 98, w: 1778, h: 1000.125 }; // ×1.08: la lista entera dentro del margen
+// La página a escala 1.5 con la barra abierta: barra 384 px, encabezado 84 px, formulario 432–1056,
+// resultado 1128–1872. El encuadre corta en bordes de la app (bajo el encabezado, junto a la barra),
+// nunca a media palabra, y sirve igual para teclear y para ver llegar los dos sí.
+const CONTENIDO: Region = { x: 384, y: 84, w: 1536, h: 864 }; // ×1.25: lo que se teclea queda en 30 px
 
 function encuadre(c: Cuadro): Region {
-  let r = entreRegiones(LIENZO, FORMULARIO, c.rampa(B.dentro, T.camForm[0], T.camForm[1], "inOut"));
-  r = entreRegiones(r, RESULTADO, c.rampa(B.verifica, T.camRes[0], T.camRes[1], "inOut"));
-  // el bloqueo se ve en el plano completo: la pantalla entera, con su encabezado y la sesión
+  const r = entreRegiones(LIENZO, CONTENIDO, c.rampa(B.dentro, T.camForm[0], T.camForm[1], "inOut"));
+  // el bloqueo se ve en el plano completo: la pantalla entera, con su barra, su encabezado y la sesión
   return entreRegiones(r, LIENZO, c.rampa(B.finanzas, T.camTodo[0], T.camTodo[1], "inOut"));
 }
 
@@ -206,17 +198,13 @@ function ruta(p: Partial<Record<keyof typeof SEL_VERIFICAR, CajaPunto>>): Parada
     const c = p[k];
     return c ? { x: c.x + c.w * fx, y: c.y + dy } : FUERA;
   };
-  const barra = en("barra", 0.1, 4);
   const folio = en("folio");
   const curp = en("curp");
   const cuenta = en("cuenta");
   const boton = en("verificar", 0.22, 6);
   const reposo = { x: boton.x + 150, y: boton.y + 130 };
   return [
-    { ...FUERA, t: 0.15 },
-    { ...barra, t: T.barra - 0.15 },
-    { ...barra, t: T.barra, clic: true },
-    { ...barra, t: T.barra + 0.35 },
+    { ...FUERA, t: 1.6 },
     { ...folio, t: I[1] + T.folio - 0.15 },
     { ...folio, t: I[1] + T.folio - 0.1, clic: true },
     { ...folio, t: I[1] + T.curp - 0.35 },
@@ -231,20 +219,6 @@ function ruta(p: Partial<Record<keyof typeof SEL_VERIFICAR, CajaPunto>>): Parada
     { ...boton, t: I[2] + T.clic + 0.4 },
     { ...reposo, t: I[2] + T.clic + 1.1 },
   ];
-}
-
-// ---------------------------------------------------------------- notas del pitch (no son de la app)
-
-/** Nota al margen: letra del pitch, abajo a la izquierda sobre el rótulo. Dice lo que la página no dice. */
-function Nota({ o, etiqueta, ancho = 600, children }: { o: (c: Cuadro) => number; etiqueta: string; ancho?: number; children: React.ReactNode }) {
-  const v = useValor(o);
-  const y = useValor((c) => mezcla(14, 0, o(c)));
-  return (
-    <motion.div className="pointer-events-none absolute" style={{ left: ZONA.margen, bottom: ZONA.margen + 24, width: ancho, opacity: v, y }}>
-      <p className="text-[28px] leading-tight text-signal">{etiqueta}</p>
-      <p className="mt-2 text-[36px] leading-[1.15] font-semibold tracking-tight text-balance">{children}</p>
-    </motion.div>
-  );
 }
 
 // ---------------------------------------------------------------- escena
@@ -270,8 +244,8 @@ function ConsultaG() {
       ),
     [e, programa],
   );
-  // el layout que mueve los controles: la barra, las filas del resultado, la hoja abierta
-  const puntos = usePuntos("verificar", SEL_VERIFICAR, [e.barra, e.enviada, e.rc, e.cea, beat]);
+  // el layout que mueve los controles: las filas del resultado
+  const puntos = usePuntos("verificar", SEL_VERIFICAR, [e.enviada, e.rc, e.cea, beat]);
   const paradas = useMemo(() => ruta(puntos), [puntos]);
   // la página del ciudadano se monta cuando se acerca su turno (y con `?t=` desde el principio si toca)
   const consultas = useConsultasDeLaPersona();
@@ -283,7 +257,7 @@ function ConsultaG() {
     <div className="absolute inset-0 bg-background">
       <Capa o={(q) => q.rampa(B.entra, A.llega[0], A.llega[1], "inOut") * (1 - q.rampa(B.misDatos, T.corte[0], T.corte[1] - 0.15, "inOut"))}>
         <Camara region={encuadre}>
-          <PaginaReal nombre="verificar" ruta="/panel/verificar" sesion={SESION_FUNCIONARIA} barra={e.barra} quieto={congelado || reducido} className={e.foco ? ANILLO[e.foco] : undefined}>
+          <PaginaReal nombre="verificar" ruta="/panel/verificar" sesion={SESION_FUNCIONARIA} quieto={congelado || reducido} className={e.foco ? ANILLO[e.foco] : undefined}>
             <CuerpoVerificar c={c} codigos={SESION_FUNCIONARIA.purpose_codes} />
           </PaginaReal>
           <CursorFantasma ruta={paradas} tiempo={tCursor} visible={(q) => 1 - q.rampa(B.finanzas, 0, 0.3, "lineal")} />
@@ -296,19 +270,14 @@ function ConsultaG() {
       )}
       {conMisDatos && (
         <Capa o={(q) => q.rampa(B.misDatos, T.corte[0] + 0.15, T.corte[1], "inOut")}>
-          <Camara region={(q) => entreRegiones(LIENZO, MIS_DATOS, q.rampa(B.misDatos, 0.2, 1.4, "inOut"))}>
+          {/* plano completo y quieto: se ve el encabezado real («Mis datos»), que dice de quién es la pantalla */}
+          <Camara region={() => LIENZO}>
             <PaginaReal nombre="mis-datos" ruta="/mis-datos" sesion={null} marco="libre" className={ALTO_MIS_DATOS}>
               <CuerpoMisDatos consultas={consultas} />
             </PaginaReal>
           </Camara>
         </Capa>
       )}
-      <Nota etiqueta="Fuera del trámite" o={(q) => q.rampa(B.finanzas, 0.3, 0.8) * (1 - q.rampa(B.misDatos, 0, 0.4, "lineal"))}>
-        A la Secretaría de Finanzas: ¿tiene adeudos con el estado?
-      </Nota>
-      <Nota etiqueta="Así lo ve la persona" ancho={340} o={(q) => q.rampa(B.misDatos, 0.5, 1.1)}>
-        Mis datos
-      </Nota>
       {/* el rótulo es del pitch: sobre el mapa del acceso va en blanco con halo; sobre las páginas, el de siempre */}
       <Capa o={veAcceso}>
         <Rotulo className={`text-white/75 ${HALO_MAPA}`} />
