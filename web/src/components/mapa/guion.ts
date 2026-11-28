@@ -14,7 +14,7 @@
  * cada sede, sin rutas. Ninguna pausa pasa de ~2.5 s sin movimiento.
  */
 import type { NodeId } from "@/lib/arco/types";
-import { FASE } from "../partitura/simulacion";
+import { FASE } from "@/components/acceso/partitura/simulacion";
 
 export const ESTIRA = 1.8;
 /** fases de una consulta, en segundos desde que sale */
@@ -147,3 +147,21 @@ export function claveDeFase(tc: number): string {
   });
   return `${tramo(t).indice}:${etapas.join("")}`;
 }
+
+/**
+ * Instantes del guion que se pueden anclar fuera del ciclo (el inicio ancla uno por sección):
+ * - `estado`: el estado completo, antes de entrar a la capital.
+ * - `pregunta`: la consulta de SEJUVE ya llegó a Registro Civil y se está verificando.
+ * - `firmado`: el sí firmado de Registro Civil acaba de volver a SEJUVE (su traza verde aún se ve).
+ * - `bloqueo`: la consulta a Finanzas llegó, Finanzas levantó su cerca y la consulta cayó.
+ * - `resumen`: de vuelta a la zona, con el resultado de las tres consultas (el del movimiento reducido).
+ */
+const [RC, , FIN] = SOLICITUDES;
+export const MOMENTOS = {
+  estado: 0.7,
+  // justo antes del cambio de tramo: la cámara ya está en el encuadre con el que se colocan los rótulos
+  pregunta: RC.inicio + F.bajada + 0.29,
+  firmado: RC.inicio + F.fin + 0.3,
+  bloqueo: FIN.inicio + F.bajada + 1.0,
+  resumen: T_QUIETO,
+} as const;
