@@ -29,7 +29,7 @@ cd web && npx tsc --noEmit && npm test && npm run build
 python3 -I <scratchpad>/pitch/servir-csp.py web/out 3396
 node <scratchpad>/pitch/foto-escena.mjs 3396 piloto-h 16 <salida.png> 29177
 ```
-`tsc` limpio; 431 pruebas en 51 archivos pasan; build con 99 hashes de CSP. 49 capturas (1920×1080, 1366×768, tema claro, movimiento reducido), todas con código 0 (sin errores de consola ni de CSP). `pytest` no se corrió: no se tocó Python.
+`tsc` limpio; 431 pruebas en 51 archivos pasan; build con 99 hashes de CSP. 46 capturas (1920×1080, 1366×768, tema claro, movimiento reducido), todas con código 0 (sin errores de consola ni de CSP). `pytest` no se corrió: no se tocó Python.
 
 ## Evidencia ISO / ley
 No aplica.
