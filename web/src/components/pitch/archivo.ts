@@ -4,9 +4,11 @@
  * Archivar NO borra nada: la escena sigue en el registro, se abre con `?escena=<id>` y aparece en la
  * sección «Archivo» de la galería. Para devolver una a la lista, quita su id de `ARCHIVADAS`.
  */
-export const ELEGIDAS: ReadonlySet<string> = new Set(["problema-b", "solucion-a"]);
+export const ELEGIDAS: ReadonlySet<string> = new Set(["gancho-a", "problema-b", "solucion-a"]);
 
 export const ARCHIVADAS: ReadonlySet<string> = new Set([
+  // gancho: se queda el contador (gancho-a)
+  "gancho-c", "gancho-d", "gancho-e", "gancho-f",
   // problema: se queda «Barras y columna» (problema-b)
   "problema-a", "problema-c", "problema-d", "problema-e",
   // solución: se queda el login real (solucion-a); la explicación «Qué es ARCO» entra como opciones nuevas
