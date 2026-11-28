@@ -544,8 +544,8 @@ Por qué ahí:
 
 Qué muestra por consulta: fecha y hora, dependencia que preguntó, a quién le preguntó, finalidad en español,
 fundamento legal, y si fue **permitida o bloqueada**. Mostrar también los intentos bloqueados es lealtad (art. 13):
-"El 28-nov a las 11:03, alguien en SEJUVE intentó consultar tu adeudo de predial a Finanzas sin fundamento. Se
-bloqueó y quedó registrado." Eso es lo que hace que la persona confíe. No muestra el valor de la respuesta ni el
+"El 28-nov a las 11:03, SEJUVE intentó preguntar a Finanzas si tienes adeudos, sin fundamento. Se bloqueó y quedó
+registrado." El tema se dice con el mismo detalle en permitidas y bloqueadas, con etiquetas de una lista cerrada (#76). Eso es lo que hace que la persona confíe. No muestra el valor de la respuesta ni el
 funcionario (decisión en §10).
 
 En producción necesita identificar al ciudadano (Llave Qro, e.firma) y CAPTCHA (C32); en la demo, la CURP sintética.
