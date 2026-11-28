@@ -31,7 +31,7 @@ def cuenta_activa_en_municipio(db: sqlite3.Connection, subject: dict, params: di
 CATALOG = {
     "registro_civil": {"edad_en_rango": edad_en_rango},
     "cea": {"cuenta_activa_en_municipio": cuenta_activa_en_municipio},
-    "finanzas": {},  # adeudo_predial has no policy: always denied (insider-attack demo)
+    "finanzas": {},  # adeudo_refrendo_vehicular has no policy: always denied (insider-attack demo)
 }
 
 
