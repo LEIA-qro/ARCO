@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SUELTO_MS, crearConductor, instanteDe } from "./conductor";
+import { SUELTO_ATRAS_MS, SUELTO_MS, crearConductor, instanteDe } from "./conductor";
 import { CICLO, MOMENTOS, SOLICITUDES, opacidad, tramo } from "./guion";
 import { crearMotor } from "./motor";
 import { progresoDe } from "./scroll";
@@ -62,6 +62,103 @@ describe("conductor por scroll", () => {
     c.progreso(3, 0);
     const r = c.paso(MOMENTOS.estado, 0.016, 1000);
     expect(r - MOMENTOS.estado).toBeLessThanOrEqual(5 * 0.016 + 1e-9);
+  });
+
+  it("al soltar hacia atrás del sentido del scroll espera más que entre dos muescas", () => {
+    const c = crearConductor(ANCLAS);
+    // bajó hasta 1.3: el ancla más cercana (la pregunta) queda ATRÁS del sentido del scroll
+    c.progreso(1.3, 0);
+    let reloj = instanteDe(ANCLAS, 1.3);
+    let ahora = 0;
+    while (ahora < SUELTO_ATRAS_MS - 20) {
+      ahora += 16;
+      const r = c.paso(reloj, 0.016, ahora);
+      expect(r).toBeGreaterThanOrEqual(reloj - 1e-9);
+      reloj = r;
+    }
+    // pasado ese tiempo sí regresa al ancla
+    for (let i = 0; i < 400; i++) reloj = c.paso(reloj, 0.016, (ahora += 16));
+    expect(reloj).toBe(MOMENTOS.pregunta);
+  });
+
+  /** rueda de mouse: escalones de progreso cada `cada` ms; devuelve el reloj y su velocidad por cuadro */
+  function muescas(n: number, cada: number, paso: number, cuadros = 300) {
+    const c = crearConductor(ANCLAS);
+    let reloj = c.inicio();
+    let ahora = 0;
+    let p = 0;
+    const relojes: number[] = [];
+    c.progreso(p, 0);
+    for (let i = 0; i < cuadros; i++) {
+      ahora += 1000 / 60;
+      if (Math.floor(ahora / cada) > Math.floor((ahora - 1000 / 60) / cada) && p < n * paso - 1e-9) c.progreso((p += paso), ahora);
+      reloj = c.paso(reloj, 1 / 60, ahora);
+      relojes.push(reloj);
+    }
+    const vel = relojes.slice(1).map((r, i) => (r - relojes[i]) * 60);
+    return { relojes, vel, c };
+  }
+
+  it("rueda lenta (una muesca cada 350 ms): el reloj nunca regresa entre muescas", () => {
+    // 8 muescas de 100 px en una sección de ~1300 px: de la pregunta hacia el sí firmado
+    const { relojes } = muescas(8, 350, 0.077, 8 * 21 + 20);
+    for (let i = 1; i < relojes.length; i++) expect(relojes[i]).toBeGreaterThanOrEqual(relojes[i - 1] - 1e-9);
+  });
+
+  it("rueda: la velocidad del reloj nunca salta de un cuadro al siguiente (ni al soltar ni al volver)", () => {
+    for (const cada of [60, 250, 350, 800]) {
+      const { vel } = muescas(6, cada, 0.08, 500);
+      expect(Math.abs(vel[0])).toBeLessThan(1);
+      let max = 0;
+      for (let i = 1; i < vel.length; i++) max = Math.max(max, Math.abs(vel[i] - vel[i - 1]));
+      // el conductor anterior cambiaba de 3 a 13 s/s en un solo cuadro al volver a desplazar tras soltar
+      expect(max, `muescas cada ${cada} ms`).toBeLessThan(1);
+    }
+  });
+
+  it("retomar el scroll después de que el reloj regresó al ancla no da tirón", () => {
+    const c = crearConductor(ANCLAS);
+    c.progreso(2.4, 0);
+    let reloj = instanteDe(ANCLAS, 2.4);
+    let ahora = 0;
+    // quieto: regresa hacia el sí firmado (a media caminata)
+    while (ahora < SUELTO_ATRAS_MS + 600) reloj = c.paso(reloj, 1 / 60, (ahora += 1000 / 60));
+    expect(c.velocidad).toBeLessThan(-0.5);
+    // una muesca hacia abajo: el instante del scroll queda ~4 s adelante
+    c.progreso(2.48, ahora);
+    let v = c.velocidad;
+    for (let i = 0; i < 60; i++) {
+      reloj = c.paso(reloj, 1 / 60, (ahora += 1000 / 60));
+      expect(Math.abs(c.velocidad - v)).toBeLessThan(1);
+      v = c.velocidad;
+    }
+  });
+
+  it("Fin (salto de todo el recorrido): llega sin pasarse ni regresar", () => {
+    for (const eventos of [1, 30]) {
+      // 1 evento: salto instantáneo; 30: el navegador anima el salto medio segundo
+      const c = crearConductor(ANCLAS);
+      let reloj = c.inicio();
+      let ahora = 0;
+      const rs: number[] = [];
+      for (let i = 0; i < 600; i++) {
+        ahora += 1000 / 60;
+        if (i < eventos) c.progreso(4 * Math.min(1, (i + 1) / eventos), ahora);
+        rs.push((reloj = c.paso(reloj, 1 / 60, ahora)));
+      }
+      for (let i = 1; i < rs.length; i++) expect(rs[i]).toBeGreaterThanOrEqual(rs[i - 1] - 1e-9);
+      expect(Math.max(...rs)).toBeLessThanOrEqual(MOMENTOS.resumen + 1e-6);
+      expect(rs.at(-1)).toBe(MOMENTOS.resumen);
+    }
+  });
+
+  it("rueda: el reloj termina en el ancla de la sección donde quedó el scroll", () => {
+    const { relojes, c } = muescas(6, 250, 0.08, 600);
+    expect(c.seccion).toBe(0);
+    expect(relojes.at(-1)).toBe(MOMENTOS.estado);
+    const { relojes: r2, c: c2 } = muescas(8, 250, 0.08, 600);
+    expect(c2.seccion).toBe(1);
+    expect(r2.at(-1)).toBe(MOMENTOS.pregunta);
   });
 
   it("avisa el cambio de sección una vez (movimiento reducido)", () => {

@@ -1,12 +1,21 @@
+"use client";
 import Link from "next/link";
+import { Copy, CreditCard, ShieldX } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { cn } from "cn";
+import { ArcoLockup } from "@/components/brand/logo";
+import { BorderBeam } from "@/components/magic/border-beam";
+import { Marquee } from "@/components/magic/marquee";
+import { NumberTicker } from "@/components/magic/number-ticker";
+import { TextAnimate } from "@/components/magic/text-animate";
 import { Reveal } from "@/components/motion/reveal";
+import hero from "./hero.module.css";
 
 /**
  * Textos que flotan sobre el mapa del inicio. Cada momento es un bloque sin posición propia: la página
  * lo coloca sobre el mapa y el mapa ancla, para esa sección, un instante del guion (guion.ts, MOMENTOS).
- * Los hechos salen de BLUEPRINT.md (predicados §2, ejemplo de aserción y guion del pitch §5). Datos
- * sintéticos: nada de esto es una consulta real.
+ * La historia va del problema a lo que es ARCO y a lo que deja; no narra la consulta paso a paso (eso
+ * lo hace el mapa). Cifras: solo las de doc/pitch-analytics.md, con su fuente. Datos sintéticos.
  */
 
 /** Botón principal: mismo peso que el de la pantalla de acceso (marino; claro en oscuro). */
@@ -34,46 +43,122 @@ function Bloque({ children, ancho = "max-w-[34rem]", className }: { children: Re
   );
 }
 
+/** Sección donde manda el contenido (el mapa queda atenuado detrás): ancho completo, sin velo propio. */
+function Lienzo({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("w-full max-w-[84rem]", HALO)}>
+      <Reveal className={cn("flex flex-col gap-8 md:gap-12", className)}>{children}</Reveal>
+    </div>
+  );
+}
+
+/** Las siglas, una por fila: inicial y lo que despliega. */
+const SIGLAS = [
+  ["A", "rquitectura", "de"],
+  ["R", "esguardo", "y"],
+  ["C", "onsulta", ""],
+  ["O", "ficial", ""],
+] as const;
+
 export function MomentoInicio() {
   return (
     <Bloque ancho="max-w-[44rem]">
-      <h1 className="text-balance text-[clamp(3rem,1rem+6vw,6rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-brand dark:text-foreground">
-        Verificar sin copiar.
+      <h1 className={cn(hero.lockup, "text-brand dark:text-foreground")}>
+        <ArcoLockup className="-my-[calc(var(--alto)*0.125)] -ml-[calc(var(--alto)*0.025)] h-(--alto) w-auto [--alto:clamp(6rem,3.5rem+8vw,11.5rem)] [filter:drop-shadow(0_0_14px_var(--background))]" />
       </h1>
-      <p className={cn(APOYO, "max-w-[32rem]")}>Una dependencia le pregunta a otra y recibe un sí o un no, firmado. Ningún documento viaja.</p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Link href="/acceso/" className={ACCION_PRINCIPAL}>
-          Entrar
-        </Link>
-        <Link href="/pitch/" className={ACCION_SECUNDARIA}>
-          Ver la presentación
-        </Link>
-      </div>
-    </Bloque>
-  );
-}
-
-export function MomentoPregunta() {
-  return (
-    <Bloque>
-      <div className="flex flex-col gap-2">
-        <p className={APOYO}>SEJUVE le pregunta a Registro Civil:</p>
-        <h2 className={TITULO}>¿Tiene entre 18 y 29 años?</h2>
-      </div>
-      <p className={APOYO}>Con una finalidad registrada y su fundamento legal.</p>
-      <p className={DATO}>
-        SEJUVE-JUVENTUDES-2026 <span className="whitespace-nowrap">· LPDPPSO Qro, art. 64 fr. II</span>
+      <p
+        aria-label="Arquitectura de Resguardo y Consulta Oficial"
+        className="flex flex-col text-[clamp(1.5rem,1rem+1.9vw,2.875rem)] leading-[1.12] tracking-[-0.025em]"
+      >
+        {SIGLAS.map(([inicial, palabra, nexo]) => (
+          <span key={inicial} aria-hidden className={hero.fila}>
+            <span className={cn(hero.inicial, "font-semibold text-brand dark:text-foreground")}>{inicial}</span>
+            <span className={cn(hero.palabra, "text-foreground/70")}>
+              {palabra}
+              {nexo && <span className="text-foreground/45"> {nexo}</span>}
+            </span>
+          </span>
+        ))}
       </p>
+      <div className={cn(hero.resto, "flex flex-col gap-5 md:gap-6")}>
+        <p className={APOYO}>Verificar sin copiar.</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Link href="/acceso/" className={ACCION_PRINCIPAL}>
+            Entrar
+          </Link>
+          <Link href="/pitch/" className={ACCION_SECUNDARIA}>
+            Ver la presentación
+          </Link>
+        </div>
+      </div>
     </Bloque>
   );
 }
 
-export function MomentoFirmado() {
+/** Tarjeta opaca sobre el mapa (sin desenfoque de fondo: el mapa se anima detrás). */
+const TARJETA = "relative overflow-hidden rounded-xl border border-border bg-card/90 [text-shadow:none]";
+const FUENTE = "text-sm text-muted-foreground md:text-base";
+const CIFRA = "font-semibold leading-none tracking-[-0.04em] tabular-nums text-brand dark:text-foreground";
+
+/** Frase que entra palabra por palabra al llegar a pantalla; con movimiento reducido, texto fijo. */
+function Frase({ children, className }: { children: string; className?: string }) {
+  const quieto = useReducedMotion();
+  if (quieto) return <p className={className}>{children}</p>;
+  return (
+    <TextAnimate as="p" by="word" animation="blurInUp" duration={0.9} once className={className}>
+      {children}
+    </TextAnimate>
+  );
+}
+
+const DOCUMENTOS = ["Acta de nacimiento", "CURP", "Comprobante de domicilio", "Identificación oficial"] as const;
+
+function Copias({ reverse }: { reverse?: boolean }) {
+  return (
+    <Marquee reverse={reverse} repeat={4} className="p-0 [--duration:32s] [--gap:0.75rem]">
+      {DOCUMENTOS.map((d) => (
+        <span key={d} className="inline-flex items-center gap-2 rounded-lg border border-border bg-card/90 px-3 py-2 text-sm text-foreground/80 md:text-base">
+          <Copy aria-hidden className="size-4 text-muted-foreground" />
+          {d}
+        </span>
+      ))}
+    </Marquee>
+  );
+}
+
+/** Hoy: el problema. Cifra de doc/pitch-analytics.md (beat 1), con su fuente. */
+export function MomentoHoy() {
+  return (
+    <Lienzo>
+      <div className="flex flex-col gap-4 md:gap-5">
+        <h2 className={TITULO}>Cada trámite pide tus documentos otra vez.</h2>
+        <p className={APOYO}>Y cada dependencia se queda con su copia.</p>
+      </div>
+      <div aria-hidden className="-ml-5 flex w-screen flex-col gap-3 [text-shadow:none] [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] sm:-ml-8 lg:-ml-[clamp(2rem,5vw,6rem)]">
+        <Copias />
+        <Copias reverse />
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+          <NumberTicker value={12.6} decimalPlaces={1} aria-label="12.6" className={cn(CIFRA, "text-[clamp(4rem,2rem+7vw,9rem)] tracking-[-0.04em]")} />
+          <p className={cn(APOYO, "max-w-[24rem] pb-[0.4em]")}>trámites por persona al año. Querétaro, primer lugar nacional.</p>
+        </div>
+        <p className={FUENTE}>INEGI, ENCIG 2025. Población urbana de 18 años y más.</p>
+      </div>
+    </Lienzo>
+  );
+}
+
+/** Qué es ARCO, en una frase. El mapa corre la consulta completa mientras se llega aquí. */
+export function MomentoArco() {
   return (
     <Bloque>
-      <h2 className="text-[clamp(3.5rem,1rem+6vw,6rem)] font-semibold leading-none tracking-[-0.04em] text-ok">Sí.</h2>
-      <p className={APOYO}>Registro Civil contesta con su firma. El acta se queda en su sistema.</p>
-      <p className={DATO}>edad_en_rango_18_29: true · firma EdDSA</p>
+      <h2 className={TITULO}>ARCO conecta a las dependencias.</h2>
+      <Frase className={APOYO}>Una pregunta y la otra contesta sí o no, firmado. Ningún documento viaja.</Frase>
+      <p className={cn(TARJETA, "flex items-center gap-3 self-start px-4 py-3 text-base text-foreground md:text-lg")}>
+        <CreditCard aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        Como la terminal de un comercio: solo recibe «aprobado».
+      </p>
     </Bloque>
   );
 }
@@ -81,19 +166,71 @@ export function MomentoFirmado() {
 export function MomentoBloqueo() {
   return (
     <Bloque>
-      <h2 className="text-[clamp(3rem,1rem+5vw,6rem)] font-semibold leading-none tracking-[-0.04em] text-blocked">Bloqueada.</h2>
-      <p className={APOYO}>SEJUVE le pregunta a la Secretaría de Finanzas por adeudos con el estado, sin una finalidad autorizada. La consulta llega y la Secretaría la rechaza.</p>
-      <p className={DATO}>decision: deny</p>
+      <h2 className={TITULO}>Sin finalidad autorizada, no hay respuesta.</h2>
+      <div className={cn(TARJETA, "flex items-center gap-4 self-start px-5 py-4")}>
+        <ShieldX aria-hidden className="size-7 shrink-0 text-blocked" />
+        <div className="flex flex-col gap-0.5">
+          <p className="text-lg font-semibold text-blocked md:text-xl">Rechazada</p>
+          <p className="text-base text-foreground/80 md:text-lg">SEJUVE pregunta a la Secretaría de Finanzas por adeudos con el estado.</p>
+        </div>
+        <BorderBeam size={90} duration={5} borderWidth={1.5} colorFrom="var(--blocked)" colorTo="transparent" />
+      </div>
+      <p className={APOYO}>La consulta llega, la Secretaría la rechaza y el intento queda registrado.</p>
     </Bloque>
   );
 }
 
+/** Lo que deja cada consulta: tres afirmaciones, sin cajas. */
+const DEJA = [
+  { titulo: "Cero copias.", detalle: "Tus documentos se quedan con quien los emitió." },
+  { titulo: "Todo queda registrado.", detalle: "Una bitácora encadenada: si alguien borra un registro, se nota." },
+  { titulo: "Tú lo puedes ver.", detalle: "Quién consultó tus datos, cuándo y para qué.", href: "/mis-datos/" },
+] as const;
+
+export function MomentoDeja() {
+  return (
+    <Lienzo>
+      <h2 className={APOYO}>Lo que deja cada consulta</h2>
+      <ul className="grid gap-x-12 gap-y-10 md:grid-cols-3">
+        {DEJA.map((d) => (
+          <li key={d.titulo} className="flex flex-col gap-3 border-t border-foreground/25 pt-6">
+            <p className="text-balance text-[clamp(2rem,1.2rem+2.2vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-brand dark:text-foreground">{d.titulo}</p>
+            <p className="max-w-[24rem] text-pretty text-lg leading-snug text-foreground/75 md:text-xl">{d.detalle}</p>
+            {"href" in d && (
+              <Link href={d.href} className={cn(ACCION_SECUNDARIA, "h-11 self-start md:h-11")}>
+                Ver mis datos
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Lienzo>
+  );
+}
+
+/** Cierre: por qué importa. Cifras de doc/pitch-analytics.md (beat 3), cada una con su fuente y cohorte. */
 export function MomentoCierre() {
   return (
-    <Bloque>
-      <h2 className={TITULO}>Cada consulta queda en una bitácora encadenada.</h2>
-      <p className={APOYO}>Quién preguntó, a quién y para qué; la respuesta no se guarda. Si alguien borra un registro, la cadena se rompe y se nota.</p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <Lienzo>
+      <h2 className="max-w-[16ch] text-balance text-[clamp(2.5rem,1rem+5vw,6rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-brand dark:text-foreground">
+        Una copia que no existe no se puede robar.
+      </h2>
+      <dl className="flex flex-wrap gap-x-16 gap-y-8">
+        <div className="flex max-w-[20rem] flex-col gap-2">
+          <dd className={cn(CIFRA, "whitespace-nowrap text-[clamp(2.25rem,1rem+3vw,4rem)]")}>
+            <span className="mr-[0.25em] text-[0.45em] font-medium tracking-normal text-muted-foreground">USD</span>
+            <NumberTicker value={2.76} decimalPlaces={2} aria-label="2.76" className="tracking-[-0.04em] text-inherit dark:text-inherit" /> M
+          </dd>
+          <dt className={FUENTE}>cuesta en promedio una brecha de datos en Latinoamérica. IBM, 2024.</dt>
+        </div>
+        <div className="flex max-w-[20rem] flex-col gap-2">
+          <dd className={cn(CIFRA, "whitespace-nowrap text-[clamp(2.25rem,1rem+3vw,4rem)]")}>
+            <NumberTicker value={60} aria-label="60" className="tracking-[-0.04em] text-inherit dark:text-inherit" /> %
+          </dd>
+          <dt className={FUENTE}>de las brechas involucran el factor humano. Verizon DBIR, 2025.</dt>
+        </div>
+      </dl>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Link href="/acceso/" className={ACCION_PRINCIPAL}>
           Entrar
         </Link>
@@ -101,9 +238,6 @@ export function MomentoCierre() {
           Ver la presentación
         </Link>
       </div>
-      <Link href="/mis-datos/" className={cn(ACCION_SECUNDARIA, "self-start text-muted-foreground")}>
-        ¿Quién consultó mis datos?
-      </Link>
-    </Bloque>
+    </Lienzo>
   );
 }
