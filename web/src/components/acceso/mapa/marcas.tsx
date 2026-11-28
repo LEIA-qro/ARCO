@@ -27,9 +27,9 @@ export type Rol = "consulta" | "custodio" | "presencia";
 export type EstadoSede = "reposo" | "origen" | "destino" | "decidiendo" | "si" | "no" | "bloqueo";
 
 /** altura del poste y radio de la cabeza, en px */
-export const ALTURA: Record<Rol, number> = { consulta: 54, custodio: 42, presencia: 22 };
-export const RADIO: Record<Rol, number> = { consulta: 13, custodio: 11.5, presencia: 6 };
-const HUELLA: Record<Rol, number> = { consulta: 12, custodio: 11, presencia: 6 };
+export const ALTURA: Record<Rol, number> = { consulta: 62, custodio: 50, presencia: 26 };
+export const RADIO: Record<Rol, number> = { consulta: 15, custodio: 13.5, presencia: 7 };
+const HUELLA: Record<Rol, number> = { consulta: 14, custodio: 13, presencia: 7 };
 /** radio de la cerca del bloqueo, en px */
 export const CERCA_R = 26;
 
@@ -84,7 +84,7 @@ export function Poste({ g }: { g: Geo }) {
       x2={g.sCabeza.x}
       y2={g.sCabeza.y}
       className={g.rol === "presencia" ? "stroke-muted-foreground/70" : "stroke-foreground/75"}
-      strokeWidth={g.rol === "presencia" ? 2 : 3}
+      strokeWidth={g.rol === "presencia" ? 2.25 : 3.5}
       strokeLinecap="round"
     />
   );
