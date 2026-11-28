@@ -32,12 +32,13 @@ function Figure({ value, tone }: { value: number; tone?: "blocked" | "ok" }) {
   );
 }
 
-export function KpiStrip({ events, className }: { events: readonly HubEvent[]; className?: string }) {
+/** `from` (s): el escenario cuenta desde que se abrió, para no mostrar historial con los carriles vacíos. */
+export function KpiStrip({ events, from, className }: { events: readonly HubEvent[]; from?: number; className?: string }) {
   const s = usePanelState();
-  const since = s.sessionStart ? s.sessionStart / 1000 - 1 : 0;
+  const since = from ?? (s.sessionStart ? s.sessionStart / 1000 - 1 : 0);
   const scoped = useMemo(() => events.filter((e) => e.ts >= since), [events, since]);
   const c = useMemo(() => countEvents(scoped), [scoped]);
-  const alteraciones = new Set(s.chainChecks.filter((x) => !x.ok).map((x) => x.breakAt)).size;
+  const alteraciones = new Set(s.chainChecks.filter((x) => !x.ok && x.at / 1000 >= since).map((x) => x.breakAt)).size;
   const items: { label: string; value: number; tone?: "blocked"; note?: string }[] = [
     // por diseño SEJUVE nunca recibe el documento ni el dato fuente; lo que sí recibe (un sí/no
     // firmado por requisito) también es dato personal (BLUEPRINT §2.Q5), por eso se cuenta aparte

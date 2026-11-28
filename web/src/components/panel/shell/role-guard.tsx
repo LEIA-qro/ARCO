@@ -24,7 +24,7 @@ export function RoleGuard({ pathname, children }: { pathname: string; children: 
   if (allowed.includes(s.role)) return <>{children}</>;
   const owner = ROLES[allowed[0]];
   return (
-    <Blocked title={`Esta vista es de ${owner.nombre}`} body={ROLES[s.role].noVe}>
+    <Blocked title={`Esta vista es de ${owner.nombre}`} body={`Estás como ${ROLES[s.role].nombre}. ${ROLES[s.role].noVe}`}>
       {s.demo && <Button onClick={() => setRole(owner.id)}>Cambiar a {owner.nombre}</Button>}
       <Button variant="outline" nativeButton={false} render={<Link href={ROLES[s.role].home} />}>
         Ir a tu inicio

@@ -33,7 +33,7 @@ export interface Role {
   nodo: "sejuve";
   home: string;
   nav: NavEntry[];
-  /** qué no ve, dicho en una línea (A.5.3 Segregación de funciones) */
+  /** qué no ve, en segunda persona, para la guarda (A.5.3 Segregación de funciones) */
   noVe: string;
 }
 
@@ -48,7 +48,7 @@ export const ROLES: Record<RoleId, Role> = {
       { href: "/panel/verificar", label: "Verificar", icon: ScanSearch },
       { href: "/panel/tramites", label: "Mis trámites", icon: ListChecks },
     ],
-    noVe: "No ve la bitácora, a otras personas ni la red.",
+    noVe: "No ves la bitácora ni a otras personas.",
   },
   supervisor: {
     id: "supervisor",
@@ -60,7 +60,7 @@ export const ROLES: Record<RoleId, Role> = {
       { href: "/panel/equipo", label: "Equipo", icon: Users },
       { href: "/panel/alertas", label: "Alertas", icon: Bell, alerts: true },
     ],
-    noVe: "No consulta ni ve el valor de las respuestas.",
+    noVe: "No consultas ni ves el valor de las respuestas.",
   },
   dpo: {
     id: "dpo",
@@ -75,7 +75,7 @@ export const ROLES: Record<RoleId, Role> = {
       { href: "/panel/evidencia", label: "Evidencia", icon: Package },
       { href: "/panel/politicas", label: "Políticas", icon: Scale },
     ],
-    noVe: "No consulta a ningún ciudadano.",
+    noVe: "No consultas a ningún ciudadano.",
   },
   admin: {
     id: "admin",
@@ -87,7 +87,7 @@ export const ROLES: Record<RoleId, Role> = {
       { href: "/panel/nodo", label: "Nodo", icon: Server },
       { href: "/panel/nodo/incidentes", label: "Incidentes técnicos", icon: TriangleAlert },
     ],
-    noVe: "No ve consultas, resultados, finalidades ni seudónimos.",
+    noVe: "No ves consultas, resultados, finalidades ni seudónimos.",
   },
 };
 

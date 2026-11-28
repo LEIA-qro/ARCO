@@ -239,7 +239,7 @@ export function DemoStage() {
   return (
     <div className="flex h-[calc(100svh-5.5rem)] min-h-[600px] flex-col">
       <div className="border-b px-5 pt-3 pb-3 md:px-8">
-        <KpiStrip events={events} />
+        <KpiStrip events={stageEvents} from={since} />
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section aria-label="Pantalla del rol" className="flex min-h-0 flex-col border-b lg:w-[38%] lg:border-r lg:border-b-0">
