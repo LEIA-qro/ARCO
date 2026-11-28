@@ -20,7 +20,7 @@ export const T = {
   vacioContrasena: "Escribe tu contraseña.",
   vacioCodigo: "Escribe los 6 dígitos del código.",
 
-  demoTab: "Modo demo",
+  demoTab: "Demo",
   accesoTab: "Acceso",
   demoTitulo: "Entrar como",
   entrando: "Entrando…",
