@@ -89,8 +89,10 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 
 ### Antes del freeze (08:00 del sábado)
 Estado revisado el 28 nov a las 00:50 contra `main` @ c8de4de. Cada issue abierto tiene un comentario con lo que le falta.
-- [ ] [#113](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/113) KEY-01 (llaves con 0644) y UNS-02 (comprobante de la web sin la aserción firmada y con la hora del navegador): arreglo en curso en `fix/pentest-113`. La suite de Pasaye (`rob/crypto-bypass-113`) necesita su PR
-- [ ] [#91](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/91) CAPTCHA autoalojado: merge del PR [#114](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/114) cuando su CI esté en verde
+- [ ] [#113](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/113) KEY-01 (llaves 0600) y UNS-02 (comprobante con la aserción firmada y sus horas reales) ya están en `main` ([#123](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/123)). Falta:
+  - El PR de la suite de Pasaye (`rob/crypto-bypass-113`). Antes hay que invertir sus dos pruebas que dan KEY-01 y UNS-02 por vulnerables.
+  - Abrir "Ver comprobante" en la web y mirarlo en pantalla.
+  - En `/pitch`, el "· vence" del comprobante (`expiresAt` en `siFirmado`).
 - [ ] [#102](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/102) Recortar `doc/pitch.md` a ≤395 palabras (hoy ~540) y elegir la versión final de `/pitch`
 - [ ] [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo después del último merge de la web, laptop de repuesto probada y USB con wheelhouse y web compilada
 - [ ] Pulidos menores que quedan: [#93](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/93) (filas por folio en Mis trámites, folio parcial en ⌘K), [#94](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/94) (menú de la portada a 375 px) y [#95](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/95) (`__` en el fundamento de las políticas firmadas)
@@ -123,14 +125,14 @@ Estado revisado el 28 nov a las 00:50 contra `main` @ c8de4de. Cada issue abiert
 - [x] [#21](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/21) Cabeceras de seguridad
 - [x] [#22](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/22) Scripts de ataque + `pentest_report` (`attacks/`, integrado en `evidencia.zip` vía PR #61)
 - [x] [#97](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/97) Pentest del despliegue: `/events` con sesión y CSP sin `'unsafe-inline'` ([#110](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/110)); suite pública y autenticada local ([#120](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/120))
-- [ ] [#113](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/113) Pentest de llaves, canales sin firma y bypass de cifrado: 2 hallazgos en arreglo; falta el PR de la suite
+- [ ] [#113](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/113) Pentest de llaves, canales sin firma y bypass de cifrado: los 2 hallazgos están arreglados ([#123](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/123)); falta el PR de la suite
 - [ ] *Should:* [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo + laptop de repuesto
 
 ### Felipe, UI
 - [ ] Página de inicio (✅ integrada en `/`) y **presentación del pitch dentro de la web** (`/pitch` abre el laboratorio de escenas, [#115](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/115); falta la versión final, [#102](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/102)). Las cifras y el análisis con que abre el pitch los entrega Diego Perea; ver `web/STACK.md`
 - [x] [#24](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/24) Visualizador de red (`/panel/red` y portada)
 - [x] [#25](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/25) Pantalla del funcionario + Modo demo (`/panel/verificar`, `/panel/ataques`, `/panel/demo`)
-- [ ] [#91](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/91) CAPTCHA autoalojado (PR [#114](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/114))
+- [x] [#91](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/91) CAPTCHA autoalojado en `/acceso` y `/mis-datos` ([#114](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/114), [#125](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/125))
 
 ### Después de la entrega (etiqueta `post-entrega`)
 Quedan documentados; en el pitch se dicen como "en producción".

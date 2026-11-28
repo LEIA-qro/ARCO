@@ -16,5 +16,9 @@
 ## Cómo se probó
 Revisión del código para cada punto (rutas y líneas en cada comentario). Conteo aproximado del guion: ~540 palabras en las líneas habladas de `doc/pitch.md`.
 
+## Actualización 01:30
+- #123 (KEY-01 y UNS-02) y #114/#125 (CAPTCHA) ya están en `main`. Están marcados así en `WORKPLAN.md`.
+- La suite de #113 sigue solo en `rob/crypto-bypass-113`, sin PR. Dos de sus pruebas dan KEY-01 y UNS-02 por vulnerables: hay que invertirlas antes del PR.
+
 ## Pendiente
 Lo de la sección "Antes del freeze" de `WORKPLAN.md`.
