@@ -269,8 +269,107 @@
       ]
     },
     {
+      "id": "que-es",
+      "titulo": "Qué es ARCO",
+      "ventana_guion": "0:50–1:10",
+      "voz": "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial. Funciona como una terminal bancaria: el comercio nunca se queda con tu cuenta, solo recibe un 'aprobado' del banco.",
+      "opciones": [
+        {
+          "id": "que-es-a",
+          "nombre": "Copiar o verificar",
+          "tipo": "hibrida",
+          "se_ve": "Dos dependencias y un expediente. Hoy: el expediente se copia y las copias se juntan en SEJUVE. Con ARCO: las copias se van, el expediente no se mueve, sale una pregunta y vuelve un sí firmado. Arriba, «Copiar» se tacha y queda «Verificar».",
+          "pasa": [
+            "SEJUVE, Registro Civil y un expediente",
+            "Cinco copias viajan y se apilan en SEJUVE",
+            "Las copias se van; «Copiar» tachado, «Verificar»",
+            "Sale la pregunta de edad hacia el expediente",
+            "Vuelve el sí firmado; el expediente sigue en su lugar"
+          ],
+          "pieza_real": "nueva (idea del contraste de cs/landing-5, inicio/contraste.tsx)",
+          "costo": "bajo",
+          "riesgo": "Repite la imagen de las copias del momento «problema»; si el problema ya las mostró, aquí sobra la primera mitad.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "que-es-b",
+          "nombre": "Anatomía de una consulta",
+          "tipo": "datos",
+          "se_ve": "Una sola consulta despiezada sobre un hilo vertical: la pregunta de sí o no con su finalidad, la política firmada que la autoriza, el sí firmado y el registro en las dos bitácoras. Solo tipografía.",
+          "pasa": [
+            "La pregunta y su finalidad",
+            "La política firmada y su fundamento",
+            "El sí, firmado con Ed25519",
+            "La misma transacción en las bitácoras de SEJUVE y de Registro Civil"
+          ],
+          "pieza_real": "nueva (datos de config/global_config.yaml)",
+          "costo": "bajo",
+          "riesgo": "Es la que más texto lleva; cuatro clics en 20 s obligan a ir rápido.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "que-es-c",
+          "nombre": "El conector",
+          "tipo": "hibrida",
+          "se_ve": "Un plano: Registro Civil es un recinto con su sistema y sus expedientes dentro; el conector de ARCO se monta sobre la frontera y lee el sistema (solo lectura). Entra una pregunta de SEJUVE, sale un sí firmado; los expedientes no cruzan.",
+          "pasa": [
+            "El recinto de Registro Civil con sus expedientes",
+            "El conector cae sobre la frontera y se conecta al sistema: solo lectura",
+            "SEJUVE pregunta; el conector lee un renglón",
+            "Sale el sí firmado"
+          ],
+          "pieza_real": "nueva",
+          "costo": "medio",
+          "riesgo": "Es la más técnica: explica dónde vive ARCO, no por qué importa.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "que-es-d",
+          "nombre": "Como una terminal bancaria",
+          "tipo": "datos",
+          "se_ve": "La analogía en dos renglones tipográficos con la misma geometría: arriba, en gris, Comercio y Banco (vuelve «aprobado», tu cuenta se queda); abajo, SEJUVE y Registro Civil (vuelve un sí firmado, tu acta se queda). Sin tarjetas ni terminales dibujadas.",
+          "pasa": [
+            "Comercio pregunta al Banco y recibe «aprobado»; la cuenta se queda",
+            "Debajo entran SEJUVE y Registro Civil",
+            "La pregunta va, el sí firmado vuelve; el acta se queda"
+          ],
+          "pieza_real": "nueva",
+          "costo": "bajo",
+          "riesgo": "Sigue siendo una analogía: dice a qué se parece ARCO más que qué es.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "que-es-e",
+          "nombre": "Del expediente sale un sí",
+          "tipo": "hibrida",
+          "se_ve": "Acercamiento al dato: a la izquierda un acta de prueba completa en Registro Civil; llega la pregunta de SEJUVE, se ilumina un solo renglón (la fecha de nacimiento), el resto se apaga y lo único que cruza es un «Sí» enorme, firmado.",
+          "pasa": [
+            "El expediente entero, en su dueño",
+            "Llega la pregunta; se lee un renglón y lo demás se apaga",
+            "Cruza una sola palabra: sí, firmado"
+          ],
+          "pieza_real": "nueva (CURP de DATOS_PRUEBA)",
+          "costo": "bajo",
+          "riesgo": "Muestra un acta de prueba en pantalla: lleva el rótulo de simulación y datos que empiezan con XX.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        }
+      ],
+      "porque": "Felipe pidió una explicación de qué es ARCO en sí, antes del login y de la demo, separada de la solución en uso.",
+      "choques": []
+    },
+    {
       "id": "solucion",
-      "titulo": "Solución",
+      "titulo": "Solución: entrar a ARCO",
       "ventana_guion": "0:50–1:10",
       "voz": "Funciona como una terminal bancaria: el comercio nunca se queda con tu cuenta, solo recibe un 'aprobado' del banco.",
       "opciones": [
@@ -280,9 +379,9 @@
           "tipo": "ui",
           "se_ve": "La pantalla de acceso real de ARCO de principio a fin, con la proporción del producto (mapa 2/3, panel 1/3, sin CAPTCHA): el cursor escribe una cuenta de prueba de SEJUVE, da clic en «Continuar», entra el código y queda «Verificando…» mientras el mapa muestra a SEJUVE preguntar a Registro Civil y a CEA y recibir los dos sí en verde.",
           "pasa": [
-           "Plano completo: el login vacío y el mapa que baja del estado a la capital",
-           "La cámara se acerca al formulario; el cursor escribe usuario y contraseña y se queda sobre «Continuar»",
-           "Clic en «Continuar»: paso del código, seis dígitos y «Verificando…»; plano completo y el mapa corre las dos consultas firmadas"
+            "Plano completo: el login vacío y el mapa que baja del estado a la capital",
+            "La cámara se acerca al formulario; el cursor escribe usuario y contraseña y se queda sobre «Continuar»",
+            "Clic en «Continuar»: paso del código, seis dígitos y «Verificando…»; plano completo y el mapa corre las dos consultas firmadas"
           ],
           "pieza_real": "FormularioAcceso (web/src/components/acceso/formulario.tsx) y el Diorama vía MapaPitch, en escenas/acceso-real.tsx",
           "costo": "bajo",
