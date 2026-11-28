@@ -99,7 +99,7 @@ export function PantallaAcceso() {
       {/* display: decorativo y fuera del orden de Tab */}
       <section aria-hidden="true" inert className="hidden bg-muted md:sticky md:top-0 md:block md:h-dvh dark:bg-card">
         <motion.div
-          className="h-full px-[clamp(2rem,3.6vw,4.5rem)] pt-[clamp(1.75rem,4vh,3.5rem)] pb-[clamp(1.5rem,3.5vh,3rem)]"
+          className="h-full"
           animate={{ opacity: saliendo ? 0 : 1 }}
           transition={{ duration: dur.base, ease: ease.in }}
         >
