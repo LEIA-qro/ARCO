@@ -34,7 +34,7 @@
 
 ### `[2:10–2:35]` Valor Legal, Operativo y Económico
 *Visual `/pitch`: tarjetas cinéticas **`USD $2.76M`** brecha LATAM · **`258 días`** (IBM 2024) · **`60%`** factor humano (DBIR 2025) → clic en botón `evidencia.zip`.*
-> "ARCO destraba la coordinación entre dependencias porque nadie cede su base ni su padrón. Cada consulta aplica por diseño los artículos 19 y 33 de la ley estatal y genera evidencia para ISO 27001 exportable con un clic, reduciendo semanas de auditoría a segundos. Y en presupuesto, es contención pura de gasto: cero licencias, cero nube, menos almacenamiento duplicado y mitigación de riesgo frente a brechas que en Latinoamérica promedian **~3 millones de dólares**."
+> "ARCO destraba la coordinación entre dependencias porque nadie cede su base ni su padrón. Cada consulta aplica por diseño los artículos 19 y 33 de la ley estatal y genera evidencia para ISO 27001 exportable con un clic, reduciendo semanas de auditoría a segundos. Y en presupuesto, es contención pura de gasto: menos almacenamiento duplicado y mitigación de riesgo frente a brechas que en Latinoamérica cuestan en promedio **casi 3 millones de dólares por cada incidente de filtración**."
 
 ### `[2:35–3:00]` Viabilidad + Call-Back Circular al Contador
 *Visual `/pitch`: **`1 de cada 5 queretanos`** (~504 mil jóvenes 18–29, Censo 2020) + badge **X-Road** (`>1,345` años laborales/año) → regreso al **contador vivo** (`~1.85M intentos`) → logo **ARCO: Verificar sin copiar**.*
