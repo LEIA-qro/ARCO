@@ -33,11 +33,11 @@ export function AuditoriaMarco({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background text-[16px] text-foreground">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-2 sm:gap-3 px-4 sm:px-6">
           <ArcoGlyph className="size-8 shrink-0 text-brand dark:text-foreground" />
           <span className="text-[17px] font-semibold tracking-[-0.01em]">Auditoría</span>
           {sesion && (
-            <div className="ml-auto flex min-w-0 items-center gap-1.5">
+            <div className="ml-auto flex min-w-0 items-center gap-0 sm:gap-1.5">
               {rutaCambioRol(sesion) && (
                 <Button variant="ghost" size="sm" className="h-8 gap-1.5" nativeButton={false} render={<Link href={rutaCambioRol(sesion)!} />}>
                   <ArrowLeft className="size-4" aria-hidden />
