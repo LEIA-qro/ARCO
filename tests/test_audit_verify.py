@@ -189,3 +189,30 @@ def test_empty_db_and_concurrent_wal_read(tmp_path, monkeypatch):
     assert len(entries_open) == 1
     log.close()
 
+
+
+def test_custodian_down_is_not_reported_as_tampering(arco, tmp_path, monkeypatch):
+    """An unreachable custodian has no entry for that tx_id; the requester logged "unavailable"."""
+    from node import peers
+
+    async def post(node_id, path, payload, **kw):
+        if node_id == "cea":
+            raise httpx.ConnectError("connection refused")
+        return await arco["post"](node_id, path, payload, **kw)
+
+    monkeypatch.setattr(peers, "post", post)
+    assert _post(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE}).status_code == 200
+    report = verify.verify_all(data_dir=tmp_path)
+    assert report["reconciliation"]["status"] == "OK", report["reconciliation"]["issues"]
+
+
+def test_unavailable_with_a_custodian_record_is_still_a_mismatch(tmp_path, monkeypatch):
+    """If the custodian did log the query, "unavailable" on the requester side doesn't hide it."""
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    sej = AuditLog("sejuve")
+    cea = AuditLog("cea")
+    sej.append({"tx_id": "tx-1", "direction": "out", "peer": "cea", "decision": "sent", "req_hash": "r1"})
+    cea.append({"tx_id": "tx-1", "direction": "in", "peer": "sejuve", "decision": "allow", "req_hash": "r1"})
+    sej.append({"tx_id": "tx-1", "direction": "in", "peer": "cea", "decision": "unavailable", "req_hash": "r1"})
+    report = verify.verify_all(data_dir=tmp_path, node_ids=("sejuve", "cea"))
+    assert {i["code"] for i in report["reconciliation"]["issues"]} == {"DECISION_MISMATCH"}

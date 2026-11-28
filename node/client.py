@@ -1,4 +1,5 @@
 """Requester side: build, sign, seal and send one query; verify the answer."""
+import httpx
 from fastapi import HTTPException
 from pydantic import ValidationError
 
@@ -37,7 +38,16 @@ async def query_custodian(*, me: str, custodian: str, purpose_code: str, policy_
     events.emit(node=me, kind="query_out", peer=custodian, purpose_code=purpose_code,
                 tx_id=req.jti, iso=["A.5.14"])
 
-    resp_env = await peers.post(custodian, "/v1/query", env, client_id=me)
+    try:
+        resp_env = await peers.post(custodian, "/v1/query", env, client_id=me)
+    except httpx.HTTPError as exc:
+        # BLUEPRINT §1 row 16: a custodian that is down or answers with an HTTP error never takes the
+        # other custodians' answers with it. The case goes to document review, as today. Nothing
+        # came back, so there is nothing to verify; the requester logs that it got no answer and
+        # verify.py doesn't count the missing custodian entry as tampering.
+        reason = "CUSTODIAN_ERROR" if isinstance(exc, httpx.HTTPStatusError) else "CUSTODIAN_UNAVAILABLE"
+        audit.append({**base, "direction": "in", "decision": "unavailable", "reason": reason})
+        return {"status": "unavailable", "reason": reason, "tx_id": req.jti}
     try:
         response = Envelope.model_validate(resp_env, strict=True)
         if response.from_ != custodian or response.to != me:

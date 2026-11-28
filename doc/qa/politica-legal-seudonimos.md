@@ -49,7 +49,7 @@ Para leer en 10 minutos antes del pitch. Felipe contesta este tema (BLUEPRINT §
 ### 6. ¿Y si una dependencia de plano no quiere entrar, o su nodo está caído?
 **Di:** "Son dos casos. Si no quiere entrar, no hay política para ella y el sistema niega por default. Si su nodo está caído, la consulta falla. En los dos el trámite regresa a revisión de documentos, como hoy. Nunca queda peor que el proceso actual."
 **Repo:** negar por default (BLUEPRINT §2.Q3); regreso al proceso manual si el custodio no responde (BLUEPRINT §1 fila 16); cobertura parcial con regreso al proceso actual (BLUEPRINT §1 fila 11).
-**Límite honesto:** hoy un nodo caído tumba toda la verificación: el transporte lanza el error (`node/peers.py:18-22`), `/api/verify` no lo atrapa (`node/app.py:239-249`) y se pierde también la respuesta del otro custodio. El repo no dice cómo obligar a una dependencia a participar (hueco H7).
+**Ya en `main`:** si un custodio está caído o contesta con error HTTP, esa respuesta sale como "no respondió" (`unavailable`, `node/client.py`) y la del otro custodio sí llega; `verify.py` no lo cuenta como alteración. **Límite honesto:** el nodo espera hasta 5 s por custodio, uno tras otro. El repo no dice cómo obligar a una dependencia a participar (hueco H7).
 
 ---
 

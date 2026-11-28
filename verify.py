@@ -128,7 +128,15 @@ def reconcile_logs(entries_by_node: dict[str, list[dict]]) -> dict:
         custodian_recs = [
             r for r in records if r["node"] == custodian and r.get("direction") == "in"
         ]
+        req_final = [
+            r for r in records
+            if r["node"] == requester and r.get("direction") == "in"
+        ]
         if not custodian_recs:
+            # The custodian was down or answered with an HTTP error (node/client.py): the requester
+            # logged that it got no answer, so the custodian never recording the query is expected.
+            if req_final and req_final[-1].get("decision") == "unavailable":
+                continue
             issues.append({
                 "tx_id": tx_id,
                 "code": "MISSING_CUSTODIAN_LOG",
@@ -147,10 +155,6 @@ def reconcile_logs(entries_by_node: dict[str, list[dict]]) -> dict:
                 "req_hashes": sorted(req_hashes),
             })
 
-        req_final = [
-            r for r in records
-            if r["node"] == requester and r.get("direction") == "in"
-        ]
         cust_decision = custodian_recs[-1].get("decision")
         if req_final and req_final[-1].get("decision") != cust_decision:
             issues.append({
