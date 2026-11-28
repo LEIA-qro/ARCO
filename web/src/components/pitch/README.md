@@ -139,8 +139,8 @@ Ejemplos completos (la vara de calidad): `escenas/gancho/gancho-a.tsx` (datos), 
 Usa el `Diorama` de `@/components/mapa` (no se copia el mapa). Desde el 28-nov se pinta con la maqueta neon de
 `/acceso/` (edificios en WebGL, pines de color, rótulos en Poppins, arcos), gobernada por el mismo guion de siempre
 (`components/mapa/guion.ts`), así que los segundos de las escenas siguen valiendo: zoom del estado a la zona 1.4→3.8 s;
-Registro Civil sale 5.40 s, el sí sale a 7.02 y llega a SEJUVE a 8.01 (verde, «FIRMADO» bajo el rótulo); CEA sale
-10.61 s y vuelve ~13.2 s; Finanzas sale 15.82 s, la consulta llega a 16.81 y ahí se pone roja («RECHAZÓ»); el arco se
+Registro Civil sale 5.40 s, el sí sale a 7.02 y llega a SEJUVE a 8.01 (verde, el color verde bajo el rótulo); CEA sale
+10.61 s y vuelve ~13.2 s; Finanzas sale 15.82 s, la consulta llega a 16.81 y ahí se pone roja (el color rojo); el arco se
 sostiene hasta 19.1 s; resumen 21.63 s (`MOMENTOS.resumen`, `T_QUIETO`); vuelta al estado ~24.8 s.
 
 - **`escala`**: los rótulos de la maqueta miden 12–20 px, pensados para pantalla. `MapaPitch` pinta el mapa en una caja
@@ -153,7 +153,7 @@ sostiene hasta 19.1 s; resumen 21.63 s (`MOMENTOS.resumen`, `T_QUIETO`); vuelta 
   (gancho-b, problema-c, valor-c, cierre-c, consulta-b, consulta-d) usan puntos medidos en captura con su `zona` y la
   `escala` por omisión: si cambia la cámara del motor, la escala o la zona, hay que medir otra vez.
 - **Una consulta a la vez**: el guion es secuencial. `MapasParalelos` (consulta-a/b/d) monta dos mapas, uno por
-  custodio; en el de CEA, Registro Civil ya aparece «FIRMADO» desde que sale la consulta (el guion ya lo resolvió).
+  custodio; en el de CEA, Registro Civil ya aparece el color verde desde que sale la consulta (el guion ya lo resolvió).
   Pendiente del motor: una opción para que un mapa muestre solo una consulta.
 - **WebGL**: hasta 6 mapas con edificios en WebGL por página; del 7.º en adelante, ciudad en 2D (más cara por cuadro).
   Ninguna escena monta más de dos a la vez.

@@ -28,7 +28,7 @@ export const SEDES: readonly Sede[] = [
   { id: "sejuve", siglas: "SEJUVE", lat: 20.62041, lon: -100.39708, papel: "consulta", lados: ["arriba", "izq", "abajo", "der"] },
   { id: "registro_civil", siglas: "REGISTRO CIVIL", lat: 20.59559, lon: -100.39338, papel: "custodio", lados: ["izq", "arriba", "abajo", "der"] },
   { id: "cea", siglas: "CEA", lat: 20.55875, lon: -100.41429, papel: "custodio", lados: ["izq", "abajo", "der", "arriba"] },
-  { id: "finanzas", siglas: "FINANZAS", lat: 20.59077, lon: -100.39643, papel: "custodio", lados: ["der", "abajo", "arriba", "izq"] },
+  { id: "finanzas", siglas: "SECRETARÍA DE FINANZAS", lat: 20.59077, lon: -100.39643, papel: "custodio", lados: ["der", "abajo", "arriba", "izq"] },
   { id: "dif", siglas: "DIF", lat: 20.59476, lon: -100.39055, papel: "presencia", lados: ["der", "arriba", "abajo", "izq"] },
   { id: "ameq", siglas: "AMEQ", lat: 20.58536, lon: -100.39137, papel: "presencia", lados: ["der", "abajo", "izq", "arriba"] },
   { id: "usebeq", siglas: "USEBEQ", lat: 20.56511, lon: -100.36951, papel: "presencia", lados: ["der", "abajo", "arriba", "izq"] },

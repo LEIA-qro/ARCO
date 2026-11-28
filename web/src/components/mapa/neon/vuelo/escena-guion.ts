@@ -12,7 +12,9 @@ import { MUNICIPIOS } from "../../municipios";
 import { pintarCanto, pintarCiudad2D } from "./maqueta";
 import { ajustarCapas, arco, curvaDe, prepararMaqueta, rotular, type Capas, type Marca } from "./escena";
 import { prepararCamaraGuion } from "./camara-guion";
-import { alturasGuion, arcosGuion, cercania, esProtagonista, LEYENDA, lucesGuion, relieveGuion } from "./guion-neon";
+import { alturasGuion, arcosGuion, cercania, esProtagonista, lucesGuion, relieveGuion } from "./guion-neon";
+import { mezclarHex } from "./escena-acceso";
+import { VUELO } from "./partitura";
 import { ids } from "./sedes-vuelo";
 
 export interface OpcionesGuion {
@@ -64,7 +66,8 @@ export function crearGuionNeon(capas: Capas, font: string, op: OpcionesGuion = {
       pintarCanto(lateral, p, espesor, area.w, area.h);
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, area.w, area.h);
-      const luces = lucesGuion(tc);
+      // sin subtítulos: Finanzas se tiñe de rojo (edificio y pin) cuando rechaza
+      const luces = lucesGuion(tc).map((l, i) => (l.signo === "bloqueo" && ids[i] !== "sejuve" ? { ...l, color: mezclarHex(l.color, VUELO.color.bloqueo, 0.85) } : l));
       if (!maqueta.gpu?.pintar(p, alturas, espesor, luces)) {
         pintarCiudad2D(c, p, ciudad, alturas, espesor, new Map(ids.map((id, i) => [id, luces[i]])), area.w, area.h);
       }
@@ -80,7 +83,6 @@ export function crearGuionNeon(capas: Capas, font: string, op: OpcionesGuion = {
         marcas.push({
           color: luz.color, fuerza: luz.fuerza, signo: luz.signo, id, pin, techo,
           tenue: luz.tenue,
-          sub: protagonista && id !== "sejuve" && luz.signo ? LEYENDA[luz.signo] : undefined,
           prioridad: (protagonista ? 10 : 0) + luz.fuerza + (luz.signo ? 1 : 0),
         });
       }

@@ -10,8 +10,9 @@
  * - Posición: al lado de la cabeza del pin, centrada en vertical con ella (o arriba / abajo), probando los
  *   lados preferidos de cada sede, luego diagonales, luego más lejos (`colocar` de rotulos.ts). Si no cabe
  *   sin encimarse, no se dibuja.
- * - Segunda línea de estado bajo la sigla, alineada con ella, en la fuente del sitio (Geist) a
- *   máx(14, fs × 0.72). El mapa anterior solo tenía "Bloqueada"; aquí se conservan las palabras de la maqueta.
+ * - Sin línea de estado: el mapa no escribe "firmado", "rechazó" ni nada parecido; el resultado se lee por
+ *   el color y la marca del pin (escena.ts). La única segunda línea es la del nombre largo de la Secretaría
+ *   de Finanzas ("SECRETARÍA DE" / "FINANZAS"), en la misma letra, tamaño y color que la primera.
  */
 import type { Area } from "../../camara";
 import { cajaDe, colocar, type Caja, type Colocado, type Rotulo } from "../../rotulos";
@@ -21,15 +22,17 @@ import { escribir, fondoRotulo } from "./halo";
 import { SEDES_VUELO, type SedeVuelo } from "./sedes-vuelo";
 
 /**
- * ÚNICO lugar del texto de los rótulos legacy. Lo que no está aquí usa el `rotulo` de sedes-vuelo.ts (ya
- * son siglas). El mapa anterior decía "FINANZAS"; el resto de la web usa "Secretaría de Finanzas" (PR 128):
- * para cambiarlo basta esta línea.
+ * ÚNICO lugar del texto de los rótulos legacy, en renglones. Lo que no está aquí usa el `rotulo` de
+ * sedes-vuelo.ts (ya son siglas) en un renglón. La Secretaría de Finanzas se nombra completa, como en el
+ * resto de la web, partida en dos renglones para que no choque ni se salga con el tamaño de protagonista.
  */
-const SIGLAS: Partial<Record<SedeVuelo, string>> = {
-  finanzas: "FINANZAS",
-  "sti-gobierno-digital": "STI",
+const SIGLAS: Partial<Record<SedeVuelo, readonly string[]>> = {
+  finanzas: ["SECRETARÍA DE", "FINANZAS"],
+  "sti-gobierno-digital": ["STI"],
 };
-export const siglaLegacy = (id: SedeVuelo): string => SIGLAS[id] ?? SEDES_VUELO[id].rotulo;
+export const renglonesLegacy = (id: SedeVuelo): readonly string[] => SIGLAS[id] ?? [SEDES_VUELO[id].rotulo];
+/** el nombre en una línea (pruebas, accesibilidad) */
+export const siglaLegacy = (id: SedeVuelo): string => renglonesLegacy(id).join(" ");
 
 type Papel = "consulta" | "custodio" | "presencia";
 /** los papeles del mapa anterior: SEJUVE pregunta, tres custodios, el resto solo está */
@@ -63,7 +66,6 @@ export interface PinRotulado {
 }
 
 interface Memoria {
-  sans: string;
   /** lado que ganó en el cuadro anterior: se prueba primero para que el rótulo no salte de lado */
   lado: Map<SedeVuelo, Lado>;
 }
@@ -82,32 +84,29 @@ function ladoDe(c: Colocado, r: Rotulo): Lado | null {
  */
 export function rotularLegacy(c: CanvasRenderingContext2D, pines: PinRotulado[], area: Area, font: string, arcos: readonly { x: number; y: number }[] = []): Caja[] {
   let memoria = memorias.get(c);
-  if (!memoria) memorias.set(c, (memoria = { sans: getComputedStyle(c.canvas).fontFamily || "system-ui, sans-serif", lado: new Map() }));
+  if (!memoria) memorias.set(c, (memoria = { lado: new Map() }));
   const fs = cuerpoLegacy(area.w);
-  const fsub = Math.max(14, Math.round(fs * 0.72));
+  const fpresencia = Math.max(14, Math.round(fs * 0.72));
   const y0 = area.seguro.y0;
   const local = (q: { x: number; y: number }) => ({ x: q.x, y: q.y - y0 });
   c.save();
   c.textBaseline = "alphabetic";
 
-  const fuente = (f: number, sub = false) => {
-    c.font = "600 " + f + "px " + (sub ? memoria.sans : font);
-    c.letterSpacing = sub ? "0px" : (f * INTERLETRA).toFixed(2) + "px";
+  const fuente = (f: number) => {
+    c.font = "600 " + f + "px " + font;
+    c.letterSpacing = (f * INTERLETRA).toFixed(2) + "px";
   };
   const rotulos: Rotulo[] = [];
   const cabezas: Caja[] = [];
   for (const { marca: n, radio } of pines) {
     const papel = papelDe(n.id);
-    const f = papel === "presencia" ? fsub : papel === "consulta" ? Math.round(fs * 1.1) : fs;
-    const texto = siglaLegacy(n.id);
+    const f = papel === "presencia" ? fpresencia : papel === "consulta" ? Math.round(fs * 1.1) : fs;
+    const [texto, segundo] = renglonesLegacy(n.id);
     fuente(f);
     // `colocar` estima el ancho con caracteres × cuerpo × em: se le da el em medido para que la caja sea exacta
     const em = c.measureText(texto).width / (texto.length * f);
-    let sub: Rotulo["sub"];
-    if (n.sub) {
-      fuente(fsub, true);
-      sub = { texto: n.sub.texto, f: fsub, em: c.measureText(n.sub.texto).width / (n.sub.texto.length * fsub) };
-    }
+    // el segundo renglón del nombre (solo la Secretaría de Finanzas) va en el hueco `sub` de `colocar`
+    const sub: Rotulo["sub"] = segundo ? { texto: segundo, f, em: c.measureText(segundo).width / (segundo.length * f) } : undefined;
     const previo = memoria.lado.get(n.id);
     const lados = ladosDe(n.id);
     rotulos.push({
@@ -151,18 +150,16 @@ export function rotularLegacy(c: CanvasRenderingContext2D, pines: PinRotulado[],
       c.globalAlpha = n.tenue ?? 1;
       if (!texto) {
         const w = ancho(r), x0 = p.anchor === "end" ? x - w : p.anchor === "middle" ? x - w / 2 : x;
-        fondoRotulo(c, { x0, x1: x0 + w, y0: y - r.f * 0.78, y1: y + (r.sub ? r.sub.f * 1.25 : 0) + r.f * 0.12 });
+        fondoRotulo(c, { x0, x1: x0 + w, y0: y - r.f * 0.78, y1: y + (r.sub ? r.sub.f * 1.1 : 0) + r.f * 0.12 });
         return;
       }
       const lado = ladoDe(p, r);
       if (lado) memoria.lado.set(n.id, lado);
       c.textAlign = p.anchor === "start" ? "left" : p.anchor === "end" ? "right" : "center";
       fuente(r.f);
-      escribir(c, r.texto, x, y, r.f, papelDe(n.id) === "presencia" ? TINTA.presencia : TINTA.fuerte, trazo);
-      if (r.sub && n.sub) {
-        fuente(r.sub.f, true);
-        escribir(c, r.sub.texto, x, y + r.sub.f * 1.25, r.sub.f, n.sub.color, trazo);
-      }
+      const tinta = papelDe(n.id) === "presencia" ? TINTA.presencia : TINTA.fuerte;
+      escribir(c, r.texto, x, y, r.f, tinta, trazo);
+      if (r.sub) escribir(c, r.sub.texto, x, y + r.sub.f * 1.1, r.sub.f, tinta, trazo);
       const caja = cajaDe2(r, p);
       cajas.push({ ...caja, y0: caja.y0 + y0, y1: caja.y1 + y0 });
     });

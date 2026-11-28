@@ -8,7 +8,7 @@
  * - Entrada (una sola vez): el estado completo y la cámara baja a la zona de las sedes.
  * - Vuelta (se repite sin fin, alternando A y B):
  *   1. SEJUVE pregunta a Registro Civil. En A responde un sí firmado (verde, ✓); en B un "no" firmado
- *      (trazo punteado, gris claro, ○ y la palabra NO). Nunca rojo: un "no" es una respuesta válida.
+ *      (trazo punteado, gris claro, ○). Nunca rojo: un "no" es una respuesta válida.
  *   2. SEJUVE pregunta a CEA: sí firmado.
  *   3. SEJUVE pregunta a la Secretaría de Finanzas: la consulta llega y no entra. Sin una sola palabra:
  *      al impacto la cola del arco se tiñe de rojo, la cámara se sacude apenas y el rojo corre de regreso
@@ -19,8 +19,8 @@
  * - La cámara nunca salta: cada tramo se funde con el siguiente y una deriva lenta la mantiene en
  *   movimiento. La vuelta termina en el mismo encuadre en que empieza.
  *
- * La bitácora no guarda el valor del sí/no: el valor solo lo lleva la respuesta a SEJUVE. Por eso la
- * palabra SÍ/NO va en el custodio que la firma y en la marca de SEJUVE, nunca como "bitácora: sí".
+ * El mapa no escribe estados (ni "firmado" ni "rechazó"): todo se lee por color, forma y movimiento.
+ * La bitácora no guarda el valor del sí/no: el valor solo lo lleva la respuesta a SEJUVE (su marca).
  */
 import type { Area } from "../../camara";
 import { clamp01 } from "../../escena";
@@ -214,19 +214,21 @@ export interface LuzAcceso {
   /** opacidad del pin y su rótulo */
   tenue: number;
   marca: MarcaAcceso | null;
-  sub: { texto: string; tono: Tono } | null;
-  /** opacidad de la marca y la segunda línea (entran y salen sin salto) */
+  /** opacidad de la marca (entra y sale sin salto) */
   realce: number;
   /** 0–1: cuánto se tiñe de rojo la sede (pin y edificio); solo Finanzas tras rechazar */
   alerta: number;
 }
 
-/** la palabra bajo el custodio con resultado y la forma del pin (no solo el color) */
-export const LEYENDA_ACCESO: Record<Respuesta, { marca: MarcaAcceso; texto: string | null }> = {
-  si: { marca: { forma: "visto", tono: "ok" }, texto: "SÍ · FIRMADO" },
-  no: { marca: { forma: "anillo", tono: "no" }, texto: "NO · FIRMADO" },
-  // el rechazo no lleva palabra: se cuenta con la cola, el color y la sacudida
-  rechazo: { marca: { forma: "raya", tono: "blocked" }, texto: null },
+/**
+ * La marca del pin de cada resultado. El mapa no escribe el estado (sin subtítulos): se entiende por el
+ * color y la forma: ✓ verde = sí firmado; ○ gris (y la vuelta punteada) = "no" firmado, sin rojo;
+ * − rojo (con la cola que retrocede y Finanzas teñida) = rechazo.
+ */
+export const MARCAS_ACCESO: Record<Respuesta, MarcaAcceso> = {
+  si: { forma: "visto", tono: "ok" },
+  no: { forma: "anillo", tono: "no" },
+  rechazo: { forma: "raya", tono: "blocked" },
 };
 
 const entra = (x: number, dur = 0.35) => suave(x / dur);
@@ -259,7 +261,7 @@ function foco(u: number, consultas: readonly ConsultaAcceso[]) {
 export function lucesAcceso(t: number): LuzAcceso[] {
   const m = instanteAcceso(t);
   const base = (id: SedeVuelo): LuzAcceso => ({
-    id, color: SEDES_VUELO[id].color, fuerza: 0, tenue: PROTAGONISTAS.includes(id) ? 1 : TENUE.otras, marca: null, sub: null, realce: 0, alerta: 0,
+    id, color: SEDES_VUELO[id].color, fuerza: 0, tenue: PROTAGONISTAS.includes(id) ? 1 : TENUE.otras, marca: null, realce: 0, alerta: 0,
   });
   const luces = ids.map(base);
   const de = (id: SedeVuelo) => luces[ids.indexOf(id)];
@@ -293,9 +295,7 @@ export function lucesAcceso(t: number): LuzAcceso[] {
     // el resultado en el custodio: al firmar (sale la respuesta) o al rechazar (llega la pregunta)
     const decide = c.vuelta ? FA.subida : FA.bajada;
     if (a >= decide) {
-      const ley = LEYENDA_ACCESO[c.respuesta];
-      cu.marca = ley.marca;
-      cu.sub = ley.texto ? { texto: ley.texto, tono: ley.marca.tono } : null;
+      cu.marca = MARCAS_ACCESO[c.respuesta];
       cu.realce = Math.min(entra(a - decide), borrado);
       if (!c.vuelta) cu.alerta = Math.min(entra(a - decide, RETRO.impacto), borrado);
     }
@@ -308,8 +308,7 @@ export function lucesAcceso(t: number): LuzAcceso[] {
       }
       const llego = r - c.vuelta.duracion;
       if (llego >= 0 && u < siguiente + 0.6) {
-        sejuve.marca = LEYENDA_ACCESO[c.respuesta].marca;
-        sejuve.sub = null;
+        sejuve.marca = MARCAS_ACCESO[c.respuesta];
         sejuve.realce = Math.min(entra(llego), 1 - suave((u - siguiente) / 0.6), borrado);
       }
     } else {
@@ -317,8 +316,7 @@ export function lucesAcceso(t: number): LuzAcceso[] {
       const x = a - FA.bajada - T_REGRESO;
       if (x >= 0 && x < BREVE + 0.6) {
         const k = Math.min(entra(x, 0.2), 1 - suave((x - BREVE) / 0.6));
-        sejuve.marca = LEYENDA_ACCESO.rechazo.marca;
-        sejuve.sub = null;
+        sejuve.marca = MARCAS_ACCESO.rechazo;
         sejuve.realce = k;
         fuerzaSejuve = Math.max(fuerzaSejuve, 0.7 * k);
       }
