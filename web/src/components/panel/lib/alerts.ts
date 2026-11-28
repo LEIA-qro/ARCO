@@ -69,6 +69,8 @@ export function useAlertWatcher() {
       if (s.rol === "admin" && a.type !== "incidente") continue; // el admin solo ve los técnicos
       const ruta = rutaDeSuceso(s.rol, a.tx_id);
       toast.error(alertTitle(a), {
+        // mismo texto, mismo aviso: una ráfaga deja uno solo en vez de apilar siete iguales
+        id: `aviso:${alertTitle(a)}`,
         description: `${reasonLabel(a.code)} · quedó en la bitácora`,
         duration: 6000,
         toasterId: "panel",
