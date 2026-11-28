@@ -21,7 +21,7 @@ interface FileSpec {
 
 export const FILES: FileSpec[] = [
   { name: "audit_log.jsonl", proves: "Cada consulta, con su hash y el de la anterior", control: "A.8.15" },
-  { name: "chain_verification.json", proves: "Resultado firmado de recorrer la cadena", control: "A.8.15" },
+  { name: "chain_verification.json", proves: "Resultado de recorrer la cadena", control: "A.8.15" },
   { name: "reconciliation.json", proves: "Lo que registra cada lado del mismo tx_id", control: "A.8.15" },
   { name: "checkpoints.json", proves: "Puntos de control atestiguados", control: "C21" },
   { name: "policy_snapshot.yaml", proves: "Políticas vigentes y sus firmas (2 de 3)", control: "A.5.15 · A.5.31" },

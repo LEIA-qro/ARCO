@@ -37,20 +37,20 @@ export function KpiStrip({ events, className }: { events: readonly HubEvent[]; c
   const since = s.sessionStart ? s.sessionStart / 1000 - 1 : 0;
   const scoped = useMemo(() => events.filter((e) => e.ts >= since), [events, since]);
   const c = useMemo(() => countEvents(scoped), [scoped]);
-  const evidencias = useMemo(() => scoped.reduce((n, e) => n + e.iso.length, 0), [scoped]);
   const alteraciones = new Set(s.chainChecks.filter((x) => !x.ok).map((x) => x.breakAt)).size;
   const items: { label: string; value: number; tone?: "blocked"; note?: string }[] = [
-    { label: "Documentos copiados", value: 0 },
-    { label: "Datos personales recibidos por SEJUVE", value: 0 },
+    // por diseño SEJUVE nunca recibe el documento ni el dato fuente; lo que sí recibe (un sí/no
+    // firmado por requisito) también es dato personal (BLUEPRINT §2.Q5), por eso se cuenta aparte
+    { label: "Documentos o datos fuente recibidos por SEJUVE", value: 0 },
+    { label: "Sí/no firmados recibidos", value: c.permitidas },
     { label: "Consultas bloqueadas", value: c.bloqueadas, tone: "blocked" },
     { label: "Alteraciones detectadas", value: alteraciones, tone: "blocked" },
-    { label: "Evidencias ISO", value: evidencias },
   ];
   return (
     <dl className={`grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:flex lg:flex-wrap lg:gap-0 ${className ?? ""}`} aria-live="polite">
       {items.map((it, i) => (
         <div key={it.label} className={`min-w-0 lg:pr-8 ${i ? "lg:border-l lg:pl-6" : ""}`}>
-          <dt className="min-h-[2.5em] max-w-[18ch] text-[13px] leading-tight text-muted-foreground">{it.label}</dt>
+          <dt className="min-h-[2.5em] max-w-[24ch] text-[13px] leading-tight text-muted-foreground">{it.label}</dt>
           <dd className="mt-1.5">
             <Figure value={it.value} tone={it.tone} />
           </dd>
