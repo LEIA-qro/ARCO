@@ -11,6 +11,7 @@
 - Fuera el segundo cuadro del detalle. Los ~6.9 s del cierre y los 54.8 s de la escena no cambian.
 
 ## Decisiones
+- Retoque 06:10: la fecha de la tarjeta va en una pastilla (fondo `muted`, totalmente redondeada) con un reloj (`Clock`) a la izquierda. La pastilla son clases sobre el `<time>` real y el reloj es un injerto; solo en la tarjeta, no en la ficha del formulario. La tarjeta abierta termina en y≈971 del lienzo (margen seguro 984).
 - No es 1:1 con el producto (autorizado por Felipe) y el producto no se toca. Reales: `MarcoMisDatos`, `TusConsultas` (la fila) y `FormularioDenuncia` (la pantalla a la que lleva ese botón en el producto). Del pitch, injertados con portales dentro de los nodos reales: el glifo del perfil y el desplegable con el botón (`Button` + `BOTON_PRINCIPAL` + `T.denunciar` del producto). En el producto la fila no se despliega: abre el detalle y el botón vive ahí.
 - Sin nombre en el perfil: los datos simulados no traen uno; solo glifo + CURP.
 - El desplegable escribe `height` por ref con el reloj del pitch (excepción a «no animes height»): es un nodo chico y así es determinista y reversible.

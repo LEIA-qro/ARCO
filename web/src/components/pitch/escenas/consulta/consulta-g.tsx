@@ -41,14 +41,14 @@ import { ALTO_MIS_DATOS, ANILLO, CuerpoDenuncia, CuerpoIncidencia, CuerpoVerific
 import { Capa } from "./comun";
 
 const BEATS = [
-  { dur: 0.8, hold: 1.5 }, //  0 · el acceso real, plano completo («entramos a ARCO»)
-  { dur: 5.2 }, //             1 · usuario, contraseña, código y entra: el login se disuelve en el panel (encadena)
+  { dur: 0.8 }, //             0 · el acceso real, plano completo (encadena: un solo clic entra a la demo)
+  { dur: 5.2, delay: 0.7 }, // 1 · usuario, contraseña, código y entra: el login se disuelve en el panel (encadena)
   { dur: 2.6 }, //             2 · ya dentro: el panel completo; la cámara va al contenido (encadena)
   { dur: 4.6, hold: 3 }, //    3 · teclea folio, CURP y cuenta
   { dur: 3.2, hold: 9 }, //    4 · «Verificar»; llegan los dos sí
   { dur: 3.0, hold: 15 }, //   5 · plano completo; Finanzas: bloqueada
-  { dur: 2.6, hold: 1.6 }, //  6 · /mis-datos/: quién consultó (una incidencia); la tarjeta se despliega
-  { dur: 1.2, hold: 1.5 }, //  7 · clic en «Denunciar esta consulta»: el formulario real de denuncia
+  { dur: 2.6 }, //             6 · /mis-datos/: quién consultó (una incidencia); la tarjeta se despliega (encadena)
+  { dur: 1.2, delay: 1.6, hold: 1.5 }, // 7 · clic en «Denunciar esta consulta»: el formulario real de denuncia
 ] as const;
 /** índice de cada beat */
 const B = { acceso: 0, entra: 1, dentro: 2, teclea: 3, verifica: 4, finanzas: 5, misDatos: 6, denuncia: 7 } as const;
@@ -336,12 +336,12 @@ export const consultaG: Escena = {
   Componente: ConsultaG,
   notas: [
     "Cada usuario entra con un perfil específico para que solo vea y consulte lo que le corresponde.",
-    "(clic; corre solo hasta el formulario)",
+    "(sigue solo hasta el formulario)",
     "(sigue solo)",
     "En segundos se valida el trámite sin guardar documentos…",
     "(clic) …no hay nada que robar porque el dato nunca se quedó aquí.",
     "(clic) ¿Y si una cuenta comprometida o un error intenta consultar algo fuera de sus facultades? ARCO lo frena antes de que salga un solo dato y deja evidencia en ambas instituciones.",
     "(clic) Finalmente, cualquier ciudadano puede entrar a ver quién consultó su información…",
-    "(clic) …y denunciar cualquier abuso al instante.",
+    "…y denunciar cualquier abuso al instante.",
   ],
 };

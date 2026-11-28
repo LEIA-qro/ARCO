@@ -7,7 +7,7 @@
  * Por qué no `Portal`: guarda sus pasos en el historial del navegador, pide un CAPTCHA y espera a la
  * simulación con relojes reales. El paso de la lista es de presentación y recibe todo por props.
  */
-import { Flag, UserRound } from "lucide-react";
+import { Clock, Flag, UserRound } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "cn";
@@ -65,6 +65,7 @@ export function CuerpoMisDatos({ consultas, soloBloqueada = false }: { consultas
  *   que devuelve el rastreador simulado, y el formulario de denuncia (`FormularioDenuncia`), que es la
  *   pantalla a la que lleva «Denunciar esta consulta» en el producto.
  * - Del pitch, injertado DENTRO de los nodos reales (portales): el glifo de perfil junto a la CURP y
+ *   el reloj de la fecha (que va en una pastilla, con clases) y
  *   el desplegable de la tarjeta con el botón de denunciar (el `Button` y el estilo del producto, con
  *   su texto). En el producto la fila no se despliega: abre el detalle, y el botón vive ahí.
  * - Con clases desde afuera: la página más grande (`ESCALA_INCIDENCIA`), y fuera la cuenta de
@@ -72,8 +73,10 @@ export function CuerpoMisDatos({ consultas, soloBloqueada = false }: { consultas
  */
 export const ESCALA_INCIDENCIA = 2.3;
 const COMUN = "[&_header_span+a]:hidden [&_main]:pt-8";
+/** la fecha de la tarjeta, en una pastilla (el reloj se injerta dentro): se reconoce sin leerla */
+const FECHA_EN_PASTILLA = "[&_li_time]:inline-flex [&_li_time]:items-center [&_li_time]:gap-1.5 [&_li_time]:rounded-full [&_li_time]:bg-muted [&_li_time]:py-1 [&_li_time]:pr-3 [&_li_time]:pl-2";
 /** la lista: la barra de sesión pasa a ser el perfil (glifo + CURP, a la izquierda) */
-export const SOLO_INCIDENCIA = `${COMUN} [&_h1+p]:hidden [&_ul+p]:hidden [&_p+button]:hidden [&_h1]:text-[1.125rem] [&_h1]:text-muted-foreground [&_main>div>div:first-child]:justify-start [&_main>div>div:first-child]:gap-3 [&_main>div>div:first-child>p]:text-[17px] [&_li>button>svg]:duration-300`;
+export const SOLO_INCIDENCIA = `${COMUN} [&_h1+p]:hidden [&_ul+p]:hidden [&_p+button]:hidden [&_h1]:text-[1.125rem] [&_h1]:text-muted-foreground [&_main>div>div:first-child]:justify-start [&_main>div>div:first-child]:gap-3 [&_main>div>div:first-child>p]:text-[17px] [&_li>button>svg]:duration-300 ${FECHA_EN_PASTILLA}`;
 /** con la tarjeta abierta, su chevron apunta hacia abajo */
 export const INCIDENCIA_ABIERTA = "[&_li>button>svg]:rotate-90";
 /** el formulario: sin la barra «Atrás / Salir» */
@@ -132,6 +135,10 @@ export function CuerpoIncidencia({ consultas, abre }: { consultas: ConsultaCiuda
         <span className="order-first grid size-11 shrink-0 place-items-center rounded-full bg-secondary text-brand dark:text-signal-ink">
           <UserRound className="size-6" aria-hidden="true" />
         </span>
+      </Injerto>
+      {/* el reloj de la pastilla de la fecha */}
+      <Injerto raiz={raiz} selector="main li time" dep={lista.length}>
+        <Clock className="order-first size-4 shrink-0" aria-hidden="true" />
       </Injerto>
       {/* la acción, dentro de la misma tarjeta */}
       <Injerto raiz={raiz} selector="main li" dep={lista.length}>

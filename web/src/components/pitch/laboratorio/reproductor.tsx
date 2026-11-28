@@ -82,7 +82,9 @@ export function Reproductor({ escena, hermanos, alCambiarOpcion, alSalir }: Prop
       const r = reloj.current;
       if (!r) return;
       if (AVANZA.has(e.key)) r.avanzar();
-      else if (RETROCEDE.has(e.key)) r.retroceder();
+      else if (RETROCEDE.has(e.key)) {
+        if (!r.retroceder()) r.ir(0);
+      }
       else if (e.key === "ArrowUp") otra(-1);
       else if (e.key === "ArrowDown") otra(1);
       else if (e.key === "Escape") alSalir();
