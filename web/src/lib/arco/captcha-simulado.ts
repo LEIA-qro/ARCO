@@ -6,9 +6,9 @@
  * vea y se use igual que el sistema real (mismo aspecto, mismas reglas de vencimiento y de un solo
  * uso). Con el hub (`?fuente=hub`) la web usa siempre el desafío del servidor (`captcha.ts`).
  *
- * El dibujo imita al del nodo: 5 caracteres de un alfabeto sin ambiguos, trazados como paths
- * (nunca `<text>`), con rotación, desplazamiento, temblor en cada punto y trazos de ruido; se
- * entrega como `data:image/svg+xml;base64,…` (cabe en la CSP `img-src 'self' data:`).
+ * El dibujo se parece al del nodo (5 caracteres de un alfabeto sin ambiguos, trazados como paths,
+ * con rotación, desplazamiento y ruido, tinta oscura sobre fondo transparente), pero es SVG: el nodo
+ * entrega un PNG (`node/captcha_png.py`) y el componente acepta los dos como `data:` URI.
  */
 import { CaptchaError, type CaptchaCodigo, type Desafio, type FuenteCaptcha, type PaseCaptcha, type PropositoCaptcha, type TipoCaptcha } from "./captcha";
 
