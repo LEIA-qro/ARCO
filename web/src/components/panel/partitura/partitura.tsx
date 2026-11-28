@@ -11,18 +11,23 @@
  */
 import { motion, useAnimationFrame, useMotionValue, useReducedMotion } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CONFIG_FIRMADA } from "@/lib/arco/config-firmada";
 import { reasonLabel } from "@/lib/arco/labels";
 import type { HubEvent } from "@/lib/arco/types";
 import { ease, spring } from "@/lib/motion";
+import { useFirmaReal } from "../red/tx-list";
 import { buildScore, findBursts, LANES, tallyByLane, type Burst, type LaneId, type Marker, type Stitch } from "./model";
 
-const LANE_INFO: Record<LaneId, { name: string; role: string; holds: string }> = {
-  directorio: { name: "Directorio", role: "llaves y políticas firmadas", holds: "" },
-  sejuve: { name: "SEJUVE", role: "pregunta", holds: "recibe solo sí/no firmados" },
-  registro_civil: { name: "Registro Civil", role: "custodio", holds: "500 actas de nacimiento" },
-  cea: { name: "CEA", role: "custodio", holds: "500 cuentas de agua" },
-  finanzas: { name: "Finanzas", role: "custodio", holds: "padrón de predial" },
+const LANE_NAME: Record<LaneId, string> = {
+  directorio: "Directorio",
+  sejuve: "SEJUVE",
+  registro_civil: "Registro Civil",
+  cea: "CEA",
+  finanzas: "Finanzas",
 };
+
+/** "v1 · 2 firmas": de la copia de la configuración firmada, no escrito a mano. */
+const DIRECTORIO = `v${CONFIG_FIRMADA.version} · ${CONFIG_FIRMADA.signatures.length} firmas`;
 
 const C = {
   query: "var(--ring)",
@@ -203,10 +208,9 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
   const ticks: number[] = [];
   for (let t = Math.ceil((nowS - windowS - 10) / tickS) * tickS; t <= nowS + tickS; t += tickS) ticks.push(t);
 
+  const firma = useFirmaReal();
   const blockedTotal = score.stitches.filter((s) => s.state === "bloqueada" || s.state === "detenida").length;
-  const aria =
-    label ??
-    `Partitura de custodia: ${tally.sejuve.firmadas} respuestas firmadas recibidas por SEJUVE, ${blockedTotal} consultas bloqueadas, ningún registro salió del carril de su dependencia.`;
+  const aria = label ?? `Partitura de custodia: ${tally.sejuve.firmadas} respuestas recibidas por SEJUVE, ${blockedTotal} consultas bloqueadas.`;
 
   return (
     <div ref={ref} className={className} style={{ position: "relative" }}>
@@ -229,7 +233,6 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
           {/* carriles: banda de custodia + nombre fijo */}
           {LANES.map((l) => {
             const g = L.lane[l];
-            const info = LANE_INFO[l];
             const isDir = l === "directorio";
             const ask = l === "sejuve";
             return (
@@ -241,24 +244,9 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
                 ) : (
                   <line x1={L.plotX0} x2={L.nowX} y1={g.cy} y2={g.cy} stroke={C.muted} strokeWidth={ask ? 1.5 : 2} opacity={0.35} />
                 )}
-                <text x={20} y={isDir ? g.cy + L.fs.sub * 0.35 : g.cy - L.fs.sub * 0.25} fontSize={isDir ? L.fs.sub + 2 : L.fs.name} fontWeight={isDir ? 500 : 650} fill={isDir ? C.muted : C.reply} style={{ letterSpacing: "-0.01em" }}>
-                  {info.name}
+                <text x={20} y={g.cy + (isDir ? L.fs.sub + 2 : L.fs.name) * 0.35} fontSize={isDir ? L.fs.sub + 2 : L.fs.name} fontWeight={isDir ? 500 : 650} fill={isDir ? C.muted : C.reply} style={{ letterSpacing: "-0.01em" }}>
+                  {LANE_NAME[l]}
                 </text>
-                {!isDir && (
-                  <text x={20} y={g.cy + L.fs.sub * 1.25} fontSize={L.fs.sub} fill={C.muted} className="font-mono">
-                    {info.role}
-                  </text>
-                )}
-                {!isDir && l !== "sejuve" && !L.narrow && (
-                  <text x={L.plotX0 + 14} y={g.y1 - 10} fontSize={L.fs.sub + 1} fill={C.muted} className="font-mono" stroke={C.band} strokeWidth={5} paintOrder="stroke" strokeLinejoin="round">
-                    {info.holds}
-                  </text>
-                )}
-                {isDir && !L.narrow && (
-                  <text x={L.plotX0 + 14} y={g.cy - 8} fontSize={L.fs.sub} fill={C.muted} className="font-mono">
-                    {info.role}
-                  </text>
-                )}
               </g>
             );
           })}
@@ -305,6 +293,7 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
                     reduce={Boolean(reduce)}
                     dim={dimmed(s)}
                     labelled={newest?.tx_id === s.tx_id}
+                    firma={firma}
                     onEnter={() => setHover(s.op)}
                     onLeave={() => setHover(null)}
                     onClick={onSelect ? () => onSelect(s.tx_id) : undefined}
@@ -323,8 +312,8 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
               const t = tally[l];
               if (l === "directorio")
                 return (
-                  <text key={l} x={x} y={g.cy + 5} fontSize={L.fs.sub} fill={C.muted} className="font-mono">
-                    v1 · 2 de 3 firmas
+                  <text key={l} x={x} y={g.cy + 5} fontSize={L.fs.sub + 2} fill={C.muted}>
+                    {DIRECTORIO}
                   </text>
                 );
               if (l === "sejuve")
@@ -333,22 +322,24 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
                     <text x={x} y={g.cy + L.fs.big * 0.12} fontSize={L.fs.big} fontWeight={650} fill={C.reply} className="tabular">
                       {t.firmadas}
                     </text>
-                    <text x={x} y={g.cy + L.fs.big * 0.12 + L.fs.sub * 1.5} fontSize={L.fs.sub} fill={C.muted}>
-                      sí/no firmados
+                    <text x={x} y={g.cy + L.fs.big * 0.12 + L.fs.sub * 1.7} fontSize={L.fs.sub + 3} fill={C.muted}>
+                      {firma ? "sí/no firmados" : "sí/no recibidos"}
                     </text>
                   </g>
                 );
               return (
                 <g key={l}>
                   <text x={x} y={g.cy + L.fs.big * 0.12} fontSize={L.fs.big} fontWeight={650} fill={C.reply} className="tabular">
-                    0
+                    {t.firmadas}
                   </text>
-                  <text x={x + L.fs.big * 0.72} y={g.cy + L.fs.big * 0.12} fontSize={L.fs.sub + 1} fontWeight={600} fill={C.reply}>
-                    registros salieron
+                  <text x={x} y={g.cy + L.fs.big * 0.12 + L.fs.sub * 1.7} fontSize={L.fs.sub + 3} fill={C.muted}>
+                    respondidas
                   </text>
-                  <text x={x} y={g.cy + L.fs.big * 0.12 + L.fs.sub * 1.5} fontSize={L.fs.sub} fill={C.muted} className="tabular">
-                    {t.firmadas} respondidas{t.bloqueadas ? ` · ${t.bloqueadas} bloqueada${t.bloqueadas > 1 ? "s" : ""}` : ""}
-                  </text>
+                  {t.bloqueadas > 0 && (
+                    <text x={x} y={g.cy + L.fs.big * 0.12 + L.fs.sub * 3.2} fontSize={L.fs.sub + 3} fontWeight={600} fill={C.blocked} className="tabular">
+                      {t.bloqueadas} bloqueada{t.bloqueadas > 1 ? "s" : ""}
+                    </text>
+                  )}
                 </g>
               );
             })}
@@ -408,6 +399,7 @@ function StitchMark({
   reduce,
   dim,
   labelled,
+  firma,
   onEnter,
   onLeave,
   onClick,
@@ -419,6 +411,7 @@ function StitchMark({
   reduce: boolean;
   dim: boolean;
   labelled: boolean;
+  firma: boolean;
   onEnter: () => void;
   onLeave: () => void;
   onClick?: () => void;
@@ -446,7 +439,7 @@ function StitchMark({
       <g opacity={dim ? 0.22 : 1} onPointerEnter={onEnter} onPointerLeave={onLeave} onClick={onClick} style={{ cursor: onClick ? "pointer" : undefined }}>
         <motion.path d={`M${xd} ${yS} L${xd} ${yStop - 6}`} stroke={C.query} strokeWidth={L.sw} strokeLinecap="round" fill="none" {...draw(0)} />
         <motion.rect x={xd - 18} y={yStop - 5} width={36} height={8} rx={1} fill={C.blocked} {...pop(0.45)} style={{ transformOrigin: `${xd}px ${yStop}px` }} />
-        {labelled && <Tag x={xd - 26} y={yStop - 18} text={`Detenido en SEJUVE · ${shortReason(s.reason)}`} fs={L.fs.tag} tone="blocked" />}
+        {labelled && <Tag x={xd - 26} y={yStop - 18} text={`Detenida · ${shortReason(s.reason)}`} fs={L.fs.tag} tone="blocked" />}
       </g>
     );
   }
@@ -509,7 +502,7 @@ function StitchMark({
           <Tag
             x={xd - 14}
             y={yC + L.laneH * 0.24}
-            text={blocked ? `Bloqueado · ${shortReason(s.reason)}` : unanswered ? "Sin respuesta" : s.state === "enviada" ? "Pregunta sellada" : "Respuesta firmada"}
+            text={blocked ? `Bloqueada · ${shortReason(s.reason)}` : unanswered ? "Sin respuesta" : s.state === "enviada" ? (firma ? "Pregunta sellada" : "Pregunta enviada") : firma ? "Respuesta firmada" : "Respondida"}
             fs={L.fs.tag}
             tone={blocked ? "blocked" : unanswered ? "muted" : "reply"}
           />
@@ -561,8 +554,8 @@ function MarkerMark({ m, x, L }: { m: Marker; x: number; L: Layout }) {
   return (
     <g>
       <path d={`M${x} ${g.cy - s} L${x + s} ${g.cy} L${x} ${g.cy + s} L${x - s} ${g.cy} Z`} fill={C.blocked} />
-      <text x={x + s + 6} y={g.cy + 5} fontSize={L.fs.sub} fill={C.blocked} className="font-mono" fontWeight={600}>
-        {m.reason}
+      <text x={x + s + 6} y={g.cy + 5} fontSize={L.fs.sub} fill={C.blocked} fontWeight={600}>
+        {shortReason(m.reason)}
       </text>
     </g>
   );

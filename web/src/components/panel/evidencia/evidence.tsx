@@ -4,62 +4,84 @@ import { useCallback, useMemo, useState } from "react";
 import { Check, Download, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { isoLabel } from "@/lib/arco/labels";
+import { CONFIG_FIRMADA } from "@/lib/arco/config-firmada";
+import { isoLabel, nodeLabel } from "@/lib/arco/labels";
 import type { HubEvent } from "@/lib/arco/types";
 import { fadeUp, stagger } from "@/lib/motion";
-import { checkpoint, ledgerEntries, reconcile, verifyChain } from "../lib/ledger";
+import { conciliar } from "../integridad/integrity";
+import { LEDGER_NODES, checkpoint, ledgerEntries, verifyChain, type ChainResult, type LedgerNode } from "../lib/ledger";
 import { usePanelEvents } from "../lib/hooks";
-import { getPanelState, setPanelState, usePanelState } from "../lib/panel-state";
+import { setPanelState, usePanelState } from "../lib/panel-state";
 import { sha256, sha256Bytes } from "../lib/sha256";
+import { getPanelStore, type DataSource } from "../lib/source";
 import { makeZip } from "../lib/zip";
 
-interface FileSpec {
-  name: string;
-  proves: string;
-  control: string;
+/** Archivos del paquete, en orden. Los que no se pueden armar en el navegador salen "no incluido". */
+export const ARCHIVOS = ["audit_log.jsonl", "chain_verification.json", "reconciliation.json", "checkpoints.json", "policy_snapshot.yaml", "incidentes.json", "pentest_report.html"] as const;
+
+export type Built = { name: string; sha: string; bytes: number; included: boolean; data?: Uint8Array; motivo?: string };
+
+const yamlEscalar = (v: unknown) => (typeof v === "string" ? JSON.stringify(v) : v === null || v === undefined ? "null" : String(v));
+
+/** YAML mínimo (objetos, listas y escalares) para `policy_snapshot.yaml`. Las cadenas van entre comillas dobles. */
+export function aYaml(v: unknown, sangria = ""): string {
+  if (Array.isArray(v)) {
+    if (!v.length) return "[]";
+    if (v.every((x) => x === null || typeof x !== "object")) return `[${v.map(yamlEscalar).join(", ")}]`;
+    return "\n" + v.map((x) => `${sangria}- ${aYaml(x, `${sangria}  `).trimStart()}`).join("\n");
+  }
+  if (v && typeof v === "object") {
+    const pares = Object.entries(v);
+    if (!pares.length) return "{}";
+    return (
+      "\n" +
+      pares
+        .map(([k, x]) => {
+          const y = aYaml(x, `${sangria}  `);
+          return `${sangria}${k}:${y.startsWith("\n") ? y : ` ${y}`}`;
+        })
+        .join("\n")
+    );
+  }
+  return yamlEscalar(v);
 }
 
-export const FILES: FileSpec[] = [
-  { name: "audit_log.jsonl", proves: "Cada consulta, con su hash y el de la anterior", control: "A.8.15" },
-  { name: "chain_verification.json", proves: "Resultado de recorrer la cadena", control: "A.8.15" },
-  { name: "reconciliation.json", proves: "Lo que registra cada lado del mismo tx_id", control: "A.8.15" },
-  { name: "checkpoints.json", proves: "Puntos de control atestiguados", control: "C21" },
-  { name: "policy_snapshot.yaml", proves: "Políticas vigentes y sus firmas (2 de 3)", control: "A.5.15 · A.5.31" },
-  { name: "access_review.csv", proves: "Quién tuvo qué rol y cuándo", control: "A.5.18" },
-  { name: "soa_extract.html", proves: "Declaración de aplicabilidad, extracto", control: "6.1.3" },
-  { name: "incidentes.json", proves: "Bitácora de vulneraciones", control: "art. 33" },
-  { name: "pentest_report.html", proves: "Reporte de pruebas de seguridad (lo genera Robótica)", control: "A.8.29" },
-];
+/** Políticas vigentes y sus firmas, de la copia firmada (no a mano). */
+export function policySnapshot(): string {
+  const { version, issued_at, expires_at, policies, signatures } = CONFIG_FIRMADA;
+  return aYaml({ version, issued_at, expires_at, policies, signatures }).trimStart() + "\n";
+}
 
-type Built = { name: string; sha: string; bytes: number; included: boolean; data?: Uint8Array };
-
-function buildFiles(events: readonly HubEvent[]): Built[] {
+/** Contenido del paquete de un nodo. Con hub no hay otras bitácoras ni testigo: esos archivos no se incluyen. */
+export function buildFiles(events: readonly HubEvent[], node: LedgerNode, fuente: DataSource = getPanelStore().source): Built[] {
   const enc = new TextEncoder();
-  const entries = ledgerEntries("sejuve");
-  const chain = verifyChain("sejuve");
-  const cp = checkpoint("sejuve");
-  const content: Record<string, string | null> = {
-    "audit_log.jsonl": entries.map((e) => JSON.stringify(e)).join("\n") + "\n",
-    "chain_verification.json": JSON.stringify({ ...chain, verified_at: new Date().toISOString(), sha256: sha256(JSON.stringify(chain)), signature: null }, null, 2),
-    "reconciliation.json": JSON.stringify({ against: ["registro_civil", "cea", "finanzas"], differences: reconcile() }, null, 2),
-    "checkpoints.json": JSON.stringify(cp ? [cp] : [], null, 2),
-    "policy_snapshot.yaml": "version: 1\npolicies:\n  - id: POL-SEJUVE-RC-001\n    signed_by: [sti, dpo_sejuve]\n    pending: [dpo_registro_civil]\n  - id: POL-SEJUVE-CEA-001\n    signed_by: [sti, dpo_sejuve]\n    pending: [dpo_cea]\n",
-    "access_review.csv": "officer_ref,role,node,desde\nsejuve:op:demo,operador_tramite,sejuve,sesión de demo\n",
-    "soa_extract.html": `<!doctype html><meta charset="utf-8"><title>SoA ARCO</title><h1>Extracto de la declaración de aplicabilidad</h1><ul>${Array.from(new Set(events.flatMap((e) => e.iso))).sort().map((c) => `<li>${c} ${isoLabel(c)}</li>`).join("")}</ul>`,
-    "incidentes.json": JSON.stringify(events.filter((e) => e.kind === "incident"), null, 2),
-    "pentest_report.html": null,
+  const hub = fuente === "hub";
+  const entries = ledgerEntries(node);
+  const chain = verifyChain(node);
+  const cp = checkpoint(node);
+  const content: Record<(typeof ARCHIVOS)[number], string | { motivo: string }> = {
+    "audit_log.jsonl": entries.map((e) => JSON.stringify(e)).join("\n") + (entries.length ? "\n" : ""),
+    "chain_verification.json": JSON.stringify({ ...chain, verified_at: new Date().toISOString(), signature: null }, null, 2),
+    "reconciliation.json": hub ? { motivo: "con hub no se leen las otras bitácoras" } : JSON.stringify({ node, against: LEDGER_NODES.filter((n) => n !== node), differences: conciliar(node) }, null, 2),
+    "checkpoints.json": hub ? { motivo: "el testigo no se expone por la API" } : JSON.stringify(cp ? [{ node, seq: cp.seq, head_hash: cp.head, ts: cp.ts }] : [], null, 2),
+    "policy_snapshot.yaml": policySnapshot(),
+    "incidentes.json": JSON.stringify(events.filter((e) => e.kind === "incident" && (e.node === node || e.peer === node)), null, 2),
+    "pentest_report.html": { motivo: "sale de python -m attacks.run" },
   };
-  return FILES.map((f) => {
-    const c = content[f.name];
-    if (c === null || c === undefined) return { name: f.name, sha: "", bytes: 0, included: false };
+  return ARCHIVOS.map((name) => {
+    const c = content[name];
+    if (typeof c !== "string") return { name, sha: "", bytes: 0, included: false, motivo: c.motivo };
     const data = enc.encode(c);
-    return { name: f.name, sha: sha256(data), bytes: data.length, included: true, data };
+    return { name, sha: sha256(data), bytes: data.length, included: true, data };
   });
 }
 
 export interface EvidenceController {
   phase: "listo" | "punto" | "cadena" | "empacando" | "hecho";
+  node: LedgerNode;
   files: Built[] | null;
+  /** resultado de recorrer la cadena al armar el paquete */
+  chain: ChainResult | null;
   zipSha: string | null;
   zipName: string;
   pressing: boolean;
@@ -70,32 +92,40 @@ export interface EvidenceController {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function useEvidence(): EvidenceController {
+/**
+ * `ritmo` (por omisión, el del escenario): cada paso se ve en el proyector. Sin ritmo (la vista de
+ * trabajo), se arma directo.
+ */
+export function useEvidence({ node = "sejuve", ritmo = true }: { node?: LedgerNode; ritmo?: boolean } = {}): EvidenceController {
   const events = usePanelEvents();
   const [phase, setPhase] = useState<EvidenceController["phase"]>("listo");
   const [files, setFiles] = useState<Built[] | null>(null);
+  const [chain, setChain] = useState<ChainResult | null>(null);
   const [zip, setZip] = useState<Uint8Array | null>(null);
   const [pressing, setPressing] = useState(false);
   const d = new Date();
-  const zipName = `evidencia_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.zip`;
+  const zipName = `evidencia_${node}_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.zip`;
   const generate = useCallback(
     async (fast = false) => {
+      const pausa = (ms: number) => (ritmo ? sleep(fast ? 50 : ms) : Promise.resolve());
       setFiles(null);
+      setChain(null);
       setPhase("punto");
-      await sleep(fast ? 50 : 700);
+      await pausa(700);
       setPhase("cadena");
-      const r = verifyChain("sejuve");
-      setPanelState((s) => ({ chainChecks: [...s.chainChecks, { at: Date.now(), ok: r.ok, checked: r.checked, breakAt: r.breakAt }] }));
-      await sleep(fast ? 50 : 800);
+      const r = verifyChain(node);
+      setChain(r);
+      if (node === "sejuve") setPanelState((s) => ({ chainChecks: [...s.chainChecks, { at: Date.now(), ok: r.ok, checked: r.checked, breakAt: r.breakAt }] }));
+      await pausa(800);
       setPhase("empacando");
-      const built = buildFiles(events);
+      const built = buildFiles(events, node);
       const z = makeZip(built.filter((b) => b.included).map((b) => ({ name: b.name, data: b.data! })));
-      await sleep(fast ? 50 : 400);
+      await pausa(400);
       setFiles(built);
       setZip(z);
       setPhase("hecho");
     },
-    [events],
+    [events, node, ritmo],
   );
   const press = useCallback(
     async (fast = false) => {
@@ -109,7 +139,9 @@ export function useEvidence(): EvidenceController {
   const zipSha = useMemo(() => (zip ? Array.from(sha256Bytes(zip), (b) => b.toString(16).padStart(2, "0")).join("") : null), [zip]);
   return {
     phase,
+    node,
     files,
+    chain,
     zipSha,
     zipName,
     pressing,
@@ -127,41 +159,6 @@ export function useEvidence(): EvidenceController {
   };
 }
 
-/** Controles con evidencia en esta sesión: una línea por control, no tarjetas. */
-export function IsoControlList({ events, limit, onPick, active }: { events: readonly HubEvent[]; limit?: number; onPick?: (c: string) => void; active?: string | null }) {
-  const s = usePanelState();
-  const since = s.sessionStart ? s.sessionStart / 1000 - 1 : 0;
-  const rows = useMemo(() => {
-    const m = new Map<string, { n: number; last: number }>();
-    for (const e of events) {
-      if (e.ts < since) continue;
-      for (const c of e.iso) {
-        const x = m.get(c) ?? { n: 0, last: 0 };
-        x.n++;
-        x.last = Math.max(x.last, e.ts);
-        m.set(c, x);
-      }
-    }
-    return [...m.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, limit);
-  }, [events, since, limit]);
-  if (!rows.length) return <p className="text-sm text-muted-foreground">Todavía no hay evidencia en esta sesión.</p>;
-  return (
-    <ul className="divide-y">
-      {rows.map(([c, x]) => (
-        <li key={c}>
-          <button type="button" disabled={!onPick} onClick={() => onPick?.(c)} className={`grid w-full grid-cols-[4.5rem_1fr_auto] items-baseline gap-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring ${active === c ? "bg-muted" : ""} ${onPick ? "hover:bg-muted" : ""}`}>
-            <span className="font-mono text-sm font-semibold">{c}</span>
-            <span className="truncate text-[15px]">{isoLabel(c)}</span>
-            <span className="font-mono text-xs text-muted-foreground tabular">
-              {x.n} · {new Date(x.last * 1000).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false })}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function StepLine({ on, done, label }: { on: boolean; done: boolean; label: string }) {
   return (
     <li className="flex items-center gap-2.5 text-[15px]">
@@ -171,15 +168,21 @@ function StepLine({ on, done, label }: { on: boolean; done: boolean; label: stri
   );
 }
 
+/**
+ * Paquete de evidencia de un nodo. `compact` es el escenario: los pasos se ven avanzar. En la vista
+ * de trabajo, antes de generar solo está el botón; después, la cadena, el SHA-256 del zip y cada
+ * archivo con el suyo.
+ */
 export function EvidencePanel({ c, compact = false }: { c: EvidenceController; compact?: boolean }) {
   const order = ["listo", "punto", "cadena", "empacando", "hecho"];
   const at = order.indexOf(c.phase);
-  const chain = getPanelState().chainChecks.at(-1);
+  const hub = getPanelStore().source === "hub";
+  const chain = c.chain;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
         <Button size="lg" className={`h-12 px-6 text-base font-semibold ${c.pressing ? "translate-y-px ring-3 ring-ring/50" : ""}`} disabled={at > 0 && at < 4} onClick={() => void c.generate()}>
-          Generar Paquete de Evidencia
+          Generar paquete de evidencia
         </Button>
         {c.phase === "hecho" && (
           <Button variant="outline" size="lg" className="h-12" onClick={c.download}>
@@ -187,12 +190,25 @@ export function EvidencePanel({ c, compact = false }: { c: EvidenceController; c
           </Button>
         )}
       </div>
-      {at > 0 && (
+      {compact && at > 0 && (
         <ol className="space-y-1.5">
-          <StepLine on={at === 1} done={at > 1} label="Emitir un punto de control" />
+          {!hub && <StepLine on={at === 1} done={at > 1} label="Emitir un punto de control" />}
           <StepLine on={at === 2} done={at > 2} label={at > 2 && chain && !chain.ok ? `Verificar la cadena: ruptura en seq ${chain.breakAt}` : "Verificar la cadena"} />
           <StepLine on={at === 3} done={at > 3} label="Empacar y calcular SHA-256" />
         </ol>
+      )}
+      {!compact && c.files && chain && (
+        <p role="status" className={`border-l-4 py-1 pl-4 text-[15px] ${chain.ok ? "border-ok" : "border-blocked"}`}>
+          {chain.ok ? (
+            <>
+              <span className="font-semibold text-ok">Cadena íntegra</span> en {nodeLabel(c.node)}: seq {chain.first}–{chain.last}.
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-blocked">Ruptura en seq {chain.breakAt}</span> en {nodeLabel(c.node)}. El paquete la incluye tal cual.
+            </>
+          )}
+        </p>
       )}
       {c.files && (
         <div>
@@ -200,33 +216,19 @@ export function EvidencePanel({ c, compact = false }: { c: EvidenceController; c
             SHA-256 del zip: <span className="text-foreground">{c.zipSha}</span>
           </p>
           <motion.ul className="divide-y border-y" variants={stagger(0.05)} initial="hidden" animate="show">
-            {c.files.map((f) => {
-              const spec = FILES.find((x) => x.name === f.name)!;
-              return (
-                <motion.li key={f.name} variants={fadeUp} className={`grid gap-x-4 py-2 ${compact ? "grid-cols-[1fr_auto]" : "grid-cols-[14rem_1fr_7rem]"}`}>
-                  <span className="flex items-center gap-2 font-mono text-sm font-medium">
-                    {f.included ? <Check className="size-4 text-ok" /> : <Minus className="size-4 text-muted-foreground" />}
-                    {f.name}
-                  </span>
-                  {!compact && <span className="text-sm text-muted-foreground">{spec.proves}</span>}
-                  <span className="text-right font-mono text-xs text-muted-foreground">{spec.control}</span>
-                  <span className={`col-span-full pl-6 font-mono text-[11px] ${f.included ? "text-muted-foreground" : "text-signal-ink"}`}>{f.included ? `${f.sha.slice(0, compact ? 32 : 64)}${compact ? "…" : ""}` : "no incluido: lo genera Robótica"}</span>
-                </motion.li>
-              );
-            })}
+            {c.files.map((f) => (
+              <motion.li key={f.name} variants={fadeUp} className="grid gap-x-4 gap-y-0.5 py-2 md:grid-cols-[14rem_1fr]">
+                <span className="flex items-center gap-2 font-mono text-sm font-medium">
+                  {f.included ? <Check className="size-4 text-ok" /> : <Minus className="size-4 text-muted-foreground" />}
+                  {f.name}
+                </span>
+                <span className={`min-w-0 pl-6 font-mono text-[11px] md:self-center md:pl-0 ${f.included ? "break-all text-muted-foreground" : "text-signal-ink"} ${compact ? "md:col-span-2 md:pl-6" : ""}`}>
+                  {f.included ? `${f.sha.slice(0, compact ? 32 : 64)}${compact ? "…" : ""}` : `no incluido: ${f.motivo}`}
+                </span>
+              </motion.li>
+            ))}
           </motion.ul>
         </div>
-      )}
-      {!c.files && !compact && (
-        <ul className="divide-y border-y">
-          {FILES.map((f) => (
-            <li key={f.name} className="grid grid-cols-[14rem_1fr_7rem] gap-x-4 py-2.5">
-              <span className="font-mono text-sm font-medium">{f.name}</span>
-              <span className="text-sm text-muted-foreground">{f.proves}</span>
-              <span className="text-right font-mono text-xs text-muted-foreground">{f.control}</span>
-            </li>
-          ))}
-        </ul>
       )}
     </div>
   );

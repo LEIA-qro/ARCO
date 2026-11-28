@@ -1,15 +1,16 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { usePanelState } from "../lib/panel-state";
-import { ROLES } from "../lib/roles";
+import { inicioDe } from "@/lib/permisos/derivar";
+import { useSesion } from "@/lib/sesion/sesion";
 
-/** `/panel` lleva a la casa del rol de la sesión. */
+/** `/panel` lleva al inicio del rol de la sesión (sin sesión, la guarda ya mandó al acceso). */
 export function PanelHome() {
-  const s = usePanelState();
+  const sesion = useSesion();
   const router = useRouter();
+  const rol = sesion?.rol;
   useEffect(() => {
-    if (s.hydrated) router.replace(ROLES[s.role].home);
-  }, [s.hydrated, s.role, router]);
-  return <p className="px-8 py-10 text-muted-foreground">Abriendo tu vista…</p>;
+    if (rol) router.replace(inicioDe(rol));
+  }, [rol, router]);
+  return null;
 }

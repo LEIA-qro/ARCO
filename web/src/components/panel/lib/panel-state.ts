@@ -1,13 +1,12 @@
 "use client";
 /**
- * Estado del panel que no es del hub: rol de la sesión (en modo demo, preautenticada), bandeja de
- * alertas, trámites de la sesión, cuota y los interruptores de las escenas de demo.
- * Vive en memoria de la pestaña (sessionStorage para rol y trámites): sin #15/#16 no hay dónde
- * persistirlo, y la interfaz lo dice en vez de fingir.
+ * Estado del panel que no es del hub: bandeja de alertas, trámites de la sesión, cuota y los
+ * interruptores de las escenas de demo. El rol y el modo demo NO viven aquí: son de la sesión
+ * (`@/lib/sesion/sesion`). Vive en memoria de la pestaña (sessionStorage para trámites y cuota): no
+ * hay endpoint de expedientes, y la interfaz lo dice con `<Desfase id="nota-local">`.
  */
 import { useSyncExternalStore } from "react";
 import type { NodeId } from "@/lib/arco/types";
-import { isRoleId, type RoleId } from "./roles";
 
 export interface AlertItem {
   id: string;
@@ -58,11 +57,8 @@ export interface ChainCheck {
 }
 
 export interface PanelState {
+  /** true en el cliente tras leer sessionStorage (al cargar el módulo) */
   hydrated: boolean;
-  role: RoleId;
-  /** en el escenario el rol en pantalla puede ser "Cliente alterado" (no es un rol del sistema) */
-  persona: "rol" | "cliente_alterado";
-  demo: boolean;
   alerts: AlertItem[];
   tramites: Tramite[];
   quotaUsed: number;
@@ -79,9 +75,6 @@ export interface PanelState {
 
 const initial: PanelState = {
   hydrated: false,
-  role: "operador",
-  persona: "rol",
-  demo: true,
   alerts: [],
   tramites: [],
   quotaUsed: 0,
@@ -120,43 +113,35 @@ export function usePanelState(): PanelState {
   return useSyncExternalStore(subscribe, getPanelState, () => initial);
 }
 
-const KEY = "arco.panel.sesion";
+const KEY = "arco.panel.estado";
 
 function persist() {
   if (typeof window === "undefined" || !state.hydrated) return;
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ role: state.role, demo: state.demo, tramites: state.tramites, quotaUsed: state.quotaUsed }));
+    sessionStorage.setItem(KEY, JSON.stringify({ tramites: state.tramites, quotaUsed: state.quotaUsed }));
   } catch {
     /* sin almacenamiento: queda en memoria */
   }
 }
 
-/** Una sola vez, en el cliente: lee la sesión guardada y los parámetros de revisión (`?rol=`, `?demo=0`). */
-export function hydratePanelState() {
+/** Una sola vez, en el cliente: trámites y cuota guardados en la pestaña. */
+function hydrate() {
   if (state.hydrated || typeof window === "undefined") return;
   let saved: Partial<PanelState> = {};
   try {
     saved = JSON.parse(sessionStorage.getItem(KEY) ?? "{}");
+    sessionStorage.removeItem("arco.panel.sesion"); // clave vieja: el rol ahora vive en arco.sesion
   } catch {
     saved = {};
   }
-  const q = new URLSearchParams(window.location.search);
-  const rol = q.get("rol");
-  const demo = q.get("demo");
   state = {
     ...state,
-    role: isRoleId(rol) ? rol : isRoleId(saved.role ?? null) ? (saved.role as RoleId) : state.role,
-    demo: demo === "0" ? false : demo === "1" ? true : saved.demo ?? state.demo,
     tramites: Array.isArray(saved.tramites) ? saved.tramites : [],
     quotaUsed: typeof saved.quotaUsed === "number" ? saved.quotaUsed : state.quotaUsed,
     hydrated: true,
   };
   persist();
   emit();
-}
-
-export function setRole(role: RoleId) {
-  setPanelState({ role, persona: "rol" });
 }
 
 export function addAlert(a: AlertItem) {
@@ -191,6 +176,11 @@ export function resetDemoSession() {
   });
 }
 
+/** Al cerrar sesión: nada de lo que hizo la sesión anterior queda en la pestaña. */
+export function clearPanelSession() {
+  setPanelState({ alerts: [], tramites: [], quotaUsed: 0, limitUntil: null, tampered: [], chainChecks: [], sessionStart: null });
+}
+
 // En el cliente se hidrata al cargar el módulo: el primer render después de la hidratación de
-// React ya trae el rol y los parámetros de revisión, sin esperar a un efecto.
-if (typeof window !== "undefined") hydratePanelState();
+// React ya trae los trámites, sin esperar a un efecto.
+if (typeof window !== "undefined") hydrate();

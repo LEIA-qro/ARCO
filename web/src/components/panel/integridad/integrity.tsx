@@ -6,15 +6,20 @@ import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
 import { ease, spring } from "@/lib/motion";
-import { checkpoint, ledgerEntries, reconcile, useLedgerVersion, verifyChain, type ChainResult, type LedgerNode, type ReconRow } from "../lib/ledger";
+import { LEDGER_NODES, checkpoint, ledgerEntries, reconcile, useLedgerVersion, verifyChain, type ChainResult, type LedgerNode, type ReconRow } from "../lib/ledger";
 import { fmtHora } from "../lib/hooks";
 import { setPanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
+import { Desfase } from "../shell/desfase";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export interface IntegrityController {
+  /** nodo cuya cadena se revisa */
+  node: LedgerNode;
   running: boolean;
+  /** ms epoch de la última revisión */
+  checkedAt: number | null;
   progress: number;
   result: ChainResult | null;
   recon: ReconRow[] | null;
@@ -23,10 +28,34 @@ export interface IntegrityController {
   press(fast?: boolean): Promise<void>;
 }
 
-export function useIntegrity(node: LedgerNode = "sejuve"): IntegrityController {
+/**
+ * tx_id que otro nodo registra como hablados con `node` y que `node` ya no tiene. Para SEJUVE es
+ * `reconcile()` tal cual (el escenario lo usa); con hub no hay otras bitácoras: [].
+ */
+export function conciliar(node: LedgerNode): ReconRow[] {
+  if (node === "sejuve") return reconcile();
+  if (getPanelStore().source === "hub") return [];
+  const mine = new Set(ledgerEntries(node).flatMap((e) => ("tx_id" in e ? [e.tx_id] : [])));
+  const out: ReconRow[] = [];
+  for (const n of LEDGER_NODES) {
+    if (n === node) continue;
+    for (const e of ledgerEntries(n)) {
+      if (!("tx_id" in e) || !("peer" in e) || e.peer !== node || mine.has(e.tx_id)) continue;
+      out.push({ tx_id: e.tx_id, has: n, lacks: node, decision: e.decision, reason: "reason" in e ? (e.reason as string) : null });
+    }
+  }
+  return out;
+}
+
+/**
+ * `ritmo` (por omisión, el del escenario): la revisión avanza con una barra para que se vea en el
+ * proyector. Sin ritmo (la vista de trabajo), corre directo.
+ */
+export function useIntegrity(node: LedgerNode = "sejuve", { ritmo = true }: { ritmo?: boolean } = {}): IntegrityController {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<ChainResult | null>(null);
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [recon, setRecon] = useState<ReconRow[] | null>(null);
   const [pressing, setPressing] = useState(false);
   const run = useCallback(
@@ -34,19 +63,23 @@ export function useIntegrity(node: LedgerNode = "sejuve"): IntegrityController {
       setRunning(true);
       setResult(null);
       setRecon(null);
-      const steps = fast ? 2 : 14;
-      for (let i = 1; i <= steps; i++) {
-        setProgress(Math.round((i / steps) * 100));
-        await sleep(fast ? 20 : 110);
+      if (ritmo) {
+        const steps = fast ? 2 : 14;
+        for (let i = 1; i <= steps; i++) {
+          setProgress(Math.round((i / steps) * 100));
+          await sleep(fast ? 20 : 110);
+        }
       }
       const r = verifyChain(node);
       setResult(r);
-      setRecon(reconcile());
+      setCheckedAt(Date.now());
+      setRecon(conciliar(node));
       setRunning(false);
-      setPanelState((s) => ({ chainChecks: [...s.chainChecks, { at: Date.now(), ok: r.ok, checked: r.checked, breakAt: r.breakAt, breakTs: r.breakTs }] }));
+      // la partitura marca rupturas de la cadena de SEJUVE: solo esas se registran
+      if (node === "sejuve") setPanelState((s) => ({ chainChecks: [...s.chainChecks, { at: Date.now(), ok: r.ok, checked: r.checked, breakAt: r.breakAt, breakTs: r.breakTs }] }));
       return r;
     },
-    [node],
+    [node, ritmo],
   );
   const press = useCallback(
     async (fast = false) => {
@@ -57,7 +90,7 @@ export function useIntegrity(node: LedgerNode = "sejuve"): IntegrityController {
     },
     [run],
   );
-  return { running, progress, result, recon, pressing, run, press };
+  return { node, running, checkedAt, progress, result, recon, pressing, run, press };
 }
 
 /** Cinta de eslabones: la cadena dibujada como un carril; la ruptura parte un eslabón en rojo. */
@@ -125,25 +158,41 @@ export function ChainRibbon({ node = "sejuve", result, sweeping, max = 28 }: { n
   );
 }
 
+/**
+ * Revisión de la cadena de un nodo. `compact` es el escenario: cinta de eslabones y barra de avance
+ * para el proyector. En la vista de trabajo, solo el botón, el resultado, la conciliación y el
+ * testigo.
+ */
 export function IntegrityPanel({ c, compact = false }: { c: IntegrityController; compact?: boolean }) {
   useLedgerVersion();
   const hub = getPanelStore().source === "hub";
-  const r = c.result;
-  const cp = checkpoint("sejuve");
+  const node = c.node;
+  // al cambiar de nodo (selector de R6) el resultado anterior no es de este nodo
+  const r = c.result?.node === node ? c.result : null;
+  const entries = ledgerEntries(node);
+  const cp = checkpoint(node);
+  const otros = LEDGER_NODES.filter((n) => n !== node).map(nodeLabel);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
         <Button size="lg" className={`h-12 px-6 text-base font-semibold ${c.pressing ? "translate-y-px ring-3 ring-ring/50" : ""}`} onClick={() => void c.run()} disabled={c.running}>
           Verificar cadena
         </Button>
-        {c.running && <Progress value={c.progress} className="w-48" aria-label="Recorriendo la cadena" />}
-        {c.running && <span className="font-mono text-sm text-muted-foreground">recorriendo seq 1 → {ledgerEntries("sejuve").at(-1)?.seq ?? 0}</span>}
+        {compact && c.running && <Progress value={c.progress} className="w-48" aria-label="Recorriendo la cadena" />}
+        {compact && c.running && <span className="font-mono text-sm text-muted-foreground">recorriendo seq 1 → {entries.at(-1)?.seq ?? 0}</span>}
+        {!compact && (
+          <span className="text-[15px] text-muted-foreground tabular">
+            {entries.length ? `Bitácora de ${nodeLabel(node)}: ${entries.length} entradas, seq ${entries[0].seq}–${entries.at(-1)!.seq}` : `La bitácora de ${nodeLabel(node)} está vacía.`}
+          </span>
+        )}
       </div>
 
-      <section aria-label="Cadena de SEJUVE">
-        <h3 className="mb-1 text-[15px] font-semibold">Bitácora de SEJUVE</h3>
-        <ChainRibbon result={r} sweeping={c.running} max={compact ? 11 : 24} />
-      </section>
+      {compact && (
+        <section aria-label={`Cadena de ${nodeLabel(node)}`}>
+          <h3 className="mb-1 text-[15px] font-semibold">Bitácora de {nodeLabel(node)}</h3>
+          <ChainRibbon node={node} result={r} sweeping={c.running} max={11} />
+        </section>
+      )}
 
       {r && (
         <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: ease.out }} role="status" className={`border-l-4 py-1 pl-5 ${r.ok ? "border-ok" : "border-blocked"}`}>
@@ -152,7 +201,10 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
               <p className="text-2xl font-semibold tracking-tight text-ok">
                 Cadena íntegra: {r.first}–{r.last}
               </p>
-              <p className="mt-1 text-[15px]">{r.recomputed ? "Cada hash se recalculó y coincide." : "Cada entrada apunta al hash de la anterior."}</p>
+              <p className="mt-1 text-[15px]">
+                {r.recomputed ? "Cada hash se recalculó y coincide." : "Cada entrada apunta al hash de la anterior."}
+                {!compact && c.checkedAt && <span className="text-muted-foreground"> Revisada a las {fmtHora(c.checkedAt)}.</span>}
+              </p>
             </>
           ) : (
             <>
@@ -161,19 +213,20 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
                 {r.by === "testigo"
                   ? `Falta la entrada ${r.missing.join(", ")}: el testigo externo la tenía registrada.`
                   : `${r.missing.length ? `Falta la entrada ${r.missing.join(", ")}: ` : ""}el hash de la ${r.breakAt} no coincide con el de la anterior.`}
+                {!compact && c.checkedAt && <span className="text-muted-foreground"> Revisada a las {fmtHora(c.checkedAt)}.</span>}
               </p>
             </>
           )}
         </motion.div>
       )}
 
-      {c.recon && (
+      {r && c.recon && (
         <section aria-label="Conciliación">
           <h3 className="mb-2 text-[15px] font-semibold">Conciliación</h3>
           {hub ? (
-            <p className="text-sm text-muted-foreground">Desde la web solo se lee la bitácora de SEJUVE.</p>
+            <Desfase id="proxy-sejuve" />
           ) : c.recon.length === 0 ? (
-            <p className="text-[15px] text-muted-foreground">Sin diferencias con Registro Civil, CEA y Finanzas.</p>
+            <p className="text-[15px] text-muted-foreground">Sin diferencias con {otros.slice(0, -1).join(", ")} y {otros.at(-1)}.</p>
           ) : (
             <Table>
               <TableHeader>
@@ -181,7 +234,7 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
                   <TableHead>Quién la registra</TableHead>
                   <TableHead>tx_id</TableHead>
                   <TableHead>Qué registró</TableHead>
-                  <TableHead>En SEJUVE</TableHead>
+                  <TableHead>En {nodeLabel(node)}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -201,17 +254,17 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
 
       {!compact && (
         <section aria-label="Testigo externo" className="border-t pt-5">
-          <div>
-            <h3 className="text-[15px] font-semibold">Testigo externo</h3>
-            {cp ? (
-              <p className="mt-1 text-[15px]">
-                Punto de control: seq <span className="font-mono">{cp.seq}</span> · <span className="font-mono text-xs">{cp.head.slice(0, 16)}…</span> · {fmtHora(cp.ts)}.{" "}
-                {cp.still ? <span className="text-ok">Sigue en la bitácora.</span> : <span className="text-blocked">Ya no está en la bitácora.</span>}
-              </p>
-            ) : (
-              <p className="mt-1 text-muted-foreground">Todavía no hay punto de control.</p>
-            )}
-          </div>
+          <h3 className="text-[15px] font-semibold">Testigo externo</h3>
+          {hub ? (
+            <Desfase id="testigo-api" className="mt-1" />
+          ) : cp ? (
+            <p className="mt-1 text-[15px]">
+              Último punto de control: seq <span className="font-mono">{cp.seq}</span> · <span className="font-mono text-xs">{cp.head.slice(0, 16)}…</span> · {fmtHora(cp.ts)}.{" "}
+              {cp.still ? <span className="text-ok">Sigue en la bitácora.</span> : <span className="text-blocked">Ya no está en la bitácora.</span>}
+            </p>
+          ) : (
+            <p className="mt-1 text-muted-foreground">Todavía no hay punto de control.</p>
+          )}
         </section>
       )}
     </div>

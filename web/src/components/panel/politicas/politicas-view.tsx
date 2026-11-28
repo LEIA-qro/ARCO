@@ -1,0 +1,171 @@
+"use client";
+/**
+ * Políticas firmadas, todo de `CONFIG_FIRMADA` y `QUORUM` (nada escrito a mano). Dos variantes:
+ * - DPO: las políticas donde su dependencia pregunta o responde; las firmas solo como estado;
+ * - Firmante: todas, con su firma resaltada en cada grupo de quórum y "Firmar" deshabilitado (se
+ *   firma fuera de línea).
+ */
+import { useState } from "react";
+import { Check, CircleDashed, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CONFIG_FIRMADA, QUORUM, QUORUM_MINIMO, firmantesDeConfig, politicasDe, type PoliticaFirmada } from "@/lib/arco/config-firmada";
+import { nodeLabel, predicateLabel } from "@/lib/arco/labels";
+import type { FirmanteId } from "@/lib/permisos/tipos";
+import { FIRMANTE_LABELS, useSesion } from "@/lib/sesion/sesion";
+import { cn } from "@/lib/utils";
+import { Desfase } from "../shell/desfase";
+
+const CAMPOS: Record<PoliticaFirmada["subject_fields"][number], string> = { curp: "CURP", cuenta_cea: "Número de cuenta CEA" };
+
+const fecha = (s: number) => new Date(s * 1000).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
+
+function pregunta(p: PoliticaFirmada): string {
+  return p.predicates
+    .map((x) => {
+      const prm = x.params as { min?: number; max?: number; municipios?: string[] };
+      if (x.name === "edad_en_rango" && prm.min !== undefined) return `${predicateLabel(x.name)}: de ${prm.min} a ${prm.max} años`;
+      if (x.name === "cuenta_activa_en_municipio" && prm.municipios) return `${predicateLabel(x.name)}: ${prm.municipios.length} municipios de Querétaro`;
+      return predicateLabel(x.name);
+    })
+    .join(" · ");
+}
+
+function Vigencia() {
+  const vence = CONFIG_FIRMADA.expires_at * 1000;
+  const vencida = vence <= Date.now();
+  return (
+    <p className="text-[15px]">
+      <span className="font-semibold">Configuración v{CONFIG_FIRMADA.version}</span>
+      <span className="text-muted-foreground">
+        {" "}
+        · emitida el {fecha(CONFIG_FIRMADA.issued_at)} ·{" "}
+      </span>
+      {vencida ? <span className="font-medium text-blocked">venció el {fecha(CONFIG_FIRMADA.expires_at)}</span> : <span className="text-muted-foreground">vence el {fecha(CONFIG_FIRMADA.expires_at)}</span>}
+    </p>
+  );
+}
+
+function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
+  const grupo = QUORUM[p.custodian];
+  const firmaron = firmantesDeConfig();
+  if (!grupo) return <p className="text-[15px] font-medium text-blocked">{nodeLabel(p.custodian)} no tiene grupo de firmantes: la política se rechaza.</p>;
+  const n = grupo.filter((f) => firmaron.includes(f)).length;
+  const mia = yo && grupo.includes(yo) ? firmaron.includes(yo) : null;
+  return (
+    <div className="space-y-2">
+      <p className="text-[15px] font-semibold">
+        {n} de {grupo.length} · {n >= QUORUM_MINIMO ? <span className="text-ok">quórum completo</span> : <span className="text-blocked">sin quórum</span>}
+      </p>
+      <ul className="flex flex-wrap gap-1.5">
+        {grupo.map((f) => {
+          const ok = firmaron.includes(f);
+          return (
+            <li
+              key={f}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-sm",
+                ok ? "border-ok/40 text-ok" : "border-dashed text-muted-foreground",
+                f === yo && "border-foreground font-semibold text-foreground ring-1 ring-foreground",
+              )}
+            >
+              {ok ? <Check className="size-3.5" /> : <CircleDashed className="size-3.5" />}
+              {FIRMANTE_LABELS[f]}
+              {!ok && " · pendiente"}
+            </li>
+          );
+        })}
+      </ul>
+      {mia !== null && <p className={cn("text-sm font-medium", mia ? "text-ok" : "text-signal-ink")}>Tú: {mia ? "firmada" : "pendiente"}</p>}
+    </div>
+  );
+}
+
+function Politica({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
+  return (
+    <li className="grid gap-x-8 gap-y-4 rounded-xl border p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_19rem]">
+      <div className="space-y-1">
+        <p className="font-mono text-xs text-muted-foreground">{p.policy_id}</p>
+        <p className="text-xl font-semibold">
+          {nodeLabel(p.requester)} → {nodeLabel(p.custodian)}
+        </p>
+        <p className="text-[15px] font-medium">{pregunta(p)}</p>
+      </div>
+      <dl className="grid grid-cols-[7rem_1fr] content-start gap-x-3 gap-y-1.5 text-[15px]">
+        <dt className="text-muted-foreground">Recibe</dt>
+        <dd>Solo {p.subject_fields.map((f) => CAMPOS[f]).join(" y ")}</dd>
+        <dt className="text-muted-foreground">Cuota</dt>
+        <dd>{p.rate_limit.per_officer_per_hour} por funcionario por hora</dd>
+        <dt className="text-muted-foreground">Fundamento</dt>
+        <dd className="text-sm text-muted-foreground">{p.legal_basis}</dd>
+      </dl>
+      <Quorum p={p} yo={yo} />
+    </li>
+  );
+}
+
+function comandoFirma(yo: FirmanteId) {
+  return `python -m registry.sign_config config/global_config.yaml global_config.firmada.yaml --signer ${yo}=${yo}.key`;
+}
+
+/** Firma de la configuración completa: la firma cubre todas las políticas de la versión. */
+function TuFirma({ yo }: { yo: FirmanteId }) {
+  const [copiado, setCopiado] = useState(false);
+  const firmada = firmantesDeConfig().includes(yo);
+  if (firmada) return <p className="text-[15px] font-medium text-ok">Firmaste la versión {CONFIG_FIRMADA.version}.</p>;
+  const cmd = comandoFirma(yo);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button disabled>Firmar</Button>
+        <span className="text-[15px] text-signal-ink">Tu firma está pendiente.</span>
+      </div>
+      <Desfase id="firma-offline" />
+      <div className="flex max-w-3xl items-center gap-2 rounded-lg border bg-muted/40 py-1.5 pr-1.5 pl-3">
+        <code className="min-w-0 flex-1 truncate font-mono text-xs" title={cmd}>
+          {cmd}
+        </code>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label="Copiar el comando"
+          onClick={() => {
+            void navigator.clipboard?.writeText(cmd).then(() => {
+              setCopiado(true);
+              setTimeout(() => setCopiado(false), 1600);
+            });
+          }}
+        >
+          {copiado ? <Check /> : <Copy />}
+          {copiado ? "Copiado" : "Copiar"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function PoliticasView() {
+  const sesion = useSesion();
+  const yo = sesion?.rol === "firmante" ? sesion.firmante : null;
+  const dep = sesion?.dependencia ?? null;
+  const lista = yo ? CONFIG_FIRMADA.policies : dep ? politicasDe(dep) : [];
+  const firmaron = firmantesDeConfig().map((f) => FIRMANTE_LABELS[f]);
+  return (
+    <div className="space-y-6 px-5 py-6 md:px-8 md:py-8">
+      <section className="space-y-3">
+        <Vigencia />
+        {yo && <p className="text-[15px] text-muted-foreground">Firmada por {firmaron.join(" y ")}.</p>}
+        {yo && <TuFirma yo={yo} />}
+        <Desfase id="config-estatica" />
+      </section>
+      {lista.length ? (
+        <ul className="space-y-4">
+          {lista.map((p) => (
+            <Politica key={p.policy_id} p={p} yo={yo} />
+          ))}
+        </ul>
+      ) : (
+        dep && <p className="rounded-xl border border-dashed p-5 text-[15px] font-medium">{nodeLabel(dep)} no tiene políticas firmadas; cualquier consulta se bloquea.</p>
+      )}
+    </div>
+  );
+}

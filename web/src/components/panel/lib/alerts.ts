@@ -3,8 +3,10 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
 import type { HubEvent } from "@/lib/arco/types";
+import { veAlertas } from "@/lib/permisos/derivar";
+import { sesionActual } from "@/lib/sesion/sesion";
 import { usePanelEvents } from "./hooks";
-import { addAlert, getPanelState, type AlertItem } from "./panel-state";
+import { addAlert, type AlertItem } from "./panel-state";
 
 /** El que bloqueó: en un deny del custodio es el custodio; si es local, SEJUVE. */
 function blocker(e: HubEvent): string {
@@ -41,7 +43,8 @@ export function toAlert(e: HubEvent): AlertItem | null {
 
 /**
  * Convierte incidentes del hub en alertas de la bandeja (una por tx_id: el deny y el incident de
- * ambos lados son UN suceso) y avisa con un toast solo lo que llega en vivo, al rol que le toca.
+ * ambos lados son UN suceso) y avisa con un toast solo lo que llega en vivo, al rol que atiende
+ * alertas o incidentes (los que tienen Alertas o Incidentes en su menú).
  */
 export function useAlertWatcher() {
   const events = usePanelEvents();
@@ -59,9 +62,9 @@ export function useAlertWatcher() {
       ids.current.add(a.id);
       addAlert(a);
       if (settling) continue;
-      const { role, demo } = getPanelState();
-      const forRole = demo || role === "supervisor" || role === "dpo" || (role === "admin" && a.type === "incidente");
-      if (!forRole) continue;
+      const s = sesionActual();
+      if (!s || !veAlertas(s.rol)) continue;
+      if (s.rol === "admin" && a.type !== "incidente") continue; // el admin solo ve los técnicos
       toast.error(alertTitle(a), {
         description: `${reasonLabel(a.code)} · quedó en la bitácora`,
         duration: 6000,
