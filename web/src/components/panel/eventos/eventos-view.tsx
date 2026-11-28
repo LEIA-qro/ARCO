@@ -24,7 +24,7 @@ const FILTROS = [
   { v: "todo", label: "Todo" },
   { v: "sin-respuesta", label: "Sin respuesta" },
   { v: "bloqueadas", label: "Bloqueadas" },
-  { v: "incidentes", label: "Incidentes" },
+  { v: "incidentes", label: "Alertas" },
 ] as const;
 type Filtro = (typeof FILTROS)[number]["v"];
 
@@ -98,7 +98,7 @@ export function EventosView() {
         />
       </div>
       {filtro === "incidentes" && sueltos.length > 0 && (
-        <section className="mt-6 max-w-3xl" aria-label="Incidentes sin consulta">
+        <section className="mt-6 max-w-3xl" aria-label="Alertas sin consulta">
           <h2 className="mb-2 text-[15px] font-semibold">Sin consulta asociada</h2>
           <ol className="divide-y rounded-lg border">
             {sueltos.slice(0, 50).map((e, i) => (
