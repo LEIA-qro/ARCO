@@ -57,6 +57,7 @@ export const T = {
   // 5 · denuncia
   denunciar: "Denunciar esta consulta",
   denunciada: "Ya denunciaste esta consulta.",
+  marcaDenunciada: "Denunciada",
   verAcuse: "Ver acuse",
   denunciaConsulta: "Consulta que denuncias",
   denunciaTramite: "Trámite",

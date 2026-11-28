@@ -1,8 +1,9 @@
 "use client";
 /** Paso 2: lista simple de quién consultó tus datos, de reciente a antigua. Una frase por fila. */
-import { Ban, ChevronRight, LogOut, ShieldCheck } from "lucide-react";
+import { Ban, ChevronRight, Flag, LogOut, ShieldCheck } from "lucide-react";
 import { forwardRef } from "react";
 import { cn } from "cn";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { T, cuantas, desenlaceTexto, fechaLegible, frase, fraseTexto, desenlaceLinea } from "@/lib/rastreador/textos";
@@ -48,11 +49,13 @@ export function Desenlace({ c, className }: { c: ConsultaCiudadana; className?: 
 interface Props {
   consultas: ConsultaCiudadana[];
   curpMascara: string;
+  /** claves de las consultas ya denunciadas en esta visita */
+  denunciadas: ReadonlySet<string>;
   onAbrir: (clave: string) => void;
   onSalir: () => void;
 }
 
-export const TusConsultas = forwardRef<HTMLHeadingElement, Props>(function TusConsultas({ consultas, curpMascara, onAbrir, onSalir }, tituloRef) {
+export const TusConsultas = forwardRef<HTMLHeadingElement, Props>(function TusConsultas({ consultas, curpMascara, denunciadas, onAbrir, onSalir }, tituloRef) {
   return (
     <div className="flex flex-col gap-6">
       <BarraSesion curpMascara={curpMascara} onSalir={onSalir} />
@@ -84,21 +87,30 @@ export const TusConsultas = forwardRef<HTMLHeadingElement, Props>(function TusCo
             {consultas.map((c) => {
               const f = frase(c);
               const bloqueada = c.desenlace === "bloqueada";
+              const denunciada = denunciadas.has(c.clave);
               return (
                 <li key={c.clave}>
                   <button
                     type="button"
                     onClick={() => onAbrir(c.clave)}
-                    aria-label={`${fechaLegible(c.fecha)}. ${fraseTexto(c)} ${desenlaceLinea(c)}`}
+                    aria-label={`${fechaLegible(c.fecha)}. ${fraseTexto(c)} ${desenlaceLinea(c)}${denunciada ? ` ${T.denunciada}` : ""}`}
                     className={cn(
                       "group flex w-full items-center gap-3 px-4 py-4 text-left outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-5",
                       bloqueada && "bg-blocked/[0.045] hover:bg-blocked/[0.08] dark:bg-blocked/[0.07]",
                     )}
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-1.5" aria-hidden="true">
-                      <time dateTime={c.fecha} className="tabular text-sm text-muted-foreground">
-                        {fechaLegible(c.fecha)}
-                      </time>
+                      <span className="flex items-center gap-2">
+                        <time dateTime={c.fecha} className="tabular text-sm text-muted-foreground">
+                          {fechaLegible(c.fecha)}
+                        </time>
+                        {denunciada && (
+                          <Badge variant="outline" className="h-6 px-2.5 text-[13px]">
+                            <Flag aria-hidden="true" />
+                            {T.marcaDenunciada}
+                          </Badge>
+                        )}
+                      </span>
                       <span className="text-[17px] leading-snug text-foreground">
                         <b className="font-semibold">{f.quien}</b> {f.verbo} <b className="font-semibold">{f.aQuien}</b> {f.pregunta}, para{" "}
                         <b className="font-semibold">{f.tramite}</b>
