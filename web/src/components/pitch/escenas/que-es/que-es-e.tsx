@@ -1,6 +1,6 @@
 "use client";
 /**
- * solucion-k · Qué es ARCO · Del expediente sale un sí (híbrida).
+ * que-es-e · Del expediente sale un sí (híbrida).
  *
  * Un acercamiento al dato. A la izquierda, el expediente completo en Registro Civil; a la derecha, lo
  * que SEJUVE necesita saber. Llega la pregunta, el conector lee un solo renglón (la fecha de
@@ -15,8 +15,8 @@ import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { DATOS_PRUEBA, Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
-import { Sello } from "./comun";
-import { Si, Viajero } from "./que-es";
+import { Sello } from "../solucion/comun";
+import { Si, Viajero } from "./piezas";
 
 const BEATS = [
   { dur: 1.0, hold: 3 }, // 0 · el expediente, entero, en su dueño
@@ -56,7 +56,7 @@ function Campo({ i }: { i: number }) {
   );
 }
 
-function SolucionK() {
+function QueEsE() {
   const entra = useValor((c) => c.rampa(0, 0, 0.8));
   const entraY = useValor((c) => mezcla(24, 0, c.rampa(0, 0, 0.8)));
   const titulo = useValor((c) => mezcla(1, 0.38, leido(c)));
@@ -109,13 +109,13 @@ function SolucionK() {
   );
 }
 
-export const solucionK: Escena = {
-  id: "solucion-k",
-  momento: "solucion",
-  nombre: "Qué es ARCO · Del expediente sale un sí",
+export const queEsE: Escena = {
+  id: "que-es-e",
+  momento: "que-es",
+  nombre: "Del expediente sale un sí",
   tipo: "hibrida",
   beats: BEATS,
-  Componente: SolucionK,
+  Componente: QueEsE,
   notas: [
     "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial. Este es un expediente: está en su dependencia y ahí se queda.",
     "(clic) Cuando SEJUVE necesita validar que un joven tiene entre 18 y 29 años, no pide el documento: le hace una pregunta a la dependencia dueña del dato. ARCO lee un solo renglón…",

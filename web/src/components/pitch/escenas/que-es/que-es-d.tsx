@@ -1,6 +1,6 @@
 "use client";
 /**
- * solucion-j · Qué es ARCO · Como una terminal bancaria (datos).
+ * que-es-d · Como una terminal bancaria (datos).
  *
  * La analogía del guion, hecha diagrama tipográfico: dos renglones con la misma geometría. Arriba, en
  * gris, comercio y banco: sale una pregunta, vuelve «aprobado», la cuenta se queda en el banco. Abajo,
@@ -17,7 +17,7 @@ import { cn } from "cn";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import type { Cuadro, Escena } from "../../tipos";
-import { Si, Viajero } from "./que-es";
+import { Si, Viajero } from "./piezas";
 
 const BEATS = [
   { dur: 2.8, hold: 4 }, // 0 · comercio y banco: pregunta, aprobado, la cuenta se queda
@@ -76,7 +76,7 @@ function Renglon({ y, quien, dueno, seQueda, respuesta, entra, ida, vuelta, lleg
   );
 }
 
-function SolucionJ() {
+function QueEsD() {
   return (
     <div className="absolute inset-0 bg-background">
       <Renglon
@@ -107,13 +107,13 @@ function SolucionJ() {
   );
 }
 
-export const solucionJ: Escena = {
-  id: "solucion-j",
-  momento: "solucion",
-  nombre: "Qué es ARCO · Como una terminal bancaria",
+export const queEsD: Escena = {
+  id: "que-es-d",
+  momento: "que-es",
+  nombre: "Como una terminal bancaria",
   tipo: "datos",
   beats: BEATS,
-  Componente: SolucionJ,
+  Componente: QueEsD,
   notas: [
     "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial. Funciona como una terminal bancaria: el comercio nunca se queda con tu cuenta, solo recibe un «aprobado» del banco.",
     "(clic) Con ARCO, cuando SEJUVE necesita validar que un joven tiene entre 18 y 29 años y vive en Querétaro, no pide documentos:",

@@ -1,6 +1,6 @@
 "use client";
 /**
- * solucion-h · Qué es ARCO · Anatomía de una consulta (datos).
+ * que-es-b · Anatomía de una consulta (datos).
  *
  * Una sola consulta, despiezada en sus cuatro partes reales, de arriba abajo sobre un mismo hilo:
  * la pregunta de sí o no con su finalidad, la política firmada que la autoriza, la respuesta firmada
@@ -16,8 +16,8 @@ import { cn } from "cn";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import type { Escena } from "../../tipos";
-import { FUNDAMENTO, PREGUNTA_RC, Sello } from "./comun";
-import { FINALIDAD, POLITICA, Si } from "./que-es";
+import { FUNDAMENTO, PREGUNTA_RC, Sello } from "../solucion/comun";
+import { FINALIDAD, POLITICA, Si } from "./piezas";
 
 const BEATS = [
   { dur: 1.2, hold: 4 }, // 0 · la pregunta y su finalidad
@@ -60,7 +60,7 @@ function Bitacora({ de }: { de: string }) {
   );
 }
 
-function SolucionH() {
+function QueEsB() {
   // el hilo baja hasta la parte que toca
   const hilo = useValor((c) => {
     let fin = 0;
@@ -100,13 +100,13 @@ function SolucionH() {
   );
 }
 
-export const solucionH: Escena = {
-  id: "solucion-h",
-  momento: "solucion",
-  nombre: "Qué es ARCO · Anatomía de una consulta",
+export const queEsB: Escena = {
+  id: "que-es-b",
+  momento: "que-es",
+  nombre: "Anatomía de una consulta",
   tipo: "datos",
   beats: BEATS,
-  Componente: SolucionH,
+  Componente: QueEsB,
   notas: [
     "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial. Cuando SEJUVE necesita validar que un joven tiene entre 18 y 29 años, no pide documentos: le hace una pregunta de sí o no a la dependencia dueña del dato, con su finalidad.",
     "(clic) Una política firmada dice qué se puede preguntar y con qué fundamento. Lo que no está ahí, se rechaza.",

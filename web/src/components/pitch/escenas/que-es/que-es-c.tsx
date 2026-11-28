@@ -1,6 +1,6 @@
 "use client";
 /**
- * solucion-i · Qué es ARCO · El conector (híbrida).
+ * que-es-c · El conector (híbrida).
  *
  * Qué se instala y dónde. Un plano: la dependencia es un recinto, dentro está su sistema con los
  * expedientes, y el conector de ARCO se monta sobre su frontera. Lee el sistema (solo lectura) y es lo
@@ -14,8 +14,8 @@ import { ArcoGlyph } from "@/components/brand/logo";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import type { Cuadro, Escena } from "../../tipos";
-import { PREGUNTA_RC } from "./comun";
-import { Si, Viajero } from "./que-es";
+import { PREGUNTA_RC } from "../solucion/comun";
+import { Si, Viajero } from "./piezas";
 
 const BEATS = [
   { dur: 1.0, hold: 3 }, //   0 · la dependencia y su sistema
@@ -71,7 +71,7 @@ function Sistema() {
   );
 }
 
-function SolucionI() {
+function QueEsC() {
   const recinto = useValor((c) => c.rampa(0, 0, 0.8));
   const recintoY = useValor((c) => mezcla(24, 0, c.rampa(0, 0, 0.8)));
   const conector = useValor((c) => c.rampa(1, 0, 0.5));
@@ -196,13 +196,13 @@ function SolucionI() {
   );
 }
 
-export const solucionI: Escena = {
-  id: "solucion-i",
-  momento: "solucion",
-  nombre: "Qué es ARCO · El conector",
+export const queEsC: Escena = {
+  id: "que-es-c",
+  momento: "que-es",
+  nombre: "El conector",
   tipo: "hibrida",
   beats: BEATS,
-  Componente: SolucionI,
+  Componente: QueEsC,
   notas: [
     "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial. Cada dependencia tiene su sistema y sus expedientes, y ahí se quedan.",
     "(clic) ARCO es un conector que se instala en cada dependencia, encima de su sistema. Solo lo lee: no copia nada ni lo cambia.",

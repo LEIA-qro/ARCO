@@ -1,6 +1,6 @@
 "use client";
 /**
- * solucion-g · Qué es ARCO · Copiar o verificar (híbrida).
+ * que-es-a · Copiar o verificar (híbrida).
  *
  * Dos dependencias y un expediente. Primero lo de hoy: el expediente se copia y las copias se juntan en
  * quien preguntó. Luego ARCO: las copias se van, el expediente no se mueve, sale una pregunta y vuelve
@@ -13,7 +13,7 @@ import { motion } from "motion/react";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import type { Cuadro, Escena } from "../../tipos";
-import { Hoja, Si, Viajero } from "./que-es";
+import { Hoja, Si, Viajero } from "./piezas";
 
 const BEATS = [
   { dur: 1.0, hold: 2.5 }, // 0 · dos dependencias y un expediente
@@ -69,7 +69,7 @@ function Palabras() {
   );
 }
 
-function SolucionG() {
+function QueEsA() {
   const entra = useValor((c) => c.rampa(0, 0.2, 1.0));
   const entraY = useValor((c) => mezcla(24, 0, c.rampa(0, 0.2, 1.0)));
   const pregunta = useValor((c) => c.rampa(3, 0, 0.5));
@@ -118,13 +118,13 @@ function SolucionG() {
   );
 }
 
-export const solucionG: Escena = {
-  id: "solucion-g",
-  momento: "solucion",
-  nombre: "Qué es ARCO · Copiar o verificar",
+export const queEsA: Escena = {
+  id: "que-es-a",
+  momento: "que-es",
+  nombre: "Copiar o verificar",
   tipo: "hibrida",
   beats: BEATS,
-  Componente: SolucionG,
+  Componente: QueEsA,
   notas: [
     "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial.",
     "Hoy, para verificar un dato, una dependencia le pide el documento a la otra y se queda con la copia. Una por trámite.",

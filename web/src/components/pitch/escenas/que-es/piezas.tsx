@@ -1,6 +1,6 @@
 "use client";
 /**
- * Piezas de las opciones «Qué es ARCO» (solucion-g … solucion-k). Solo las usan esas escenas.
+ * Piezas de las opciones «Qué es ARCO» (que-es-a … que-es-e). Solo las usan esas escenas.
  *
  * Lo que dicen las cinco, contrastado con el código (28-nov):
  * - El conector lee la base de la dependencia en solo lectura (`node/predicates.py`, `mode=ro`); no hay
