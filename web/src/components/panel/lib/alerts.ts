@@ -1,9 +1,10 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
 import type { HubEvent } from "@/lib/arco/types";
-import { veAlertas } from "@/lib/permisos/derivar";
+import { rutaDeSuceso, veAlertas } from "@/lib/permisos/derivar";
 import { sesionActual } from "@/lib/sesion/sesion";
 import { usePanelEvents } from "./hooks";
 import { addAlert, type AlertItem } from "./panel-state";
@@ -48,6 +49,7 @@ export function toAlert(e: HubEvent): AlertItem | null {
  */
 export function useAlertWatcher() {
   const events = usePanelEvents();
+  const router = useRouter();
   const seen = useRef(new WeakSet<HubEvent>());
   const ids = useRef(new Set<string>());
   const mountedAt = useRef(0);
@@ -65,11 +67,13 @@ export function useAlertWatcher() {
       const s = sesionActual();
       if (!s || !veAlertas(s.rol)) continue;
       if (s.rol === "admin" && a.type !== "incidente") continue; // el admin solo ve los técnicos
+      const ruta = rutaDeSuceso(s.rol, a.tx_id);
       toast.error(alertTitle(a), {
         description: `${reasonLabel(a.code)} · quedó en la bitácora`,
         duration: 6000,
         toasterId: "panel",
+        action: ruta ? { label: "Ver evento", onClick: () => router.push(ruta) } : undefined,
       });
     }
-  }, [events]);
+  }, [events, router]);
 }

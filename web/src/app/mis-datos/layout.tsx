@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ArcoGlyph } from "@/components/brand/logo";
+import { VolverAlAcceso } from "@/components/mis-datos/volver";
 import { T } from "@/lib/rastreador/textos";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function MisDatosLayout({ children }: { children: React.ReactNode
         <div className="mx-auto flex h-16 w-full max-w-xl items-center gap-3 px-4 sm:px-6">
           <ArcoGlyph className="size-8 text-brand dark:text-foreground" />
           <span className="text-[17px] font-semibold tracking-[-0.01em]">{T.marca}</span>
+          <VolverAlAcceso />
         </div>
       </header>
       <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-8 pb-16 sm:px-6 sm:pt-12">{children}</main>
