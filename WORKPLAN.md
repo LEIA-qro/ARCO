@@ -71,8 +71,9 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 | Límite por funcionario + alertas | `node/ratelimit.py`, `node/alerts.py` | ✅ 30/h en demo; identidad de sesión pendiente de #16 | Alondra |
 | Predicados sobre BD de solo lectura | `node/predicates.py` | ✅ real, sin oráculo de existencia | Alondra |
 | Rechazos, anti-replay | `node/app.py` | ✅ real | Alondra |
-| Bitácora encadenada | `common/audit.py` | 🟡 cadena sí, firma no | Perea |
-| Transporte entre nodos | `node/peers.py`, `node/main.py` | 🟡 HTTP sin mTLS | Diego Pasaye |
+| Bitácora encadenada + verificador + evidencia | `common/audit.py`, `verify.py`, `evidence/export.py` | ✅ cadena + firma Ed25519 + conciliación + `evidencia.zip` (#17, #18) | Perea |
+| Transporte entre nodos | `pki/`, `node/peers.py`, `node/main.py` | ✅ mTLS con CA local (#20) | Diego Pasaye |
+| Cabeceras de seguridad | `common/headers.py` | ✅ middleware activo (#21) | Diego Pasaye |
 | Hub (SSE + proxy) | `hub/app.py` | ✅ real | Felipe |
 | UI | `web/` (ver `web/STACK.md`; compilar con `npm run build`) | 🔴 stack listo, sin pantallas | Felipe |
 | Datos sintéticos | `data/seed.py` | ✅ real (CURPs `XX…`) | todos |
@@ -88,19 +89,19 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 - [x] [#29](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/29) `arco_core` en Rust con PyO3, interoperable con Python. Compuerta de la 01:00 pasada a las 17:18; wheel en el [Release](https://github.com/LEIA-qro/hackaton-cripto-2026/releases/tag/arco_core-v0.1.0)
 
 ### Alondra, protocolo (ITC)
-- [ ] [#13](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/13) Registro + `global_config` firmado 2-de-3
-- [ ] [#14](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/14) Rate limit por funcionario + alertas
+- [x] [#13](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/13) Registro + `global_config` firmado 2-de-3
+- [x] [#14](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/14) Rate limit por funcionario + alertas
 - [ ] *Should:* [#15](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/15) `expedientes_activos` · [#16](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/16) Login TOTP + roles
 
 ### Diego Perea, DS3 (auditoría, cumplimiento y pitch)
-- [ ] [#17](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/17) Bitácora firmada + `verify.py` con conciliación
-- [ ] [#18](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/18) `evidencia.zip`
-- [ ] [#19](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/19) Pitch cronometrado y ensayos
-- [ ] Analítica y cifras con las que abre el pitch (con fuente). La presentación en sí la arma Felipe dentro de la web
+- [x] [#17](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/17) Bitácora firmada + `verify.py` con conciliación
+- [x] [#18](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/18) `evidencia.zip`
+- [ ] [#19](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/19) Pitch cronometrado y ensayos (guion v2 en `doc/pitch.md`; ensayos pendientes)
+- [x] Analítica y cifras con las que abre el pitch (con fuente, `doc/pitch-analytics.md`). La presentación en sí la arma Felipe dentro de la web
 
 ### Diego Pasaye, robótica / sistemas
-- [ ] [#20](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/20) PKI + mTLS
-- [ ] [#21](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/21) Cabeceras de seguridad
+- [x] [#20](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/20) PKI + mTLS
+- [x] [#21](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/21) Cabeceras de seguridad
 - [ ] [#22](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/22) Scripts de ataque + `pentest_report`
 - [ ] *Should:* [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo + laptop de repuesto
 

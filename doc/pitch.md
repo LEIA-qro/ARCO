@@ -9,7 +9,7 @@
 ## 1. Guion Completo (3:00 min)
 
 ### `[0:00–0:25]` Hook
-> "Para inscribirnos a este hackathon, los cinco subimos INE, CURP y comprobante de domicilio en un PDF. Una pregunta: ¿cuántas copias de su INE tiene hoy el gobierno del estado? Nadie lo sabe. Y cada copia es una fuga esperando ocurrir."
+> "Para inscribirnos a este hackathon, los cinco subimos identificación oficial, CURP y comprobante de domicilio en un PDF. Una pregunta: ¿cuántas copias de su identificación oficial tiene hoy el gobierno del estado? Nadie lo sabe. Y cada copia es una fuga esperando ocurrir."
 
 ### `[0:25–0:50]` Problema
 > "Cada trámite pide los mismos documentos. Viajan por correo, se quedan en carpetas de cuatro dependencias. Si una cae, caen todas. Y ante la Ley de Protección de Datos del estado, la responsable es la dependencia, con equipos de TI de tres personas."
@@ -32,9 +32,9 @@
 
 ---
 
-## 2. Métricas y Cifras con Fuente (`#31` — Pendiente de integrar)
+## 2. Métricas y Cifras con Fuente (`#31` — Integrado en `doc/pitch-analytics.md`, PR `#53`)
 
-> Espacio reservado para las métricas verificadas con fuente oficial (costos de brechas, tiempos/costos de trámites manuales, ahorro de almacenamiento/horas-hombre) que respaldan el opening y la presentación en `web/`.
+> Métricas verificadas con fuente oficial (costos de brechas, tiempos/costos de trámites manuales, ahorro de almacenamiento/horas-hombre y bloque `PITCH_STATS` para `web/`) disponibles en [`doc/pitch-analytics.md`](pitch-analytics.md).
 
 ---
 
