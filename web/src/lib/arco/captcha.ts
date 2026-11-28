@@ -1,38 +1,48 @@
 /**
- * CAPTCHA autoalojado (issue 91). Cliente de la API del nodo, por el proxy del hub
- * (`/api/officer/captcha/*` → `/api/captcha/*`), y la interfaz común que usa el componente
- * `components/captcha/captcha.tsx` con dos fuentes:
+ * CAPTCHA (issue 91): ALTCHA, CAPTCHA de código abierto por prueba de trabajo (https://altcha.org,
+ * licencia MIT). El nodo firma el desafío; el navegador lo resuelve con `<altcha-widget>` (paquete
+ * npm `altcha`, incluido en el build, sin CDN) en un Web Worker del mismo origen. Nadie fuera de la
+ * máquina ve a la persona: funciona sin internet y cumple la CSP estricta del hub.
  *
- * - `fuenteServidor`: el desafío lo genera y lo verifica el nodo. Es la única que cuenta.
- * - `captcha-simulado.ts`: el desafío se genera en el navegador para la web de demostración, que
- *   corre sin backend. NO es un control de seguridad (la respuesta vive en esta misma página).
+ * Cliente de la API del nodo, por el proxy del hub (`/api/officer/captcha/*` → `/api/captcha/*`), y
+ * la interfaz común que usa `components/captcha/captcha.tsx` con dos fuentes:
  *
- * Lo que este CAPTCHA hace es encarecer la automatización barata; no detiene a un atacante
- * decidido. El control fuerte del login sigue siendo contraseña + TOTP + bloqueo tras 5 fallos.
+ * - `fuenteServidor`: el desafío lo emite y lo verifica el nodo. Es la única que cuenta.
+ * - `captcha-simulado.ts`: el desafío se crea en el navegador para la web de demostración, que corre
+ *   sin backend. NO es un control de seguridad (la llave vive en esta misma página).
  *
- * Nunca viaja la CURP ni el folio en una petición del CAPTCHA: el cuerpo es solo
- * `{purpose, kind}` o `{challenge_id, answer, purpose}`.
+ * Lo que este CAPTCHA hace es encarecer la automatización barata; no detiene a un atacante decidido
+ * (un script también puede pagar la prueba de trabajo). El control fuerte del login sigue siendo
+ * contraseña + TOTP + bloqueo tras 5 fallos.
+ *
+ * Nunca viaja la CURP ni el folio en una petición del CAPTCHA: el cuerpo es solo `{purpose, kind}` o
+ * `{challenge_id, answer, purpose}`.
  */
 import { OFFICER_API, isArcoApiError, request, type RequestOptions } from "./client";
 
 export type PropositoCaptcha = "login" | "tracker";
-export type TipoCaptcha = "imagen" | "texto";
+export type TipoCaptcha = "altcha";
+
+/** Desafío de ALTCHA (protocolo v2), tal como lo firma el nodo (`altcha.create_challenge`). */
+export interface DesafioAltcha {
+  parameters: {
+    algorithm: string;
+    nonce: string;
+    salt: string;
+    cost: number;
+    keyLength: number;
+    keyPrefix: string;
+    expiresAt?: number;
+    data?: Record<string, string | number | boolean | null>;
+  };
+  signature?: string;
+}
 
 /** `POST /api/captcha/challenge` → 200. */
 export interface Desafio {
   challenge_id: string;
   kind: TipoCaptcha;
-  /** siempre null: quedó del desafío de caracteres; las imágenes van en `images` */
-  image: string | null;
-  /**
-   * En `imagen`: las 9 casillas de la cuadrícula de 3 × 3, en orden de lectura, como
-   * `data:image/png;base64,…` del nodo (o `data:image/svg+xml` del simulador). null en `texto`.
-   */
-  images: string[] | null;
-  /** "Selecciona todas las imágenes con una llave" | "¿Cuánto es siete más cuatro?" */
-  prompt: string;
-  /** en `imagen`, lo que hay que buscar ("una llave"), para destacarlo; null en `texto` */
-  target: string | null;
+  challenge: DesafioAltcha;
   /** segundos */
   expires_in: number;
 }
@@ -43,7 +53,7 @@ export interface PaseCaptcha {
   expires_in: number;
 }
 
-/** Códigos nuevos del nodo (400 `{detail}`); tienen texto en `labels.ts`. */
+/** Códigos del nodo (400 `{detail}`); tienen texto en `labels.ts`. */
 export const CAPTCHA_CODES = ["CAPTCHA_REQUIRED", "CAPTCHA_INVALID", "CAPTCHA_EXPIRED", "CAPTCHA_USED"] as const;
 export type CaptchaCodigo = (typeof CAPTCHA_CODES)[number];
 
@@ -77,8 +87,8 @@ export function falloCaptcha(e: unknown): FalloCaptcha {
 // ---------------------------------------------------------------- API del nodo
 
 /** `POST /api/officer/captcha/challenge` (sin sesión). 429 `RATE_LIMIT` si se piden demasiados. */
-export function pedirDesafio(purpose: PropositoCaptcha, kind: TipoCaptcha = "imagen", opts?: RequestOptions): Promise<Desafio> {
-  return request<Desafio>("POST", `${OFFICER_API}/captcha/challenge`, { purpose, kind }, { ...opts, auth: false });
+export function pedirDesafio(purpose: PropositoCaptcha, opts?: RequestOptions): Promise<Desafio> {
+  return request<Desafio>("POST", `${OFFICER_API}/captcha/challenge`, { purpose, kind: "altcha" }, { ...opts, auth: false });
 }
 
 /**
@@ -95,7 +105,7 @@ export interface FuenteCaptcha {
   /** `simulado` = generado en el navegador; solo para la demostración, no protege nada */
   readonly modo: "servidor" | "simulado";
   /** lanza `CaptchaError` */
-  pedir(purpose: PropositoCaptcha, kind: TipoCaptcha): Promise<Desafio>;
+  pedir(purpose: PropositoCaptcha): Promise<Desafio>;
   /** lanza `CaptchaError` */
   verificar(id: string, respuesta: string, purpose: PropositoCaptcha): Promise<PaseCaptcha>;
 }
@@ -110,15 +120,14 @@ export function crearFuenteServidor(opts?: RequestOptions): FuenteCaptcha {
   };
   return {
     modo: "servidor",
-    pedir: (purpose, kind) => envolver(pedirDesafio(purpose, kind, opts)),
+    pedir: (purpose) => envolver(pedirDesafio(purpose, opts)),
     verificar: (id, respuesta, purpose) => envolver(verificar(id, respuesta, purpose, opts)),
   };
 }
 
 /**
- * Lo que el componente guarda del desafío vigente (contrato del issue 91, más `vence`).
- * `respuesta`: en `imagen`, las casillas elegidas como índices separados por comas ("0,4,7");
- * en `texto`, lo que la persona escribió.
+ * Lo que el componente guarda del desafío resuelto. `respuesta`: la carga útil que produce
+ * `<altcha-widget>` al terminar la prueba de trabajo (base64 del desafío y su solución).
  */
 export interface EstadoCaptcha {
   id: string;
@@ -128,27 +137,7 @@ export interface EstadoCaptcha {
   vence: number;
 }
 
-/** Casillas de la cuadrícula: 3 × 3. */
-export const CASILLAS = 9;
-
-/** "4,0,7" → [0, 4, 7] (sin repetidos ni basura). */
-export function casillasElegidas(respuesta: string): number[] {
-  const vistos = new Set<number>();
-  for (const parte of respuesta.split(",")) {
-    const n = Number(parte.trim());
-    if (parte.trim() !== "" && Number.isInteger(n) && n >= 0 && n < CASILLAS) vistos.add(n);
-  }
-  return [...vistos].sort((a, b) => a - b);
-}
-
-/** Marca o desmarca una casilla y devuelve la respuesta en su forma canónica ("0,4,7"). */
-export function alternarCasilla(respuesta: string, i: number): string {
-  const actuales = casillasElegidas(respuesta);
-  const sin = actuales.filter((n) => n !== i);
-  return (sin.length === actuales.length ? [...actuales, i].sort((a, b) => a - b) : sin).join(",");
-}
-
-/** Respuesta lista para mandar: hay desafío, no venció y la persona eligió o escribió algo. */
+/** Respuesta lista para mandar: hay desafío resuelto y no venció. */
 export function captchaListo(c: EstadoCaptcha | null, ahora: number = Date.now()): c is EstadoCaptcha {
   return !!c && c.respuesta.trim().length > 0 && c.vence > ahora;
 }
@@ -156,21 +145,13 @@ export function captchaListo(c: EstadoCaptcha | null, ahora: number = Date.now()
 // ---------------------------------------------------------------- textos
 
 export const TC = {
-  /** antes de lo que hay que buscar: "Selecciona todas las imágenes con" + "una llave" */
-  instruccion: "Selecciona todas las imágenes con",
-  /** nombre accesible de cada casilla; nunca dice qué muestra */
-  casilla: (i: number, total: number) => `Imagen ${i} de ${total}`,
-  otraImagen: "Otro reto",
-  otraPregunta: "Otra pregunta",
-  noVeo: "No puedo ver las imágenes",
-  usarImagen: "Usar imágenes",
-  cargando: "Cargando…",
+  nombre: "Verificación contra robots",
+  cargando: "Preparando la verificación…",
   verificando: "Verificando…",
-  nueva: "Nuevo reto.",
-  nuevaPregunta: "Nueva pregunta.",
-  vencio: "Venció. Te mostramos otro.",
-  vacioImagen: "Selecciona las imágenes que correspondan.",
-  vacioTexto: "Escribe la respuesta.",
+  nueva: "Nueva verificación.",
+  vencio: "Venció. Vuelve a marcar la casilla.",
+  vacio: "Marca la casilla de verificación.",
+  otra: "Otra verificación",
 } as const;
 
 /** "40 s" o "5 min", para decir cuánto falta en un 429. */
@@ -179,24 +160,20 @@ export function plazo(s: number): string {
 }
 
 /** Texto del error de un CAPTCHA, junto al reto (`aria-describedby`). `esperaS`: el `Retry-After` de un 429. */
-export function textoFalloCaptcha(f: FalloCaptcha, kind: TipoCaptcha, esperaS?: number | null): string {
-  const imagen = kind === "imagen";
-  const cosa = imagen ? "el nuevo reto" : "la nueva pregunta";
+export function textoFalloCaptcha(f: FalloCaptcha, _kind?: TipoCaptcha, esperaS?: number | null): string {
   switch (f) {
     case "CAPTCHA_INVALID":
-      return imagen ? "La selección no coincide. Intenta con el nuevo reto." : "No es correcta. Responde la nueva pregunta.";
+      return "La verificación no pasó. Marca otra vez la casilla.";
     case "CAPTCHA_EXPIRED":
-      return `Venció antes de enviarse. Resuelve ${cosa}.`;
+      return "Venció antes de enviarse. Marca otra vez la casilla.";
     case "CAPTCHA_USED":
     case "CAPTCHA_REQUIRED":
-      return `Resuelve ${cosa} para continuar.`;
-    case "RATE_LIMIT": {
-      const cuando = esperaS ? `en ${plazo(esperaS)}` : "en un momento";
-      return imagen ? `Pediste demasiados seguidos. Te mostramos otro ${cuando}.` : `Pediste demasiadas seguidas. Te mostramos otra ${cuando}.`;
-    }
+      return "Marca la casilla de verificación para continuar.";
+    case "RATE_LIMIT":
+      return `Pediste demasiadas verificaciones seguidas. Te damos otra ${esperaS ? `en ${plazo(esperaS)}` : "en un momento"}.`;
     case "SIN_CONEXION":
-      return imagen ? "No pudimos cargarlo. Revisa la conexión." : "No pudimos cargarla. Revisa la conexión.";
+      return "No pudimos preparar la verificación. Revisa la conexión.";
     case "GENERICO":
-      return imagen ? "No pudimos cargarlo. Pide otro." : "No pudimos cargarla. Pide otra.";
+      return "No pudimos preparar la verificación. Pide otra.";
   }
 }
