@@ -132,3 +132,7 @@ El historial de trabajo (notas del equipo, plan de trabajo, documento de diseño
 | Auditoría, cumplimiento y pitch (Ciencia de Datos) | Diego Perea León | @Perea094 |
 | Sistemas, PKI y ataques (Robótica) | Diego Alberto Pasaye González | @shapelessrodent |
 | Protocolo: nodos, registro y contratos (ITC) | Alondra Lizeth Landín Vega | @lizlandin |
+
+## Licencia
+
+Código abierto bajo la [licencia MIT](LICENSE).
