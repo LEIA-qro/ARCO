@@ -36,7 +36,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { inicioDe, menuDe, menuDemo, normalizarRuta, vistaDe } from "@/lib/permisos/derivar";
+import { menuDe, menuDemo, normalizarRuta, vistaDe } from "@/lib/permisos/derivar";
 import type { RolId, Vista } from "@/lib/permisos/tipos";
 import { useSesion } from "@/lib/sesion/sesion";
 import { cn } from "@/lib/utils";
@@ -117,8 +117,8 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
       <Sidebar collapsible="icon">
         <SidebarHeader className="h-14 justify-center px-3 py-0">
           <Link
-            href={sesion ? inicioDe(sesion.rol) : "/panel"}
-            aria-label="ARCO, ir a tu inicio"
+            href="/"
+            aria-label="ARCO, ir a la página de inicio"
             className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center"
           >
             <ArcoGlyph className="size-7 shrink-0 text-brand dark:text-foreground" />
