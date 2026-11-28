@@ -73,6 +73,7 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 | Límite por funcionario + alertas | `node/ratelimit.py`, `node/alerts.py` | ✅ 30/h en demo; identidad obtenida de la sesión; alertas deterministas (#14, #16) | Alondra |
 | Expedientes y aserciones | `node/expedientes.py`, `node/client.py` | ✅ folio ligado a ciudadano y cuenta CEA; archivo de aserción + salt; validación de vigencia y propósito (#15, #64, #70) | Alondra |
 | Login MFA y permisos | `node/auth.py`, `node/app.py` | ✅ contraseña + TOTP, roles y bloqueo de 5 min tras 5 fallos; incidentes de login exportables (#16, #68) | Alondra |
+| CAPTCHA autoalojado | `node/captcha.py`, `web/src/components/captcha/` | ✅ en `/acceso` y en `/mis-datos`, validado en el nodo, sin servicios externos; desafíos de 2 min y de un solo uso; alternativa de texto con límite más estricto. Es una capa extra: el control principal sigue siendo MFA + bloqueo. El pase del rastreador no lo consume nadie hasta #26 (#91) | Felipe |
 | Predicados sobre BD de solo lectura | `node/predicates.py` | ✅ real, sin oráculo de existencia | Alondra |
 | Rechazos, anti-replay | `node/app.py` | ✅ real | Alondra |
 | Bitácora encadenada + verificador + evidencia | `common/audit.py`, `verify.py`, `evidence/export.py` | ✅ cadena + firma Ed25519 + conciliación + `evidencia.zip` (#17, #18) | Perea |
