@@ -22,7 +22,9 @@ export const T = {
 
   demoTab: "Demo",
   accesoTab: "Acceso",
-  demoTitulo: "Entrar como",
+  demoCiudadano: "Entrar como ciudadano",
+  servidores: "Servidores públicos",
+  volverCiudadano: "Ciudadano",
   entrando: "Entrando…",
 
   expirada: "Tu sesión terminó. Vuelve a entrar para continuar.",
