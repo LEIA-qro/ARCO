@@ -23,7 +23,7 @@ import { RelojPresentacion, type RelojCompartido } from "../motor/presentacion";
 import { abrirCanal, type EstadoPitch } from "./canal";
 import { CRUCE_MS, crearControl, leerArranque, type Arranque, type Control, type Papel } from "./control";
 import { LimiteEscena } from "./limite";
-import { ESCENAS_PITCH } from "./secuencia";
+import { enAnexo, ESCENAS_PITCH, RECORRIDO } from "./secuencia";
 import { AVANZA, RETROCEDE, alternarPantallaCompleta } from "./teclas";
 import { useTemaPitch } from "./tema";
 
@@ -131,8 +131,9 @@ function Escenario({ arranque }: { arranque: Arranque }) {
       if (negro.current) negro.current.hidden = !e.negro;
       const el = indicador.current;
       if (!el) return;
-      const escena = ESCENAS_PITCH[e.i];
-      el.textContent = escena ? `${escena.id} · beat ${e.beat + 1}/${escena.beats.length} · escena ${e.i + 1}/${ESCENAS_PITCH.length}${e.auto ? " · auto" : ""}` : "";
+      const escena = RECORRIDO[e.i];
+      const donde = enAnexo(e.i) ? "anexo, sin tiempo" : `escena ${e.i + 1}/${ESCENAS_PITCH.length}`;
+      el.textContent = escena ? `${escena.id} · beat ${e.beat + 1}/${escena.beats.length} · ${donde}${e.auto ? " · auto" : ""}` : "";
     };
     // la vista de presentador elige entre ventanas del público: prefiere la que se está viendo
     const conVista = (e: EstadoPitch): EstadoPitch => ({ ...e, visible: !document.hidden });
@@ -292,7 +293,7 @@ interface PropsCapa {
  * cruce nunca pasa por el fondo.
  */
 const CapaEscena = memo(function CapaEscena({ control, clave, i, parametros, papel, cruce }: PropsCapa) {
-  const escena = ESCENAS_PITCH[i];
+  const escena = RECORRIDO[i];
   return (
     <div
       data-pitch-capa={papel}
