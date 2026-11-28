@@ -471,7 +471,7 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: ease.out }}
-            className={`rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${compact ? "px-4 py-3" : "px-5 py-4"} ${sm.tone === "ok" ? "bg-ok/10" : sm.tone === "revision" ? "bg-signal/15" : sm.tone === "bloqueado" ? "bg-blocked/10" : "bg-muted"}`}
+            className={`rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${compact ? "px-4 py-3" : "px-5 py-4"} ${sm.tone === "ok" ? "bg-ok/10" : sm.tone === "revision" ? "bg-signal/15" : sm.tone === "bloqueado" ? "bg-blocked/10" : "bg-muted"}`}
           >
             <p className="font-mono text-xs text-muted-foreground">
               Trámite {c.folioConsultado ?? "—"} · {c.curpMasked}

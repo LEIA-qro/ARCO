@@ -22,7 +22,7 @@ export default function MisDatosLayout({ children }: { children: React.ReactNode
             href="/"
             prefetch={false}
             aria-label="ARCO, ir al inicio"
-            className="-m-1.5 rounded-md p-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="-m-1.5 rounded-md p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <ArcoGlyph aria-hidden="true" className="size-8 text-brand dark:text-foreground" />
           </Link>

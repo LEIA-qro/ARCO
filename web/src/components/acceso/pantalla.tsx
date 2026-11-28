@@ -117,7 +117,7 @@ export function PantallaAcceso() {
       <Link
         href="/"
         aria-label="ARCO, ir al inicio"
-        className="fixed top-[clamp(1.75rem,4vh,3.5rem)] left-[clamp(1.5rem,3.6vw,4.5rem)] z-10 hidden aspect-2/1 h-[clamp(4.5rem,10.5vh,8rem)] rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:block"
+        className="fixed top-[clamp(1.75rem,4vh,3.5rem)] left-[clamp(1.5rem,3.6vw,4.5rem)] z-10 hidden aspect-2/1 h-[clamp(4.5rem,10.5vh,8rem)] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:block"
       />
       {/* display: decorativo y fuera del orden de Tab */}
       <section aria-hidden="true" inert className="hidden bg-muted md:sticky md:top-0 md:block md:h-dvh dark:bg-card">
@@ -133,7 +133,7 @@ export function PantallaAcceso() {
 
       {/* banda móvil: estática */}
       <div className="border-b border-border bg-muted px-6 pt-9 pb-8 sm:px-10 md:hidden dark:bg-card">
-        <Link href="/" aria-label="ARCO, ir al inicio" className="inline-block rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <Link href="/" aria-label="ARCO, ir al inicio" className="inline-block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
           <ArcoLockup aria-hidden className="h-14 w-auto text-brand dark:text-foreground" />
         </Link>
       </div>
