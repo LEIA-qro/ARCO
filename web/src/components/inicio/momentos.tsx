@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { cn } from "cn";
+import { ArcoLockup } from "@/components/brand/logo";
 import { Reveal } from "@/components/motion/reveal";
+import hero from "./hero.module.css";
 
 /**
  * Textos que flotan sobre el mapa del inicio. Cada momento es un bloque sin posición propia: la página
@@ -34,20 +36,44 @@ function Bloque({ children, ancho = "max-w-[34rem]", className }: { children: Re
   );
 }
 
+/** Las siglas, una por fila: inicial y lo que despliega. */
+const SIGLAS = [
+  ["A", "rquitectura", "de"],
+  ["R", "esguardo", "y"],
+  ["C", "onsulta", ""],
+  ["O", "ficial", ""],
+] as const;
+
 export function MomentoInicio() {
   return (
     <Bloque ancho="max-w-[44rem]">
-      <h1 className="text-balance text-[clamp(3rem,1rem+6vw,6rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-brand dark:text-foreground">
-        Verificar sin copiar.
+      <h1 className={cn(hero.lockup, "text-brand dark:text-foreground")}>
+        <ArcoLockup className="-my-[calc(var(--alto)*0.125)] -ml-[calc(var(--alto)*0.025)] h-(--alto) w-auto [--alto:clamp(6rem,3.5rem+8vw,11.5rem)] [filter:drop-shadow(0_0_14px_var(--background))]" />
       </h1>
-      <p className={cn(APOYO, "max-w-[32rem]")}>Una dependencia le pregunta a otra y recibe un sí o un no, firmado. Ningún documento viaja.</p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Link href="/acceso/" className={ACCION_PRINCIPAL}>
-          Entrar
-        </Link>
-        <Link href="/pitch/" className={ACCION_SECUNDARIA}>
-          Ver la presentación
-        </Link>
+      <p
+        aria-label="Arquitectura de Resguardo y Consulta Oficial"
+        className="flex flex-col text-[clamp(1.5rem,1rem+1.9vw,2.875rem)] leading-[1.12] tracking-[-0.025em]"
+      >
+        {SIGLAS.map(([inicial, palabra, nexo]) => (
+          <span key={inicial} aria-hidden className={hero.fila}>
+            <span className={cn(hero.inicial, "font-semibold text-brand dark:text-foreground")}>{inicial}</span>
+            <span className={cn(hero.palabra, "text-foreground/70")}>
+              {palabra}
+              {nexo && <span className="text-foreground/45"> {nexo}</span>}
+            </span>
+          </span>
+        ))}
+      </p>
+      <div className={cn(hero.resto, "flex flex-col gap-5 md:gap-6")}>
+        <p className={APOYO}>Verificar sin copiar.</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Link href="/acceso/" className={ACCION_PRINCIPAL}>
+            Entrar
+          </Link>
+          <Link href="/pitch/" className={ACCION_SECUNDARIA}>
+            Ver la presentación
+          </Link>
+        </div>
       </div>
     </Bloque>
   );
