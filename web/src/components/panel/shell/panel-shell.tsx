@@ -141,7 +141,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 md:px-5">
           <SidebarTrigger className="-ml-1" title={open ? "Colapsar la barra (⌘B)" : "Expandir la barra (⌘B)"} />
           <div className="mx-1 h-5 w-px bg-border" />
-          <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight">{titulo}</h1>
+          <h1 className="min-w-0 shrink-0 truncate text-lg font-semibold tracking-tight">{titulo}</h1>
           <div className="ml-auto flex min-w-0 items-center gap-1.5 md:gap-3">
             <Connection />
             <Button variant="outline" size="sm" onClick={() => setCmd(true)} className="hidden gap-2 text-muted-foreground lg:inline-flex">
