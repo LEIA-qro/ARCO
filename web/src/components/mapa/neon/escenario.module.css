@@ -1,4 +1,5 @@
-.escena {
+.escena,
+.diorama {
   position: relative;
   isolation: isolate;
   height: 100%;
@@ -9,14 +10,21 @@
   color: #e6f2f7;
   container-type: inline-size;
 }
-.escena > canvas {
+/* el diorama del inicio y el pitch puede llevar contenido que se toca (children) */
+.diorama {
+  pointer-events: auto;
+}
+.escena > canvas,
+.diorama > canvas {
+  pointer-events: none;
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.escena > .suelo {
+.escena > .suelo,
+.diorama > .suelo {
   inset: 0 auto auto 0;
   width: 1000px;
   height: 1100px;
