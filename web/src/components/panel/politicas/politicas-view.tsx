@@ -5,7 +5,7 @@
  * - Firmante: todas, con su firma resaltada en cada grupo de quórum y "Firmar" deshabilitado (se
  *   firma fuera de línea).
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, CircleDashed, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CONFIG_FIRMADA, QUORUM, QUORUM_MINIMO, firmantesDeConfig, politicasDe, type PoliticaFirmada } from "@/lib/arco/config-firmada";
@@ -113,35 +113,58 @@ function comandoFirma(yo: FirmanteId) {
 
 /** Firma de la configuración completa: la firma cubre todas las políticas de la versión. */
 function TuFirma({ yo }: { yo: FirmanteId }) {
-  const [copiado, setCopiado] = useState(false);
+  const [copia, setCopia] = useState<"lista" | "copiado" | "fallo">("lista");
+  const reloj = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(reloj.current), []);
   const firmada = firmantesDeConfig().includes(yo);
   if (firmada) return <p className="text-[15px] font-medium text-ok">Firmaste la versión {CONFIG_FIRMADA.version}.</p>;
   const cmd = comandoFirma(yo);
+  const avisar = (e: "copiado" | "fallo") => {
+    setCopia(e);
+    clearTimeout(reloj.current);
+    reloj.current = setTimeout(() => setCopia("lista"), 1600);
+  };
+  const copiar = () => {
+    // Sin portapapeles (http por IP de la red local) o con permiso negado: se avisa, y el comando
+    // completo queda a la vista para seleccionarlo a mano.
+    if (!navigator.clipboard) return avisar("fallo");
+    navigator.clipboard.writeText(cmd).then(
+      () => avisar("copiado"),
+      () => avisar("fallo"),
+    );
+  };
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled>Firmar</Button>
+        {/* Deshabilitado pero enfocable, para que el teclado y el lector lleguen y oigan el porqué. Base UI
+            no pone `disabled` nativo en ese modo, así que el aspecto apagado va por `data-disabled`. */}
+        <Button disabled focusableWhenDisabled aria-describedby="firma-offline-nota" className="data-disabled:pointer-events-none data-disabled:opacity-50">
+          Firmar
+        </Button>
         <span className="text-[15px] text-signal-ink">Tu firma está pendiente.</span>
       </div>
-      <Desfase id="firma-offline" />
-      <div className="flex max-w-3xl items-center gap-2 rounded-lg border bg-muted/40 py-1.5 pr-1.5 pl-3">
-        <code className="min-w-0 flex-1 truncate font-mono text-xs" title={cmd}>
-          {cmd}
+      <div id="firma-offline-nota">
+        <Desfase id="firma-offline" />
+      </div>
+      <div className="flex max-w-3xl items-start gap-2 rounded-lg border bg-muted/40 py-1.5 pr-1.5 pl-3">
+        {/* Completo y en varias líneas: lo que cambia por persona (`--signer`) va al final. */}
+        <code className="min-w-0 flex-1 py-1 font-mono text-xs leading-relaxed wrap-anywhere">
+          {/* Las banderas (`--signer`) no se parten en el guion; el texto seleccionado sigue siendo el comando. */}
+          {cmd.split(" ").map((t, i) => (
+            <span key={i}>
+              {i > 0 && " "}
+              {t.startsWith("--") ? <span className="whitespace-nowrap">{t}</span> : t}
+            </span>
+          ))}
         </code>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label="Copiar el comando"
-          onClick={() => {
-            void navigator.clipboard?.writeText(cmd).then(() => {
-              setCopiado(true);
-              setTimeout(() => setCopiado(false), 1600);
-            });
-          }}
-        >
-          {copiado ? <Check /> : <Copy />}
-          {copiado ? "Copiado" : "Copiar"}
+        <Button size="sm" variant="ghost" onClick={copiar}>
+          {copia === "copiado" ? <Check /> : <Copy />}
+          {copia === "copiado" ? "Copiado" : copia === "fallo" ? "No se pudo copiar" : "Copiar"}
+          <span className="sr-only"> el comando</span>
         </Button>
+        <span role="status" className="sr-only">
+          {copia === "copiado" ? "Comando copiado." : copia === "fallo" ? "No se pudo copiar; selecciona el comando." : ""}
+        </span>
       </div>
     </div>
   );
