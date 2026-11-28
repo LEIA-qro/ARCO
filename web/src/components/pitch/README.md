@@ -20,7 +20,7 @@ El laboratorio de opciones (`/pitch/laboratorio/`) se quitó; las escenas no ele
 | Tecla | Qué hace |
 |---|---|
 | → · espacio · AvPág · Enter · clic | siguiente beat (o la escena siguiente) |
-| ← · RePág · Retroceso | beat anterior; en el primero, cruza a la escena previa ya terminada. Apaga el automático. Durante un fundido, regresa a la que salía tal como estaba |
+| ← · RePág · Retroceso · clic derecho | beat anterior; en el primero, cruza a la escena previa ya terminada. Apaga el automático. Durante un fundido, regresa a la que salía tal como estaba |
 | Inicio / Fin | al primer cuadro del gancho (reloj en cero) / al último cuadro del cierre |
 | `R` | monta de nuevo la escena actual desde su primer beat (en el gancho, también pone el reloj en cero) |
 | `F` · Esc | pantalla completa · salir de ella (Esc no hace nada más) |

@@ -234,7 +234,11 @@ function Escenario({ arranque }: { arranque: Arranque }) {
         // un doble clic es un clic (el segundo no avanza otra vez) y no selecciona texto
         onClick={(e) => e.detail <= 1 && control.siguiente()}
         onMouseDown={(e) => e.detail > 1 && e.preventDefault()}
-        onContextMenu={control.congelada ? undefined : (e) => e.preventDefault()}
+        // clic derecho = beat anterior (lo pidió quien presenta), sin el menú del navegador; sobre un botón o enlace no hace nada
+        onContextMenu={control.congelada ? undefined : (e) => {
+          e.preventDefault();
+          if (!(e.target as Element).closest("a, button")) control.anterior();
+        }}
       >
         <Lienzo zonas={arranque.base.zonas}>
           {vista.capas.map((c) => (
