@@ -162,8 +162,12 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
       <Suspense fallback={null}>
         <SincronizaBusqueda />
       </Suspense>
-      {/* arriba a la derecha, bajo la barra: abajo vive el subtítulo del escenario */}
-      <Toaster id="panel" position="top-right" offset={{ top: 100, right: 16 }} mobileOffset={{ top: 96 }} />
+      {/* abajo a la derecha, lejos de los botones de las filas; en el escenario arriba, porque abajo vive su subtítulo */}
+      {pathname === "/panel/demo" ? (
+        <Toaster id="panel" position="top-right" offset={{ top: 100, right: 16 }} mobileOffset={{ top: 96 }} closeButton />
+      ) : (
+        <Toaster id="panel" position="bottom-right" closeButton />
+      )}
     </SidebarProvider>
   );
 }
