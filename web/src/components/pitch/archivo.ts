@@ -15,7 +15,7 @@ export const ARCHIVADAS: ReadonlySet<string> = new Set([
   "cierre-b", "cierre-d", "cierre-e", "cierre-f",
   // gancho: se queda el contador (gancho-a)
   "gancho-c", "gancho-d", "gancho-e", "gancho-f",
-  // problema: se queda «Barras y columna» (problema-b)
+  // problema: se queda «De los ataques a las copias» (problema-b, antes «Barras y columna»)
   "problema-a", "problema-c", "problema-d", "problema-e",
   // qué es ARCO: se queda «El conector» (que-es-c)
   "que-es-a", "que-es-b", "que-es-d", "que-es-e",

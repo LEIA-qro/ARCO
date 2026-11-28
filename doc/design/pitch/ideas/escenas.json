@@ -176,18 +176,17 @@
         },
         {
           "id": "problema-b",
-          "nombre": "Barras y columna ARCO 0",
+          "nombre": "De los ataques a las copias",
           "tipo": "datos",
-          "se_ve": "Barra de Querétaro 12.6 contra barra fina de 9.5 nacional; la barra se parte en 13 PDFs que caen en «Hoy» frente a «ARCO · 0».",
+          "se_ve": "Arranca en el último cuadro del gancho: el contador de intentos se detiene, cada dígito se voltea en una hoja y de cada hoja sale una copia a las cuatro dependencias de «Hoy»; arriba entra «ARCO · 0 documentos copiados».",
           "pasa": [
-            "Crecen las dos barras, sin ejes",
-            "La barra de 12.6 se parte en 13 hojas",
-            "Las hojas caen en las carpetas de la columna «Hoy»",
-            "Aparece la columna ARCO con un 0 y «copiar» se tacha"
+            "La leyenda se retira, la cifra se detiene y sus dígitos se voltean: una fila de documentos",
+            "«Hoy»: una copia de cada documento cae en SEJUVE, Registro Civil, CEA y Finanzas",
+            "Entra ARCO con un 0 donde estuvo el contador y «Copiar» se tacha"
           ],
           "pieza_real": "nueva",
           "costo": "medio",
-          "riesgo": "El 9.5 nacional no está verificado; sin él no hay comparación.",
+          "riesgo": "Que se lea «cada ataque es un documento»: la cifra pierde su leyenda antes de voltearse y nunca hay un número de documentos en pantalla.",
           "equipos": [
             3
           ],
