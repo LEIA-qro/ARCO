@@ -301,15 +301,16 @@ export const ACCIONES: Record<RolId, Partial<Record<AccionId, PermisoAccion>>> =
 // ---------------------------------------------------------------- §2.6 rótulos de desfase
 
 export const DESFASES: Record<DesfaseId, { texto: string; ref: string }> = {
-  "supervisor-equipo": { texto: "Bitácora completa del nodo SEJUVE. El filtro por equipo todavía no existe.", ref: "matriz §10.2" },
-  "admin-bitacora": { texto: "El backend no te deja leer la bitácora operativa: aquí solo ves los incidentes del flujo en vivo.", ref: "node/app.py:314-317" },
-  "ataque-rol": { texto: "Hoy el nodo exige una sesión de operador para este ataque. En la matriz es solo de Ciberseguridad.", ref: "node/app.py:300-305" },
-  "rol-sin-cuenta": { texto: "Este rol no tiene cuenta en el backend: solo existe en modo demo.", ref: "matriz §2.1" },
+  "supervisor-equipo": { texto: "Ves a todo el nodo SEJUVE.", ref: "matriz §10.2" },
+  "admin-bitacora": { texto: "Tu rol no lee la bitácora: aquí ves solo incidentes técnicos.", ref: "node/app.py:314-317" },
+  "ataque-rol": { texto: "El nodo pide una sesión de operador para lanzar este ataque.", ref: "node/app.py:300-305" },
+  "rol-sin-cuenta": { texto: "Este rol solo existe en el modo demo.", ref: "matriz §2.1" },
   "proxy-sejuve": { texto: "Desde la web solo se llega al nodo SEJUVE.", ref: "hub/app.py:83" },
-  "config-estatica": { texto: "Copia de config/global_config.yaml v1 incluida en la web; el hub no expone la configuración.", ref: "registry/app.py" },
+  "config-estatica": { texto: "La web trae una copia de la configuración v1.", ref: "registry/app.py" },
   "nota-local": { texto: "Se guarda solo en esta pestaña.", ref: "—" },
-  "testigo-api": { texto: "El testigo (data/testigo/checkpoints.jsonl) no se expone por la API.", ref: "common/audit.py:67-69" },
-  "evidencia-cli": { texto: "El paquete oficial lo arma evidence/export.py. Este se arma en tu navegador con la bitácora que lee la web.", ref: "evidence/export.py:410" },
-  "firma-offline": { texto: "Las políticas se firman fuera de línea con registry/sign_config.py; la web no tiene llaves.", ref: "registry/sign_config.py" },
+  "nota-memoria": { texto: "No se guarda: se pierde al recargar la página.", ref: "panel-state.ts persist()" },
+  "testigo-api": { texto: "La web no puede leer el testigo del nodo.", ref: "common/audit.py:67-69" },
+  "evidencia-cli": { texto: "Paquete armado en tu navegador con la bitácora que lee la web.", ref: "evidence/export.py:410" },
+  "firma-offline": { texto: "Se firma fuera de la web, con tu llave.", ref: "registry/sign_config.py" },
   "rastreador-simulado": { texto: "Simulado: el servicio para consultar tus datos todavía no existe.", ref: "#26" },
 };

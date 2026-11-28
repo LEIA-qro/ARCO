@@ -10,14 +10,16 @@ import type { NodeId } from "@/lib/arco/types";
 
 export interface AlertItem {
   id: string;
-  /** ms epoch de cuando llegó */
+  /** ms epoch del suceso (el ts del evento: la misma hora que la bitácora) */
   at: number;
   node: string;
   peer: string | null;
   code: string;
   tx_id: string | null;
   iso: string[];
-  /** alerta de una consulta bloqueada (deny + incident) o incidente de seguridad sin tx_id */
+  /** propósito de la consulta (`purpose_code` del evento); null en los incidentes técnicos */
+  purpose?: string | null;
+  /** alerta = consulta bloqueada que alguien debe revisar (deny + incident, con tx_id); incidente = falla técnica (sin tx_id) */
   type: "alerta" | "incidente";
   attended: boolean;
   note?: string;
@@ -118,7 +120,7 @@ const KEY = "arco.panel.estado";
 function persist() {
   if (typeof window === "undefined" || !state.hydrated) return;
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ tramites: state.tramites, quotaUsed: state.quotaUsed }));
+    sessionStorage.setItem(KEY, JSON.stringify({ tramites: state.tramites, quotaUsed: state.quotaUsed, limitUntil: state.limitUntil }));
   } catch {
     /* sin almacenamiento: queda en memoria */
   }
@@ -138,6 +140,8 @@ function hydrate() {
     ...state,
     tramites: Array.isArray(saved.tramites) ? saved.tramites : [],
     quotaUsed: typeof saved.quotaUsed === "number" ? saved.quotaUsed : state.quotaUsed,
+    // la espera del límite sigue tras recargar (si ya pasó, la libera el siguiente envío)
+    limitUntil: typeof saved.limitUntil === "number" ? saved.limitUntil : null,
     hydrated: true,
   };
   persist();
@@ -149,7 +153,13 @@ export function addAlert(a: AlertItem) {
 }
 
 export function attendAlert(id: string, note: string) {
-  setPanelState((s) => ({ alerts: s.alerts.map((a) => (a.id === id ? { ...a, attended: true, note } : a)) }));
+  attendAlerts([id], note);
+}
+
+/** Cierra varias de una vez con la misma nota (una ráfaga agrupada se atiende junta). */
+export function attendAlerts(ids: string[], note: string) {
+  const set = new Set(ids);
+  setPanelState((s) => ({ alerts: s.alerts.map((a) => (set.has(a.id) ? { ...a, attended: true, note } : a)) }));
 }
 
 export function addTramite(t: Tramite) {
@@ -170,8 +180,7 @@ export function resetDemoSession() {
     tampered: [],
     chainChecks: [],
     alerts: [],
-    quotaUsed: 0,
-    limitUntil: null,
+    // la cuota y el límite son de la operadora: el Escenario no los gasta (useVerify registra=false) ni los borra
     mock: { offline: [], policyDeny: [], configExpired: false, nodeDown: false },
   });
 }

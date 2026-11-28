@@ -1,0 +1,170 @@
+# Pitch: motor, lienzo y escenas
+
+Base de la página de pitch animada. Nueve equipos construyen las escenas en paralelo encima de esto.
+Diseño acordado: `doc/design/pitch/DISENO.md`; opciones de escena: `doc/design/pitch/ideas/escenas.json`.
+
+## Qué edita cada equipo (y qué no)
+
+- **Solo** `escenas/<tu-momento>/`: un archivo por escena (`consulta-c.tsx`) y el `index.ts` de esa carpeta.
+- **No toques** `registro.ts`, `tipos.ts`, `motor/`, `lienzo.tsx`, `piezas/`, `catalogo.*`, el laboratorio.
+  Si una pieza compartida necesita algo, pídelo al dueño (Felipe) o haz una pieza local en tu carpeta.
+- No cambies `components/mapa/` ni los componentes del panel para que "salgan bien" en el pitch: se usan como están.
+- `registro.test.ts` falla si el `id` no existe en `escenas.json`, si su `momento` no es el de la carpeta, si se repite,
+  si su `tipo` no coincide o si tiene `notas` sin una por beat.
+
+## Contrato de escena (`tipos.ts`)
+
+```ts
+export const consultaC: Escena = {
+  id: "consulta-c",          // igual que en escenas.json
+  momento: "consulta",       // igual que la carpeta
+  nombre: "Solo Verificar",
+  tipo: "ui",                // datos | ui | hibrida | mundo
+  beats: [{ dur: 1.2 }, { dur: 2, hold: 1 }],
+  Componente: ConsultaC,     // sin props
+  notas: ["…", "…"],         // opcional: lo que se dice en cada beat
+};
+```
+
+- **Beat** `{ dur, delay?, hold? }`: su progreso `p` va de 0 a 1 en `dur` segundos (después de `delay`).
+  Con `hold`, al terminar **espera al presentador** (clic); sin `hold`, encadena el siguiente solo.
+  En `?auto=1`, `hold` es cuántos segundos se queda quieto antes de seguir.
+- Ir atrás (←) vuelve al punto de espera anterior y todo se "desanima" solo (los beats posteriores se revierten).
+- Línea de tiempo: el beat i arranca en Σ(delay + dur + hold) de los anteriores. `?t=` congela en ese segundo.
+
+## Hooks (`motor/contexto.tsx`)
+
+| Hook | Para qué | Re-render |
+|---|---|---|
+| `useEscena()` | `beat`, `n`, `congelado`, `reducido`, `cuadro`, `reloj` | solo al cambiar de beat |
+| `useCuadro(fn)` | `fn(cuadro)` cada cuadro: escribe el DOM por ref | nunca |
+| `useValor(fn)` | `MotionValue` para `style={{ x, opacity }}` de un `motion.*` | nunca |
+| `useDiscreto(fn)` | valor de React que cambia solo cuando `fn` cambia (estado de pantallas reales) | al cambiar el valor |
+
+El `cuadro` (`Cuadro` en `tipos.ts`): `p(i)`, `en(i)` (segundos dentro del beat), `rampa(i, t0, t1, curva?)`
+(0..1 con `out` / `inOut` / `in` / `lineal`, los de `lib/motion.ts`), `desde(i)` (segundos reales desde que se entró al
+beat i), `pitch` (segundos desde el primer clic de la presentación), `ahora` (hora de pared; fija al congelar), `t`, `beat`.
+
+**Prohibido:** `setState` por cuadro, `setTimeout`/`setInterval` para animar, `Date.now()` en el render, animar
+`width/height/top/left`. Anima `transform` y `opacity`. El mismo instante debe dibujar el mismo cuadro.
+
+## Una escena en 30 líneas
+
+```tsx
+"use client";
+import { motion } from "motion/react";
+import { useValor } from "../../motor/contexto";
+import { mezcla } from "../../motor/curvas";
+import { Cifra, Fuente } from "../../piezas";
+import type { Escena } from "../../tipos";
+
+function ProblemaZ() {
+  const o = useValor((c) => c.rampa(0, 0, 0.8));
+  const y = useValor((c) => mezcla(40, 0, c.rampa(0, 0, 0.8)));
+  const frase = useValor((c) => c.rampa(1, 0, 0.6));
+  return (
+    <div className="absolute inset-0 grid place-items-center bg-background">
+      <motion.p style={{ opacity: o, y }} className="text-[280px] leading-none font-semibold tracking-tight">
+        <Cifra valor={12.6} progreso={(c) => c.rampa(0, 0, 1.2)} />
+      </motion.p>
+      <motion.p style={{ opacity: frase }} className="absolute top-[720px] text-[56px]">trámites por persona al año</motion.p>
+      <Fuente>INEGI, ENCIG 2025</Fuente>
+    </div>
+  );
+}
+
+export const problemaZ: Escena = {
+  id: "problema-z", momento: "problema", nombre: "…", tipo: "datos",
+  beats: [{ dur: 1.2, hold: 1 }, { dur: 0.6, hold: 2 }],
+  Componente: ProblemaZ,
+};
+```
+
+Luego en `escenas/problema/index.ts`: `export const escenas: Escena[] = [problemaZ];`.
+Ejemplos completos (la vara de calidad): `escenas/gancho/gancho-a.tsx` (datos), `escenas/consulta/consulta-a.tsx`
+(ui con PuertoUI + mapa), `escenas/bloqueo/bloqueo-b.tsx` (mundo con MapaPitch).
+
+## Lienzo (`lienzo.tsx`)
+
+1920×1080 lógicos, escalado con barras negras. Todo se posiciona en px del lienzo.
+- Margen seguro: **96 px** (`ZONA.margen`, `SEGURA`). `?zonas=1` lo dibuja.
+- Texto mínimo **28 px** (a 1366×768 queda en ~20 px reales). Titulares 72–120 px; cifras gigantes 200+ px.
+  Única excepción: el crédito del mapa (INEGI), 20 px.
+- Color: tokens de `globals.css`. `--ok` = respuesta firmada, `--blocked` = SOLO bloqueo, `--signal` = acento.
+  Sin ámbar, sin hex. Geist; Poppins solo en las siglas del mapa.
+- Tema oscuro por omisión (`#0A0A0B`); `?tema=claro` para un proyector que lava los negros.
+
+## Piezas (`piezas/`)
+
+| Pieza | Props clave |
+|---|---|
+| `Contador` | `tasa` (por s), `desde(c)` (s transcurridos; por omisión `c.pitch`), `inicial`, `tope` |
+| `ContadorEsquina` | lo mismo + `etiqueta`; arriba a la derecha dentro del margen |
+| `Cifra` | `valor` (respeta decimales: 12.6, 2.76), `progreso(c)` 0..1, `decimales?`, `prefijo`, `sufijo` |
+| `Fuente` | `children`; abajo a la izquierda, 28 px (`abajo={false}` para colocarla tú) |
+| `CursorFantasma` | `ruta: Parada[]` (`{x,y,t,clic?}` o `{ancla:"#selector",dx,dy,t,clic?}`), `tiempo(c)` en s, `visible?(c)` |
+| `Tecleo` | `texto`, `tiempo(c)`, `cps` (16), `caret`; para inputs reales usa `escrito()` + `useDiscreto` |
+| `Camara` | `region(c) → {x,y,w,h}`; `entreRegiones(a, b, s)` para interpolar encuadres |
+| `PuertoUI` | `x, y, ancho, alto, escala (≥1.75), nombre, className, claseContenido` |
+| `MapaPitch` | `instante(c)` (segundo del guion del mapa), `zona(w,h)`, `x,y,ancho,alto`, `fondo`, `atribucion` |
+| `Rotulo` | `texto` (por omisión "Simulación · datos de prueba") |
+| `controladorVerificar` | estado fijo → `VerifyController` sin red (`siFirmado`, `DATOS_PRUEBA`, `PROGRAMA_SEJUVE`) |
+
+### PuertoUI: el patrón y sus límites reales
+
+1. Monta componentes de **presentación** que reciben estado por props o controlador, nunca la página entera.
+   Sí: `VerifyForm`, `VerifyResult`, `PurposeHeader` (controlador), `TxList` (`txs`), `KpiStrip` (`events`),
+   `ChainRibbon` (`result`). No: `VerifyPage`, `BitacoraView`, `AtaquesView`, `PanelShell` (shell, sesión, red).
+2. Calcula el estado con `useDiscreto(c => clave)` y arma el controlador con `useMemo` (ver consulta-a).
+3. Límites que vimos en el código:
+   - **Store de eventos del panel** (`getPanelStore()`, `usePanelEvents`): es un singleton; en modo mock, al
+     suscribirse arranca tráfico de fondo aleatorio con la hora real (`useEvidence`, `BitacoraView`, `KpiStrip` con
+     `usePanelState`). No es determinista: pásale `events` fijos por props cuando el componente lo acepte; si no, no lo uses.
+   - **`usePanelState()`**: estado global de la pestaña (cuota, límite, alertas). Con valores por omisión no estorba
+     (`VerifyForm compact` oculta la cuota). No lo escribas desde una escena: afecta al panel en la misma pestaña.
+   - **Sesión** (`useSesion`): `nodo-vista.tsx`, `volver.tsx`, el shell y la guarda. Sin sesión redirigen o se vacían.
+   - **Router / `Link`**: dentro del puerto no se pueden clicar (`inert`), pero un `useRouter().push` en un efecto sí
+     navegaría: no montes componentes que naveguen solos.
+   - **Portales** (`Sheet`, `Select`, `Dialog`, toasts de `sonner`): se pintan en `body`, fuera del lienzo y sin escala.
+     No los abras en el guion; monta su contenido directo en el puerto.
+   - **Animaciones propias** de motion en los componentes reales (p. ej. la entrada de `ResultRow`, 0.35 s) corren con
+     el tiempo real, no con el reloj del pitch: al ir atrás no se revierten igual y en `?t=` aparecen ya asentadas.
+   - **Horas**: usa `cuadro.ahora` (fija al congelar), no `Date.now()`.
+
+### MapaPitch
+
+Usa el `Diorama` de `@/components/mapa` (no se copia el mapa). Guion del mapa en `components/mapa/guion.ts`: zoom del
+estado a la zona 1.4→3.8 s; Registro Civil sale 5.4 s y su sello vuelve ~8.0 s; CEA sale 10.6 s, vuelve ~13.2 s;
+Finanzas sale 15.8 s, llega ~16.8 s, cae con la cerca ~17.8 s (`MOMENTOS.bloqueo`); resumen ~21.6 s. El mapa muestra
+una consulta a la vez (el sistema real pregunta en paralelo).
+
+## Ver, congelar y capturar
+
+```bash
+cd web && npm run build
+python3 -I <scratchpad>/pitch/servir-csp.py web/out 3361     # CSP exacta del hub
+# galería:   http://127.0.0.1:3361/pitch/laboratorio/
+# escena:    http://127.0.0.1:3361/pitch/laboratorio/?escena=gancho-a
+# congelada: http://127.0.0.1:3361/pitch/laboratorio/?escena=gancho-a&t=8
+```
+
+Parámetros: `?t=<s>` congela · `?beat=N` arranca en N · `?auto=1` corre sola · `?pitch=<s>` segundos de presentación
+para los contadores globales con `?t=` · `?tema=claro|oscuro` · `?zonas=1` · `?movimiento=reducido`.
+Teclas: → espacio AvPág Enter clic = siguiente · ← RePág Retroceso = anterior · ↑/↓ otra opción del momento ·
+A automático · F pantalla completa · Inicio/Fin · Esc galería. El hash (`#gancho-a-3`) guarda el beat.
+
+Captura de un instante (Brave sin ventana, puerto CDP propio > 29000 por equipo):
+
+```bash
+node <scratchpad>/pitch/foto-escena.mjs 3361 gancho-a 8 /tmp/gancho-8.png 29101             # 1920×1080
+node <scratchpad>/pitch/foto-escena.mjs 3361 gancho-a 8 /tmp/gancho-8-1366.png 29102 1366 768
+bash <scratchpad>/pitch/lote.sh 3361 29110 1920 1080 fotos gancho-a:3 gancho-a:8             # varias en paralelo
+```
+
+`foto-escena.mjs` imprime errores de consola, excepciones y violaciones de CSP y sale con 2 si hubo alguno.
+`<scratchpad>` = `/private/tmp/claude-502/-Volumes-Nuevo-vol-Trabajo-Proyectos-hackaton-cripto-2026/e3b2f566-f31f-4fab-9cf1-76a3354da615/scratchpad`.
+
+## Catálogo
+
+`catalogo.json` es la copia recortada de `escenas.json` que usa la galería. Si cambia `escenas.json`:
+`cd web && node scripts/pitch-catalogo.mjs`.

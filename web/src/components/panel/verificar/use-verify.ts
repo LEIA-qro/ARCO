@@ -3,14 +3,15 @@
  * Estado y manejadores de la verificación de un solicitante. Lo usan la vista de la operadora y
  * el guion del Modo demo: el guion escribe y oprime con estos mismos manejadores.
  */
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { newFolio } from "@/lib/arco/client";
 import { normalizarFolio } from "./folio";
-import { CUENTA_CEA_RE, CURP_RE, FOLIO_RE } from "@/lib/arco/types";
 import { CUSTODIANS, maskCurp, PURPOSE, verifyApplicant, VerifyFailed, type CustodianId, type CustodianOutcome, type VerifyFailure } from "../lib/api";
 import { addTramite, markReview, type TramiteSummary } from "../lib/panel-state";
+import { FIELDS, validar, type Field } from "./campos";
+import { MemoriaCurp } from "./memoria-curp";
 
-export type Field = "folio" | "curp" | "cuenta";
+export type { Field };
 /** 0 nada · 1 enviada (esperando) · 3 contestada. El 2 ya no se usa: el avance no se mide. */
 export type Step = 0 | 1 | 2 | 3;
 
@@ -61,7 +62,13 @@ export interface VerifyController {
   failure: VerifyFailure | null;
   summary: Summary | null;
   curpMasked: string | null;
+  /** la CURP del trámite en curso sigue en memoria (`memoria-curp.ts`): el campo enseña la enmascarada y un reintento la usa */
+  curpRetenida: boolean;
+  /** folio con el que se consultó el resultado a la vista (el campo se puede editar después) */
+  folioConsultado: string | null;
   tramiteId: string | null;
+  /** false en el Escenario y el pitch: no escribe en "Mis trámites" ni cuenta en la cuota (ni la frena el límite) */
+  registra: boolean;
   reviewMarked: boolean;
   pressing: boolean;
   /** programa con el que se pregunta (de `sesion.purpose_codes`); null = la cuenta no tiene ninguno */
@@ -78,7 +85,7 @@ export interface VerifyController {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function useVerify(): VerifyController {
+export function useVerify({ registra = true }: { registra?: boolean } = {}): VerifyController {
   const [folio, setFolio] = useState("");
   const [curp, setCurp] = useState("");
   const [cuenta, setCuenta] = useState("");
@@ -89,6 +96,8 @@ export function useVerify(): VerifyController {
   const [failure, setFailure] = useState<VerifyFailure | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [curpMasked, setCurpMasked] = useState<string | null>(null);
+  const [curpRetenida, setCurpRetenida] = useState(false);
+  const [folioConsultado, setFolioConsultado] = useState<string | null>(null);
   const [tramiteId, setTramiteId] = useState<string | null>(null);
   const [reviewMarked, setReviewMarked] = useState(false);
   const [pressing, setPressing] = useState(false);
@@ -102,24 +111,40 @@ export function useVerify(): VerifyController {
   const vals = useRef({ folio, curp, cuenta });
   vals.current = { folio, curp, cuenta };
   const busy = useRef(false);
+  // la CURP del trámite en curso: solo aquí, nunca en estado ni en sessionStorage
+  const memoria = useRef<MemoriaCurp | null>(null);
+  memoria.current ??= new MemoriaCurp();
+  const mem = memoria.current;
+  useEffect(() => () => mem.borrar(), [mem]);
 
   const setField = useCallback((f: Field, v: string) => {
-    const val = f === "curp" ? v.toUpperCase().replace(/\s/g, "").slice(0, 18) : f === "cuenta" ? v.replace(/\D/g, "").slice(0, 12) : normalizarFolio(v);
-    if (f === "folio") setFolio(val);
-    if (f === "curp") setCurp(val);
+    // la CURP no se recorta: una de más de 18 se rechaza al validar (campos.ts)
+    const val = f === "curp" ? v.toUpperCase().replace(/\s/g, "") : f === "cuenta" ? v.replace(/\D/g, "").slice(0, 12) : normalizarFolio(v);
+    if (f === "folio") {
+      setFolio(val);
+      mem.folioCambio(val);
+    }
+    if (f === "curp") {
+      setCurp(val);
+      // escribir otra CURP reemplaza la del trámite en curso
+      if (val) mem.borrar();
+    }
+    if (f !== "cuenta") setCurpRetenida(mem.retenida);
     if (f === "cuenta") setCuenta(val);
     vals.current = { ...vals.current, [f]: val };
     setErrors((e) => ({ ...e, [f]: undefined }));
-  }, []);
+  }, [mem]);
+
+  /** lo que se envía: los campos, con la CURP del trámite en curso si el campo quedó vacío */
+  const aEnviar = () => ({ ...vals.current, curp: mem.paraEnviar(vals.current.curp) });
 
   const validate = (): boolean => {
-    const { folio, curp, cuenta } = vals.current;
-    const e: Partial<Record<Field, string>> = {};
-    if (!FOLIO_RE.test(folio)) e.folio = "El folio tiene la forma SEJ-2026-3f9a1c7e5b2d (12 caracteres al final, 0–9 y a–f).";
-    if (!CURP_RE.test(curp)) e.curp = "Esa CURP no tiene un formato válido. Revisa sus 18 caracteres.";
-    if (cuenta && !CUENTA_CEA_RE.test(cuenta)) e.cuenta = "La cuenta tiene entre 6 y 12 dígitos.";
+    const e = validar(aEnviar());
     setErrors(e);
-    return Object.keys(e).length === 0;
+    // el foco va al primer campo con error (ids de verify-view: v-folio, v-curp, v-cuenta)
+    const first = FIELDS.find((f) => e[f]);
+    if (first) requestAnimationFrame(() => document.getElementById(`v-${first}`)?.focus());
+    return !first;
   };
 
   const submit = useCallback(async () => {
@@ -128,7 +153,7 @@ export function useVerify(): VerifyController {
     if (!purpose_code) return;
     if (!validate()) return;
     busy.current = true;
-    const { folio, curp, cuenta } = vals.current;
+    const { folio, curp, cuenta } = aEnviar();
     setFailure(null);
     setSummary(null);
     setReviewMarked(false);
@@ -141,18 +166,25 @@ export function useVerify(): VerifyController {
       setRows(current);
     };
     try {
-      await verifyApplicant({ folio, purpose_code, curp, cuenta_cea: cuenta || null }, (c, o) => {
-        update(c, { step: 3, outcome: o });
-      });
+      await verifyApplicant(
+        { folio, purpose_code, curp, cuenta_cea: cuenta || null },
+        (c, o) => {
+          update(c, { step: 3, outcome: o });
+        },
+        { cuota: registra },
+      );
       const sum = summarize(current);
       setSummary(sum);
       const masked = maskCurp(curp);
       setCurpMasked(masked);
-      setCurp(""); // la CURP se borra del estado al mostrar el resultado
+      setFolioConsultado(folio);
+      setCurp(""); // la CURP sale del estado al mostrar el resultado; queda solo en la memoria del trámite
       vals.current.curp = "";
+      mem.guardar(curp, folio);
+      setCurpRetenida(true);
       const id = `${folio}:${Date.now()}`;
       setTramiteId(id);
-      addTramite({
+      if (registra) addTramite({
         id,
         at: Date.now(),
         folio,
@@ -182,7 +214,7 @@ export function useVerify(): VerifyController {
     } finally {
       busy.current = false;
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [registra]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reset = useCallback((keepFolio = false) => {
     if (!keepFolio) setFolio("");
@@ -193,11 +225,14 @@ export function useVerify(): VerifyController {
     setSummary(null);
     setFailure(null);
     setCurpMasked(null);
+    setFolioConsultado(null);
+    mem.borrar();
+    setCurpRetenida(false);
     setTramiteId(null);
     setReviewMarked(false);
     setErrors({});
     setPhase("editando");
-  }, []);
+  }, [mem]);
 
   const typeInto = useCallback(async (f: Field, text: string, msPerChar = 25) => {
     setScripted(f);
@@ -228,7 +263,10 @@ export function useVerify(): VerifyController {
     failure,
     summary,
     curpMasked,
+    curpRetenida,
+    folioConsultado,
     tramiteId,
+    registra,
     reviewMarked,
     pressing,
     purpose,
@@ -238,7 +276,7 @@ export function useVerify(): VerifyController {
     submit,
     reset,
     markForReview: () => {
-      if (tramiteId) markReview(tramiteId, true);
+      if (tramiteId && registra) markReview(tramiteId, true);
       setReviewMarked(true);
     },
     typeInto,

@@ -5,14 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CONFIG_FIRMADA, QUORUM, QUORUM_MINIMO } from "@/lib/arco/config-firmada";
-import { isArcoApiError, refreshRegistry } from "@/lib/arco/client";
+import { CONFIG_FIRMADA, QUORUM_MINIMO } from "@/lib/arco/config-firmada";
+import { ArcoApiError, isArcoApiError, refreshRegistry } from "@/lib/arco/client";
 import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
 import type { NodeId } from "@/lib/arco/types";
 import { FIRMANTE_LABELS, useSesion } from "@/lib/sesion/sesion";
 import { Desfase } from "../shell/desfase";
 import { fmtHora, usePanelHubStatus } from "../lib/hooks";
-import { usePanelState } from "../lib/panel-state";
+import { getPanelState, setMock, usePanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
 
 /**
@@ -22,14 +22,17 @@ import { getPanelStore } from "../lib/source";
  */
 const fmtFecha = (s: number) => new Date(s * 1000).toLocaleString("es-MX", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 const NODOS = Object.entries(CONFIG_FIRMADA.nodes) as [NodeId, (typeof CONFIG_FIRMADA.nodes)[NodeId]][];
-const GRUPO = Math.max(...Object.values(QUORUM).map((g) => g?.length ?? 0));
 
 type Refresco = { estado: "listo" } | { estado: "enviando" } | { estado: "ok"; version: number; at: number } | { estado: "rechazada"; at: number } | { estado: "error"; texto: string; at: number };
 
 async function refrescar(): Promise<{ version: number }> {
   if (getPanelStore().source === "hub") return refreshRegistry();
-  // simulación: el registro vuelve a ofrecer la misma configuración y el nodo la verifica
+  // simulación: el registro ofrece la configuración vigente y el nodo la verifica. Si la suya había
+  // vencido (escena), queda renovada y vuelve a aceptar consultas, como el nodo real tras refrescar;
+  // con la escena "sin conexión" la petición no llega, igual que en Verificar.
   await new Promise((r) => setTimeout(r, 500));
+  if (getPanelState().mock.nodeDown) throw new ArcoApiError("red", "sin conexión con el nodo");
+  setMock({ configExpired: false });
   return { version: CONFIG_FIRMADA.version };
 }
 
@@ -63,7 +66,7 @@ export function NodoView() {
         </div>
       )}
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button onClick={() => void onRefrescar()} disabled={r.estado === "enviando"}>
+        <Button onClick={() => void onRefrescar()} disabled={r.estado === "enviando"} focusableWhenDisabled>
           {r.estado === "enviando" ? <Spinner /> : <RefreshCw />} Refrescar configuración
         </Button>
         <p role="status" className="text-[15px]">
@@ -85,21 +88,21 @@ export function NodoView() {
         <div>
           <dt className="text-[13px] text-muted-foreground">Vence</dt>
           <dd className={`text-4xl font-semibold tracking-tight tabular ${s.mock.configExpired ? "text-blocked" : ""}`}>{s.mock.configExpired ? "vencida" : `${days} días`}</dd>
-          <dd className="font-mono text-sm text-muted-foreground">{fmtFecha(CONFIG_FIRMADA.expires_at)}</dd>
+          {/* la escena finge que el reloj ya pasó la fecha: mostrarla (futura) contradiría "vencida" */}
+          <dd className="font-mono text-sm text-muted-foreground">{s.mock.configExpired ? "escena simulada" : fmtFecha(CONFIG_FIRMADA.expires_at)}</dd>
         </div>
         <div>
           <dt className="text-[13px] text-muted-foreground">Firmas</dt>
-          <dd className="text-4xl font-semibold tracking-tight">
-            {firmantes.length} de {GRUPO}
+          {/* "de 3" no decía de qué: el grupo de quórum es por custodio; lo que cuenta es el mínimo */}
+          <dd className="text-4xl font-semibold tracking-tight tabular">
+            {firmantes.length} <span className="text-base font-normal tracking-normal text-muted-foreground">· mínimo {QUORUM_MINIMO}</span>
           </dd>
-          <dd className="text-sm text-muted-foreground">
-            {firmantes.join(" · ")} · mínimo {QUORUM_MINIMO}
-          </dd>
+          <dd className="text-sm text-muted-foreground">{firmantes.join(" · ")}</dd>
         </div>
         <div>
           <dt className="text-[13px] text-muted-foreground">Incidentes técnicos</dt>
           <dd className={`text-4xl font-semibold tracking-tight tabular ${tech ? "text-blocked" : ""}`}>{tech}</dd>
-          {!mock && <dd className="text-sm text-muted-foreground">Hub {hub.state === "abierto" ? "conectado" : "sin conexión"}</dd>}
+          {!mock && <dd className="text-sm text-muted-foreground">{hub.state === "abierto" ? "Conectado al nodo" : "Sin conexión con el nodo"}</dd>}
         </div>
       </dl>
       <Desfase id="config-estatica" className="mb-8" />
@@ -109,22 +112,33 @@ export function NodoView() {
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead>Nodo</TableHead>
+              {/* Estado va junto al nombre: en pantallas angostas los puertos son lo que queda en el desplazamiento */}
+              <TableHead>Estado</TableHead>
               <TableHead>Puerto de pares (mTLS)</TableHead>
               <TableHead>API local</TableHead>
-              <TableHead>Estado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {NODOS.map(([id, n]) => {
               const off = s.mock.offline.includes(id);
+              // escena "Nodo SEJUVE sin conexión": la misma que enciende el aviso de la cabecera
+              const caido = id === "sejuve" && s.mock.nodeDown;
               return (
                 <TableRow key={id} className="h-12">
                   <TableCell className="font-medium">
                     {nodeLabel(id)} {id === este && <Badge variant="secondary">este nodo</Badge>}
                   </TableCell>
+                  <TableCell className="min-w-32 whitespace-normal">
+                    {caido ? (
+                      <span className="font-medium text-muted-foreground">sin conexión (escena simulada)</span>
+                    ) : off ? (
+                      <span className="font-medium text-muted-foreground">no responde (escena simulada)</span>
+                    ) : (
+                      "En el registro"
+                    )}
+                  </TableCell>
                   <TableCell className="font-mono">:{n.peer_port}</TableCell>
                   <TableCell className="font-mono">:{n.local_port}</TableCell>
-                  <TableCell>{off ? <span className="font-medium text-muted-foreground">no responde (escena simulada)</span> : "En el registro"}</TableCell>
                 </TableRow>
               );
             })}

@@ -5,17 +5,19 @@ Security headers middleware: common/headers.py (C31, issue #21).
 The UI is the static build of web/ (see web/STACK.md): run `npm run build` in web/ first.
 """
 import asyncio
+import hmac
 import json
+import time
 from collections import deque
 from pathlib import Path
 from urllib.parse import quote
 
 import httpx
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from common import config, headers
+from common import config, headers, internal
 from common.schemas import HubEvent
 
 app = FastAPI(title="ARCO hub")
@@ -24,13 +26,29 @@ _history: deque = deque(maxlen=500)
 _subscribers: set[asyncio.Queue] = set()
 SUBSCRIBER_QUEUE_MAX = 500  # per SSE client; a client that stops reading can't grow memory past this
 PING_SECONDS = 15
+SESSION_RECHECK_SECONDS = 15  # how often an open /events stream re-validates its session with SEJUVE
 UPSTREAM_TIMEOUT = 10
 # Response headers of the SEJUVE local API that the officer UI needs (node/app.py · local_denial).
 FORWARDED_RESPONSE_HEADERS = ("retry-after", "x-arco-tx-id", "www-authenticate")
+# Backend roles that see the live network (doc/qa/matriz-permisos-roles.md, A6 `GET /events`:
+# operador, supervisor, DPO, admin de nodo; ciudadano, firmante y auditor no). Any other role → 403.
+LIVE_ROLES = frozenset({"operador_tramite", "supervisor_area", "dpo", "admin_nodo"})
+
+
+def _authorized_publisher(x_arco_internal: str | None) -> None:
+    """Only the nodes, which share data/hub/internal.key with the hub (common/internal.py)."""
+    expected = internal.secret()
+    if not (x_arco_internal and expected and hmac.compare_digest(x_arco_internal, expected)):
+        raise HTTPException(403, "INTERNAL_ONLY")
 
 
 @app.post("/internal/event")
-async def internal_event(event: HubEvent) -> dict:
+async def internal_event(event: HubEvent, x_arco_internal: str | None = Header(default=None)) -> dict:
+    _authorized_publisher(x_arco_internal)
+    return publish(event)
+
+
+def publish(event: HubEvent) -> dict:
     data = event.model_dump()
     _history.append(data)
     for queue in list(_subscribers):
@@ -40,8 +58,50 @@ async def internal_event(event: HubEvent) -> dict:
     return {"ok": True}
 
 
+async def _session(authorization: str | None) -> tuple[int, dict | None]:
+    """Ask SEJUVE (which holds the sessions, node/auth.py) who this bearer is. (status, actor)."""
+    if not (authorization or "").lower().startswith("bearer "):
+        return 401, None
+    try:
+        async with _upstream_client() as client:
+            resp = await client.get(f"{config.local_url('sejuve')}/api/auth/session",
+                                    headers={"authorization": authorization})
+    except httpx.TimeoutException:
+        return 504, None
+    except httpx.HTTPError:
+        return 502, None
+    if resp.status_code != 200:
+        return (401 if resp.status_code == 401 else 502), None
+    try:
+        actor = resp.json()
+    except ValueError:
+        return 502, None
+    if not isinstance(actor, dict):
+        return 502, None
+    return (200 if actor.get("role") in LIVE_ROLES else 403), actor
+
+
+def _session_denied(status: int) -> JSONResponse:
+    if status == 401:
+        return JSONResponse({"detail": "AUTH_REQUIRED"}, status_code=401,
+                            headers={"WWW-Authenticate": "Bearer"})
+    if status == 403:
+        return JSONResponse({"detail": "ROLE_NOT_ALLOWED"}, status_code=403)
+    if status == 504:
+        return _upstream_error(504, "upstream_timeout", "SEJUVE tardó demasiado en validar la sesión.")
+    return _upstream_error(502, "upstream_unavailable", "No se pudo validar la sesión con SEJUVE.")
+
+
 @app.get("/events")
-async def events(request: Request) -> StreamingResponse:
+async def events(request: Request) -> Response:
+    """Live metadata stream. Needs `Authorization: Bearer` of a SEJUVE session with a live role
+    (issue #97, ARCO-LIVE-01). The session is re-checked every SESSION_RECHECK_SECONDS: when it
+    expires or is closed the stream sends `event: session_end` and ends."""
+    authorization = request.headers.get("authorization")
+    status, _ = await _session(authorization)
+    if status != 200:
+        return _session_denied(status)
+
     async def stream():
         # Subscribe and snapshot the history with no await in between: an event is either in the
         # replay or in the queue, never both. Subscribing here (not in the handler) also means a
@@ -49,10 +109,18 @@ async def events(request: Request) -> StreamingResponse:
         queue: asyncio.Queue = asyncio.Queue(maxsize=SUBSCRIBER_QUEUE_MAX)
         _subscribers.add(queue)
         replay = list(_history)
+        checked = time.monotonic()
         try:
             for data in replay:
                 yield f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
             while not await request.is_disconnected():
+                if time.monotonic() - checked >= SESSION_RECHECK_SECONDS:
+                    status, _ = await _session(authorization)
+                    if status != 200:  # expired, closed, role changed or SEJUVE gone: fail closed
+                        reason = {401: "AUTH_REQUIRED", 403: "ROLE_NOT_ALLOWED"}.get(status, "SESSION_UNVERIFIED")
+                        yield f"event: session_end\ndata: {reason}\n\n"
+                        return
+                    checked = time.monotonic()
                 try:
                     data = await asyncio.wait_for(queue.get(), timeout=PING_SECONDS)
                     yield f"data: {json.dumps(data, ensure_ascii=False)}\n\n"

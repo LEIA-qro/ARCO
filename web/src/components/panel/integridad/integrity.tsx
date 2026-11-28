@@ -14,6 +14,16 @@ import { Desfase } from "../shell/desfase";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Titular de una cadena rota. Si falta una entrada se dice cuál (la cadena y el testigo coinciden);
+ * "Ruptura en seq N" queda para cuando no falta ninguna y la N es la entrada alterada.
+ */
+export function titularRuptura(r: Pick<ChainResult, "breakAt" | "missing">): string {
+  if (r.missing.length === 1) return `Falta la entrada ${r.missing[0]}`;
+  if (r.missing.length > 1) return `Faltan las entradas ${r.missing.join(", ")}`;
+  return `Ruptura en seq ${r.breakAt}`;
+}
+
 export interface IntegrityController {
   /** nodo cuya cadena se revisa */
   node: LedgerNode;
@@ -122,7 +132,7 @@ export function ChainRibbon({ node = "sejuve", result, sweeping, max = 28 }: { n
   const H = 96;
   const cy = 44;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={result ? (result.ok ? `Cadena íntegra del ${result.first} al ${result.last}` : `Ruptura en seq ${result.breakAt}`) : "Cadena de la bitácora"}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={result ? (result.ok ? `Cadena íntegra del ${result.first} al ${result.last}` : titularRuptura(result)) : "Cadena de la bitácora"}>
       <line x1={0} x2={W} y1={cy} y2={cy} stroke="var(--border)" strokeWidth={2} />
       {shown.map((x, i) => {
         const lx = i * linkW + 4;
@@ -172,17 +182,20 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
   const entries = ledgerEntries(node);
   const cp = checkpoint(node);
   const otros = LEDGER_NODES.filter((n) => n !== node).map(nodeLabel);
+  // el contador de arriba es en vivo; el resultado es de la revisión: se dice cuántas llegaron después
+  const nuevas = r ? entries.filter((e) => e.seq > r.last).length : 0;
+  const despues = !compact && nuevas > 0 && <span className="text-muted-foreground"> Después llegaron {nuevas} {nuevas === 1 ? "entrada" : "entradas"} más.</span>;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
-        <Button size="lg" className={`h-12 px-6 text-base font-semibold ${c.pressing ? "translate-y-px ring-3 ring-ring/50" : ""}`} onClick={() => void c.run()} disabled={c.running}>
+        <Button size="lg" className={`h-12 px-6 text-base font-semibold ${c.pressing ? "translate-y-px ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`} onClick={() => void c.run()} disabled={c.running}>
           Verificar cadena
         </Button>
         {compact && c.running && <Progress value={c.progress} className="w-48" aria-label="Recorriendo la cadena" />}
         {compact && c.running && <span className="font-mono text-sm text-muted-foreground">recorriendo seq 1 → {entries.at(-1)?.seq ?? 0}</span>}
         {!compact && (
           <span className="text-[15px] text-muted-foreground tabular">
-            {entries.length ? `Bitácora de ${nodeLabel(node)}: ${entries.length} entradas, seq ${entries[0].seq}–${entries.at(-1)!.seq}` : `La bitácora de ${nodeLabel(node)} está vacía.`}
+            {entries.length ? `Bitácora de ${nodeLabel(node)}: ${entries.length} ${entries.length === 1 ? "entrada" : "entradas"}, seq ${entries[0].seq}–${entries.at(-1)!.seq}` : `La bitácora de ${nodeLabel(node)} está vacía.`}
           </span>
         )}
       </div>
@@ -204,16 +217,20 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
               <p className="mt-1 text-[15px]">
                 {r.recomputed ? "Cada hash se recalculó y coincide." : "Cada entrada apunta al hash de la anterior."}
                 {!compact && c.checkedAt && <span className="text-muted-foreground"> Revisada a las {fmtHora(c.checkedAt)}.</span>}
+                {despues}
               </p>
             </>
           ) : (
             <>
-              <p className="text-2xl font-semibold tracking-tight text-blocked">Ruptura en seq {r.breakAt}</p>
+              <p className="text-2xl font-semibold tracking-tight text-blocked">{titularRuptura(r)}</p>
               <p className="mt-1 text-[15px]">
                 {r.by === "testigo"
-                  ? `Falta la entrada ${r.missing.join(", ")}: el testigo externo la tenía registrada.`
-                  : `${r.missing.length ? `Falta la entrada ${r.missing.join(", ")}: ` : ""}el hash de la ${r.breakAt} no coincide con el de la anterior.`}
+                  ? `El testigo externo ${r.missing.length > 1 ? "las tenía registradas" : "la tenía registrada"}.`
+                  : r.missing.length
+                    ? `La entrada ${r.breakAt} apunta a una que ya no está.`
+                    : `El hash de la entrada ${r.breakAt} no coincide con el de la anterior.`}
                 {!compact && c.checkedAt && <span className="text-muted-foreground"> Revisada a las {fmtHora(c.checkedAt)}.</span>}
+                {despues}
               </p>
             </>
           )}

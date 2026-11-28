@@ -7,8 +7,8 @@
  * referencia (8 caracteres, el mismo que se lleva a ventanilla).
  */
 import { nodeLabel } from "../arco/labels";
-import { CONTACTO_PENDIENTE, contactoDe } from "./contactos";
-import { fechaLegible, referenciaLegible } from "./textos";
+import { contactoDe } from "./contactos";
+import { desenlaceTexto, fechaLegible, referenciaLegible } from "./textos";
 import type { ConsultaCiudadana } from "./tipos";
 
 export const MOTIVOS = ["no_hice_tramite", "no_autorice", "no_corresponde", "otro"] as const;
@@ -128,17 +128,17 @@ export function acuseTexto(a: AcuseDenuncia, c: ConsultaCiudadana, b: BorradorDe
     "ACUSE DE DENUNCIA · ARCO · Mis datos",
     ...(a.simulada ? ["", "DEMOSTRACIÓN: esta denuncia NO se envió a ninguna autoridad.", "El servicio real aún no está conectado."] : []),
     "",
-    `Folio: ${a.folio}`,
+    `Folio de tu denuncia: ${a.folio}`,
     `Recibida: ${fechaLegible(a.recibida)}`,
     `Se turna a: ${a.turnadaA}`,
-    `Contacto de la unidad: ${unidad.contacto ?? CONTACTO_PENDIENTE}`,
+    ...(unidad.contacto ? [`Contacto de la unidad: ${unidad.contacto}`] : []),
     "",
     "Consulta denunciada",
     `  Quién preguntó: ${nodeLabel(c.solicitante)}`,
     `  A quién: ${nodeLabel(c.custodio)}`,
     `  Cuándo: ${fechaLegible(c.fecha)}`,
     `  Trámite: ${c.tramite}`,
-    `  Resultado: ${c.desenlace === "bloqueada" ? "Se bloqueó" : "Respondió sí o no"}`,
+    `  Resultado: ${desenlaceTexto(c).titulo}`,
     `  Número de referencia: ${referenciaLegible(c.referencia)}`,
     "",
     `Motivo: ${b.motivo ? MOTIVO_TEXTO[b.motivo] : ""}`,
@@ -146,7 +146,7 @@ export function acuseTexto(a: AcuseDenuncia, c: ConsultaCiudadana, b: BorradorDe
     `Respuesta por ${b.via === "telefono" ? "teléfono" : "correo"}: ${contactoLegible(b)}`,
     "",
     "Qué sigue: la unidad revisa tu denuncia y te responde por el medio que elegiste.",
-    "Plazo de respuesta: pendiente de confirmar.",
+    ...(unidad.plazo ? [`Plazo de respuesta: ${unidad.plazo}`] : []),
   ];
   return lineas.join("\n") + "\n";
 }

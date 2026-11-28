@@ -18,7 +18,8 @@ export function TxScore({ tx }: { tx: Transaction }) {
   const y = (n: string) => (lanes.indexOf(n) < 0 ? laneH / 2 : lanes.indexOf(n) * laneH + laneH / 2);
   return (
     <div className="overflow-x-auto">
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Pasos de la transacción ${tx.tx_id}`} className="block">
+      {/* a su tamaño si cabe; si no, se encoge entera en vez de cortar el último paso */}
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ maxWidth: W }} role="img" aria-label={`Pasos de la transacción ${tx.tx_id}`} className="block h-auto">
         {lanes.map((l, i) => (
           <g key={l}>
             <rect x={0} y={i * laneH + 3} width={W} height={laneH - 6} fill={i === 0 ? "var(--secondary)" : "var(--muted)"} />
@@ -86,7 +87,7 @@ export function TxSheet({ tx, onOpenChange, accion }: { tx: Transaction | null; 
   const pregunta = tx ? predicadoDe(tx) : null;
   return (
     <Sheet open={Boolean(tx)} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-lg">
+      <SheetContent className="gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
         {tx && (
           <>
             <SheetHeader className="border-b pb-4">

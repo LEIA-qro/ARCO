@@ -1,0 +1,431 @@
+{
+  "momentos": [
+    {
+      "id": "gancho",
+      "titulo": "Gancho",
+      "ventana": "0:00–0:25",
+      "opciones": [
+        {
+          "id": "gancho-a",
+          "nombre": "Contador y PDF clonado",
+          "tipo": "datos",
+          "se_ve": "Negro con un número gigante que corre desde 0 y su fuente debajo; después un PDF con tres pestañas que se copia en cuatro carpetas y deja un «¿?».",
+          "recomendada": true
+        },
+        {
+          "id": "gancho-b",
+          "nombre": "Copias sobre el mapa",
+          "tipo": "mundo",
+          "se_ve": "El mapa del estado del login en penumbra con el contador encima; un PDF cae sobre la capital y se reparte en cuatro copias grises, una por sede.",
+          "recomendada": false
+        },
+        {
+          "id": "gancho-c",
+          "nombre": "Login completo en penumbra",
+          "tipo": "hibrida",
+          "se_ve": "La pantalla de login entera, mapa y formulario «Entrar a ARCO», atenuada, con el contador encima.",
+          "recomendada": false
+        },
+        {
+          "id": "gancho-d",
+          "nombre": "Tasa por segundo",
+          "tipo": "datos",
+          "se_ve": "«10,274 / s» con una barra que se llena cada segundo, o un segundo de muestra que se repite.",
+          "recomendada": false
+        },
+        {
+          "id": "gancho-e",
+          "nombre": "Contador como renglón de bitácora",
+          "tipo": "datos",
+          "se_ve": "El número escrito en mono como renglón del producto: «INTENTOS · 51,230».",
+          "recomendada": false
+        },
+        {
+          "id": "gancho-f",
+          "nombre": "Lluvia de puntos",
+          "tipo": "datos",
+          "se_ve": "Puntos que parpadean o se acumulan sobre la pantalla o el país, uno por cada mil intentos.",
+          "recomendada": false
+        }
+      ]
+    },
+    {
+      "id": "problema",
+      "titulo": "Problema",
+      "ventana": "0:25–0:50",
+      "opciones": [
+        {
+          "id": "problema-a",
+          "nombre": "12.6 y tres que son uno",
+          "tipo": "datos",
+          "se_ve": "«12.6» gigante con «1.er lugar nacional»; luego tres frases que se funden en una sola: «copiar para verificar».",
+          "recomendada": true
+        },
+        {
+          "id": "problema-b",
+          "nombre": "Barras y columna ARCO 0",
+          "tipo": "datos",
+          "se_ve": "Barra de Querétaro 12.6 contra barra fina de 9.5 nacional; la barra se parte en 13 PDFs que caen en «Hoy» frente a «ARCO · 0».",
+          "recomendada": false
+        },
+        {
+          "id": "problema-c",
+          "nombre": "Torre de hojas en el mapa",
+          "tipo": "mundo",
+          "se_ve": "Sobre la capital del mapa, una torre de 12 hojas y una a medias; la cámara baja a la zona y la torre se reparte en cuatro pilas.",
+          "recomendada": false
+        },
+        {
+          "id": "problema-d",
+          "nombre": "Deslizador Copiar vs Verificar",
+          "tipo": "ui",
+          "se_ve": "El contraste de landing-5 en modo «Copiar»: muchos trámites con tres documentos cada uno llenando la pantalla.",
+          "recomendada": false
+        },
+        {
+          "id": "problema-e",
+          "nombre": "Ranking de estados",
+          "tipo": "datos",
+          "se_ve": "Barras horizontales de los estados con Querétaro en azul arriba y los demás en gris.",
+          "recomendada": false
+        }
+      ]
+    },
+    {
+      "id": "solucion",
+      "titulo": "Solución",
+      "ventana": "0:50–1:10",
+      "opciones": [
+        {
+          "id": "solucion-a",
+          "nombre": "Terminal que da el Sí",
+          "tipo": "hibrida",
+          "se_ve": "Lockup ARCO; una tarjeta sin marca entra a una terminal que muestra «aprobado»; la pantalla de la terminal se vuelve el comprobante real con un «Sí» verde gigante.",
+          "recomendada": true
+        },
+        {
+          "id": "solucion-b",
+          "nombre": "Terminal que se traduce",
+          "tipo": "hibrida",
+          "se_ve": "Tarjeta → terminal → banco en una línea; en el mismo lugar se vuelven CURP → SEJUVE → Registro Civil y «aprobado» pasa a «sí · firmado».",
+          "recomendada": false
+        },
+        {
+          "id": "solucion-c",
+          "nombre": "Viaja la pregunta",
+          "tipo": "ui",
+          "se_ve": "La figura de landing-1: SEJUVE con una tarjeta de pregunta, Registro Civil y CEA con su expediente; la pregunta cruza y regresa un Sí firmado.",
+          "recomendada": false
+        },
+        {
+          "id": "solucion-d",
+          "nombre": "Primer arco en el mapa",
+          "tipo": "mundo",
+          "se_ve": "El mismo mapa del login: la cámara entra a la capital y el arco SEJUVE → Registro Civil sale y regresa con un sello «sí · firmado».",
+          "recomendada": false
+        },
+        {
+          "id": "solucion-e",
+          "nombre": "Banco contra ARCO",
+          "tipo": "hibrida",
+          "se_ve": "Pantalla partida: a la izquierda comercio y banco, a la derecha SEJUVE y Registro Civil, con dos flujos en paralelo.",
+          "recomendada": false
+        },
+        {
+          "id": "solucion-f",
+          "nombre": "Saltarse la analogía",
+          "tipo": "datos",
+          "se_ve": "Solo el lockup y se pasa directo a la demo.",
+          "recomendada": false
+        }
+      ]
+    },
+    {
+      "id": "consulta",
+      "titulo": "Demo 1: consulta legítima",
+      "ventana": "1:10–1:32",
+      "opciones": [
+        {
+          "id": "consulta-a",
+          "nombre": "Verificar y mapa juntos",
+          "tipo": "ui",
+          "se_ve": "Arriba la barra «Documentos copiados · 0»; a la izquierda el formulario real de Verificar escalado; a la derecha el mapa con solo las cuatro sedes.",
+          "recomendada": true
+        },
+        {
+          "id": "consulta-b",
+          "nombre": "La losa de SEJUVE",
+          "tipo": "mundo",
+          "se_ve": "La cámara baja hasta la huella de SEJUVE en el mapa; el piso se levanta y se endereza como la pantalla de Verificar.",
+          "recomendada": false
+        },
+        {
+          "id": "consulta-c",
+          "nombre": "Solo Verificar",
+          "tipo": "ui",
+          "se_ve": "El formulario de Verificar a pantalla completa, a 2×, con la cámara paseando del formulario al resultado.",
+          "recomendada": false
+        },
+        {
+          "id": "consulta-d",
+          "nombre": "Mapa con globo",
+          "tipo": "ui",
+          "se_ve": "Solo el mapa a pantalla completa, con el formulario como un globo junto a la sede de SEJUVE.",
+          "recomendada": false
+        },
+        {
+          "id": "consulta-e",
+          "nombre": "Lo que va a salir",
+          "tipo": "ui",
+          "se_ve": "El bloque real «Lo que va a salir»: «solo la CURP, cifrada · ¿tiene entre 18 y 29 años?» y «SEJUVE recibe dos sí/no firmados».",
+          "recomendada": false
+        },
+        {
+          "id": "consulta-f",
+          "nombre": "Partitura de carriles",
+          "tipo": "ui",
+          "se_ve": "La partitura de /panel/red a lo ancho, con un carril por dependencia y los eventos de la consulta.",
+          "recomendada": false
+        }
+      ]
+    },
+    {
+      "id": "bloqueo",
+      "titulo": "Demo 2: bloqueo en Finanzas",
+      "ventana": "1:32–1:46",
+      "opciones": [
+        {
+          "id": "bloqueo-a",
+          "nombre": "Panel de ataque y cerca",
+          "tipo": "ui",
+          "se_ve": "A la izquierda el panel «Cliente alterado · SEJUVE» con la pregunta a Finanzas; a la derecha el mapa con una línea punteada sin arco hasta Finanzas.",
+          "recomendada": true
+        },
+        {
+          "id": "bloqueo-b",
+          "nombre": "Solo la cerca en el mapa",
+          "tipo": "mundo",
+          "se_ve": "El mapa encuadrado en SEJUVE–Finanzas; la consulta llega a la frontera de Finanzas, sube la cerca roja y aparece «Bloqueado por Finanzas · sin fundamento».",
+          "recomendada": false
+        },
+        {
+          "id": "bloqueo-c",
+          "nombre": "Bloqueo de landing-5",
+          "tipo": "ui",
+          "se_ve": "La pieza de landing-5: «POLICY_NO_PURPOSE · No existe política firmada (2 de 3) para este propósito».",
+          "recomendada": false
+        },
+        {
+          "id": "bloqueo-d",
+          "nombre": "Portal ciudadano",
+          "tipo": "ui",
+          "se_ve": "El portal «¿Quién consultó mis datos?» con la consulta de SEJUVE y el intento bloqueado de Finanzas.",
+          "recomendada": false
+        },
+        {
+          "id": "bloqueo-e",
+          "nombre": "Estado bloqueado en Verificar",
+          "tipo": "ui",
+          "se_ve": "La pantalla de Verificar en su estado de bloqueo por política.",
+          "recomendada": false
+        },
+        {
+          "id": "bloqueo-f",
+          "nombre": "Poste que se cierra",
+          "tipo": "mundo",
+          "se_ve": "La sede de Finanzas cierra su poste como un candado.",
+          "recomendada": false
+        }
+      ]
+    },
+    {
+      "id": "tamper",
+      "titulo": "Demo 3: borrado detectado",
+      "ventana": "1:46–2:10",
+      "opciones": [
+        {
+          "id": "tamper-a",
+          "nombre": "Cinta de integridad real",
+          "tipo": "ui",
+          "se_ve": "La cinta de eslabones de la bitácora de SEJUVE; se borra el del rechazo, aparece «Ruptura en seq N» y debajo la conciliación «Finanzas sí la tiene».",
+          "recomendada": true
+        },
+        {
+          "id": "tamper-b",
+          "nombre": "Dos cadenas con hilos",
+          "tipo": "ui",
+          "se_ve": "Dos cintas paralelas, SEJUVE y Finanzas, unidas por hilos finos de tx_id; al borrar un eslabón su hilo queda colgando.",
+          "recomendada": false
+        },
+        {
+          "id": "tamper-c",
+          "nombre": "Terminal con el borrado",
+          "tipo": "ui",
+          "se_ve": "Una terminal que teclea «DELETE FROM audit WHERE seq = 23;» y después la verificación en verde que cambia a BREAK con su razón.",
+          "recomendada": false
+        },
+        {
+          "id": "tamper-d",
+          "nombre": "Alterar en vez de borrar",
+          "tipo": "ui",
+          "se_ve": "La pieza Cadena de landing-5: «Alterar seq 5: deny → allow» y luego «ROTA en seq 5».",
+          "recomendada": false
+        },
+        {
+          "id": "tamper-e",
+          "nombre": "Mapa de canto",
+          "tipo": "mundo",
+          "se_ve": "El mapa se inclina de canto y sus capas se ven como estratos de la bitácora.",
+          "recomendada": false
+        }
+      ]
+    },
+    {
+      "id": "valor",
+      "titulo": "Valor",
+      "ventana": "2:10–2:35",
+      "opciones": [
+        {
+          "id": "valor-a",
+          "nombre": "Paquete real y una cifra",
+          "tipo": "hibrida",
+          "se_ve": "El panel real de evidencia arma el paquete con la ruptura de hace 15 s adentro; luego, sola, «USD 2.76 M» con su fuente.",
+          "recomendada": true
+        },
+        {
+          "id": "valor-b",
+          "nombre": "Tres tarjetas del guion",
+          "tipo": "datos",
+          "se_ve": "USD 2.76 M dominante y, tenues debajo, «258 días · global» y «60 % factor humano · global».",
+          "recomendada": false
+        },
+        {
+          "id": "valor-c",
+          "nombre": "Cadena que se pliega",
+          "tipo": "mundo",
+          "se_ve": "Sobre el mapa, sellos «art. 19» y «art. 64 fr. II» caen en las rutas; las cintas se pliegan en un ícono «evidencia.zip»; luego la cifra en el cielo.",
+          "recomendada": false
+        },
+        {
+          "id": "valor-d",
+          "nombre": "Zip en abanico",
+          "tipo": "ui",
+          "se_ve": "El zip se abre y salen fichas grandes, una por archivo, cada una pegada a su control.",
+          "recomendada": false
+        },
+        {
+          "id": "valor-e",
+          "nombre": "Acuse de papel",
+          "tipo": "datos",
+          "se_ve": "Un acuse de papel con sellos FINALIDAD y PROPORCIONALIDAD que sale de la sede de Registro Civil.",
+          "recomendada": false
+        },
+        {
+          "id": "valor-f",
+          "nombre": "2.76 M frente a 0 licencias",
+          "tipo": "datos",
+          "se_ve": "Una balanza o dos columnas: «USD 2.76 M» de un lado y «0 licencias» del otro.",
+          "recomendada": false
+        }
+      ]
+    },
+    {
+      "id": "piloto",
+      "titulo": "Viabilidad",
+      "ventana": "2:35–2:50",
+      "opciones": [
+        {
+          "id": "piloto-a",
+          "nombre": "Conector, 90 días, 1 de 5",
+          "tipo": "datos",
+          "se_ve": "Una caja ARCO sobre la base actual con candado de solo lectura; luego «90 días» con tres sedes; luego cinco siluetas o columnas con una encendida.",
+          "recomendada": true
+        },
+        {
+          "id": "piloto-b",
+          "nombre": "Piloto en el mapa",
+          "tipo": "mundo",
+          "se_ve": "El mapa en la zona con los arcos SEJUVE → Registro Civil y SEJUVE → CEA quietos y Finanzas al 30 %; rótulo «Piloto · 90 días».",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-c",
+          "nombre": "Rejilla de luces",
+          "tipo": "mundo",
+          "se_ve": "Dentro de la silueta del estado, una rejilla regular de puntos con 213 de cada 1,000 encendidos en filas, más «más de 1 de cada 5».",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-d",
+          "nombre": "1/5 tipográfico",
+          "tipo": "datos",
+          "se_ve": "«1/5» grande con texto que entra en movimiento.",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-e",
+          "nombre": "Políticas firmadas",
+          "tipo": "ui",
+          "se_ve": "La vista de políticas con las dos tarjetas «2 de 3 · válida».",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-f",
+          "nombre": "Mapa teñido",
+          "tipo": "mundo",
+          "se_ve": "El mapa del estado con un municipio de cada cinco iluminado o teñido al 21 %.",
+          "recomendada": false
+        }
+      ]
+    },
+    {
+      "id": "cierre",
+      "titulo": "Cierre",
+      "ventana": "2:50–3:00",
+      "opciones": [
+        {
+          "id": "cierre-a",
+          "nombre": "Contador frente al 0",
+          "tipo": "datos",
+          "se_ve": "Vuelve el contador real, que nunca se detuvo; a su lado aparece «0 copias» quieto; luego el lockup blanco sobre marino.",
+          "recomendada": true
+        },
+        {
+          "id": "cierre-b",
+          "nombre": "Robar el servidor",
+          "tipo": "ui",
+          "se_ve": "El contraste de landing-5 con el interruptor «Suponer que roban el servidor de SEJUVE»: «80 documentos expuestos» contra «0».",
+          "recomendada": false
+        },
+        {
+          "id": "cierre-c",
+          "nombre": "Rima sobre el mapa",
+          "tipo": "mundo",
+          "se_ve": "El mismo encuadre del estado del arranque, con el contador de vuelta en el cielo y las cuatro pilas de copias congeladas con «+0».",
+          "recomendada": false
+        },
+        {
+          "id": "cierre-d",
+          "nombre": "Meta congelada",
+          "tipo": "datos",
+          "se_ve": "El contador fijo en 1,849,320 con la etiqueta «al terminar estos 3 minutos» o la ecuación «3:00 × 10,246».",
+          "recomendada": false
+        },
+        {
+          "id": "cierre-e",
+          "nombre": "Portal ciudadano",
+          "tipo": "ui",
+          "se_ve": "«¿Quién consultó mis datos?» con la fila «SEJUVE intentó preguntar a Finanzas… Se bloqueó. No se entregó nada».",
+          "recomendada": false
+        },
+        {
+          "id": "cierre-f",
+          "nombre": "Logo como escudo",
+          "tipo": "datos",
+          "se_ve": "Los dígitos del contador caen y chocan contra el logo o rebotan en los arcos.",
+          "recomendada": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 "use client";
 import { motion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
-import { Check, Download, Minus } from "lucide-react";
+import { Check, Download, Minus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { CONFIG_FIRMADA } from "@/lib/arco/config-firmada";
@@ -62,11 +62,11 @@ export function buildFiles(events: readonly HubEvent[], node: LedgerNode, fuente
   const content: Record<(typeof ARCHIVOS)[number], string | { motivo: string }> = {
     "audit_log.jsonl": entries.map((e) => JSON.stringify(e)).join("\n") + (entries.length ? "\n" : ""),
     "chain_verification.json": JSON.stringify({ ...chain, verified_at: new Date().toISOString(), signature: null }, null, 2),
-    "reconciliation.json": hub ? { motivo: "con hub no se leen las otras bitácoras" } : JSON.stringify({ node, against: LEDGER_NODES.filter((n) => n !== node), differences: conciliar(node) }, null, 2),
-    "checkpoints.json": hub ? { motivo: "el testigo no se expone por la API" } : JSON.stringify(cp ? [{ node, seq: cp.seq, head_hash: cp.head, ts: cp.ts }] : [], null, 2),
+    "reconciliation.json": hub ? { motivo: "desde la web solo se lee la bitácora de SEJUVE" } : JSON.stringify({ node, against: LEDGER_NODES.filter((n) => n !== node), differences: conciliar(node) }, null, 2),
+    "checkpoints.json": hub ? { motivo: "la web no puede leer el testigo del nodo" } : JSON.stringify(cp ? [{ node, seq: cp.seq, head_hash: cp.head, ts: cp.ts }] : [], null, 2),
     "policy_snapshot.yaml": policySnapshot(),
     "incidentes.json": JSON.stringify(events.filter((e) => e.kind === "incident" && (e.node === node || e.peer === node)), null, 2),
-    "pentest_report.html": { motivo: "sale de python -m attacks.run" },
+    "pentest_report.html": { motivo: "lo entrega el equipo de pruebas" },
   };
   return ARCHIVOS.map((name) => {
     const c = content[name];
@@ -159,10 +159,11 @@ export function useEvidence({ node = "sejuve", ritmo = true }: { node?: LedgerNo
   };
 }
 
-function StepLine({ on, done, label }: { on: boolean; done: boolean; label: string }) {
+/** `roto`: el paso terminó con ruptura (rojo, no la palomita verde de lo que salió bien) */
+function StepLine({ on, done, roto = false, label }: { on: boolean; done: boolean; roto?: boolean; label: string }) {
   return (
     <li className="flex items-center gap-2.5 text-[15px]">
-      {done ? <Check className="size-5 text-ok" /> : on ? <Spinner className="size-5" /> : <span className="size-5 rounded-full border border-border" />}
+      {done && roto ? <X className="size-5 text-blocked" /> : done ? <Check className="size-5 text-ok" /> : on ? <Spinner className="size-5" /> : <span className="size-5 rounded-full border border-border" />}
       <span className={done || on ? "" : "text-muted-foreground"}>{label}</span>
     </li>
   );
@@ -181,7 +182,7 @@ export function EvidencePanel({ c, compact = false }: { c: EvidenceController; c
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
-        <Button size="lg" className={`h-12 px-6 text-base font-semibold ${c.pressing ? "translate-y-px ring-3 ring-ring/50" : ""}`} disabled={at > 0 && at < 4} onClick={() => void c.generate()}>
+        <Button size="lg" className={`h-12 px-6 text-base font-semibold ${c.pressing ? "translate-y-px ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`} disabled={at > 0 && at < 4} onClick={() => void c.generate()}>
           Generar paquete de evidencia
         </Button>
         {c.phase === "hecho" && (
@@ -193,7 +194,7 @@ export function EvidencePanel({ c, compact = false }: { c: EvidenceController; c
       {compact && at > 0 && (
         <ol className="space-y-1.5">
           {!hub && <StepLine on={at === 1} done={at > 1} label="Emitir un punto de control" />}
-          <StepLine on={at === 2} done={at > 2} label={at > 2 && chain && !chain.ok ? `Verificar la cadena: ruptura en seq ${chain.breakAt}` : "Verificar la cadena"} />
+          <StepLine on={at === 2} done={at > 2} roto={Boolean(chain && !chain.ok)} label={at > 2 && chain && !chain.ok ? `Verificar la cadena: ruptura en seq ${chain.breakAt}` : "Verificar la cadena"} />
           <StepLine on={at === 3} done={at > 3} label="Empacar y calcular SHA-256" />
         </ol>
       )}
