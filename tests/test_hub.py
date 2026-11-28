@@ -219,12 +219,13 @@ def test_proxy_forwards_the_callers_content_type_as_is(upstream):
 def test_proxy_forwards_post_method_body_and_content_type(upstream):
     upstream["reply"] = httpx.Response(200, json={"folio": "SEJ-2026-3f9a1c7e5b2d", "results": {}})
     body = {"folio": "SEJ-2026-3f9a1c7e5b2d", "curp": "XXAA050312HQTXXXA1"}
-    resp = call("POST", "/api/officer/verify", json=body)
+    resp = call("POST", "/api/officer/verify", json=body, headers={"Authorization": "Bearer synthetic-session"})
     (sent,) = upstream["requests"]
     assert sent.method == "POST"
     assert str(sent.url) == "http://127.0.0.1:8001/api/verify"
     assert json.loads(sent.content) == body
     assert sent.headers["content-type"] == "application/json"
+    assert sent.headers["authorization"] == "Bearer synthetic-session"
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/json"
     assert resp.json() == {"folio": "SEJ-2026-3f9a1c7e5b2d", "results": {}}

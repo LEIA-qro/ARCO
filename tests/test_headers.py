@@ -54,7 +54,7 @@ def test_local_api_headers_no_hsts(node_apps):
     local, _ = node_apps
     client = TestClient(local)
     response = client.get("/api/audit")
-    assert response.status_code == 200
+    assert response.status_code == 401  # protected API errors still need the headers
     for name, value in BASE.items():
         assert response.headers[name] == value
     assert response.headers["Cache-Control"] == "no-store"

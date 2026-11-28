@@ -11,7 +11,16 @@ from registry.trust import parse_document
 from data.seed import build
 from node import app as node_app
 from node import peers
+from node.auth import current_officer
 from pki import make_ca
+
+
+def signed_in(app, role="operador_tramite"):
+    """Legacy protocol tests isolate auth; test_auth exercises real sessions without this override."""
+    app.dependency_overrides[current_officer] = lambda: {
+        "officer_ref": "sejuve:op:demo", "role": role,
+        "purpose_codes": ["SEJUVE-JUVENTUDES-2026"], "demo_label": "Modo demo"}
+    return app
 
 
 @pytest.fixture
@@ -48,8 +57,8 @@ def arco(tmp_path, monkeypatch, signed_registry):
             return resp.json()
 
     monkeypatch.setattr(peers, "post", fake_post)
-    local = node_app.create_local_app("sejuve", nodes["sejuve"])
-    return {"nodes": nodes, "local": local, "sent": sent, "post": fake_post}
+    local = signed_in(node_app.create_local_app("sejuve", nodes["sejuve"]))
+    return {"nodes": nodes, "local": local, "sent": sent, "post": fake_post, "signed_in": signed_in}
 
 
 @pytest.fixture

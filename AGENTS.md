@@ -28,5 +28,6 @@ Reglas de la nota: en español, corta, hechos y comandos. Nunca llaves, tokens, 
 - **No cambies `common/schemas.py` ni la firma de las funciones stub** (`seal`, `open_`, `sign`, `verify`…) sin avisar a su dueño (tabla de dueños en CONTRIBUTING.md).
 - **Todo funciona sin internet:** nada de CDN, fuentes remotas ni servicios en la nube. Solo datos sintéticos (CURPs que empiezan con `XX`).
 - **Solo dependencias estatales:** SEJUVE, Registro Civil, CEA, Finanzas. Ni INE, ni CFE, ni blockchain.
-- Antes del PR, corre `pytest -q`. Si tocaste Python, revisa también `ruff check --select E9,F63,F7,F82,F401,F811 .`
-- La demo debe correr en las laptops con `python run_all.py` (hub en http://127.0.0.1:8787).
+- **Usa el entorno `.venv` del repo**, no el Python global: `requirements.txt` fija las versiones del CI y en el global pueden chocar con otros programas. Si no existe: `py -3.12 -m venv .venv` y `.venv\Scripts\python -m pip install -r requirements.txt`.
+- Antes del PR, corre `.venv\Scripts\python -m pytest -q`. Si tocaste Python, revisa también `ruff check --select E9,F63,F7,F82,F401,F811 .`
+- La demo debe correr en las laptops con `.venv\Scripts\python run_all.py` (hub en http://127.0.0.1:8787).
