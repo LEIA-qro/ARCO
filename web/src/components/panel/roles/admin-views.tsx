@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CONFIG_FIRMADA, QUORUM, QUORUM_MINIMO } from "@/lib/arco/config-firmada";
-import { isArcoApiError, refreshRegistry } from "@/lib/arco/client";
+import { ArcoApiError, isArcoApiError, refreshRegistry } from "@/lib/arco/client";
 import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
 import type { NodeId } from "@/lib/arco/types";
 import { FIRMANTE_LABELS, useSesion } from "@/lib/sesion/sesion";
 import { Desfase } from "../shell/desfase";
 import { fmtHora, usePanelHubStatus } from "../lib/hooks";
-import { usePanelState } from "../lib/panel-state";
+import { getPanelState, setMock, usePanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
 
 /**
@@ -28,8 +28,12 @@ type Refresco = { estado: "listo" } | { estado: "enviando" } | { estado: "ok"; v
 
 async function refrescar(): Promise<{ version: number }> {
   if (getPanelStore().source === "hub") return refreshRegistry();
-  // simulación: el registro vuelve a ofrecer la misma configuración y el nodo la verifica
+  // simulación: el registro ofrece la configuración vigente y el nodo la verifica. Si la suya había
+  // vencido (escena), queda renovada y vuelve a aceptar consultas, como el nodo real tras refrescar;
+  // con la escena "sin conexión" la petición no llega, igual que en Verificar.
   await new Promise((r) => setTimeout(r, 500));
+  if (getPanelState().mock.nodeDown) throw new ArcoApiError("red", "sin conexión con el nodo");
+  setMock({ configExpired: false });
   return { version: CONFIG_FIRMADA.version };
 }
 
@@ -85,7 +89,8 @@ export function NodoView() {
         <div>
           <dt className="text-[13px] text-muted-foreground">Vence</dt>
           <dd className={`text-4xl font-semibold tracking-tight tabular ${s.mock.configExpired ? "text-blocked" : ""}`}>{s.mock.configExpired ? "vencida" : `${days} días`}</dd>
-          <dd className="font-mono text-sm text-muted-foreground">{fmtFecha(CONFIG_FIRMADA.expires_at)}</dd>
+          {/* la escena finge que el reloj ya pasó la fecha: mostrarla (futura) contradiría "vencida" */}
+          <dd className="font-mono text-sm text-muted-foreground">{s.mock.configExpired ? "escena simulada" : fmtFecha(CONFIG_FIRMADA.expires_at)}</dd>
         </div>
         <div>
           <dt className="text-[13px] text-muted-foreground">Firmas</dt>
@@ -117,6 +122,8 @@ export function NodoView() {
           <TableBody>
             {NODOS.map(([id, n]) => {
               const off = s.mock.offline.includes(id);
+              // escena "Nodo SEJUVE sin conexión": la misma que enciende el aviso de la cabecera
+              const caido = id === "sejuve" && s.mock.nodeDown;
               return (
                 <TableRow key={id} className="h-12">
                   <TableCell className="font-medium">
@@ -124,7 +131,15 @@ export function NodoView() {
                   </TableCell>
                   <TableCell className="font-mono">:{n.peer_port}</TableCell>
                   <TableCell className="font-mono">:{n.local_port}</TableCell>
-                  <TableCell>{off ? <span className="font-medium text-muted-foreground">no responde (escena simulada)</span> : "En el registro"}</TableCell>
+                  <TableCell>
+                    {caido ? (
+                      <span className="font-medium text-muted-foreground">sin conexión (escena simulada)</span>
+                    ) : off ? (
+                      <span className="font-medium text-muted-foreground">no responde (escena simulada)</span>
+                    ) : (
+                      "En el registro"
+                    )}
+                  </TableCell>
                 </TableRow>
               );
             })}
