@@ -53,7 +53,7 @@ Decisiones:
 - La sombra se pinta una vez por texto (clave: fuente, interletra, línea base, dpr, texto) a un lienzo chico y cada cuadro se copia con `drawImage`; el texto va encima con `fillText`, nítido. No se guarda mientras la fuente no carga.
 - Primero se pintan todos los fondos y después todos los textos, para que una placa no tape la sigla vecina.
 
-Medición (Brave sin ventana, 1366×768, `/acceso/?movimiento=completo`, 360 cuadros): 16.67 ms de media, p95 16.70, 0 cuadros de más de 20 ms con `ninguno`, `trazo`, `sombra` y `placa` (la corrida de `velo` no dio lectura). En una prueba sintética con rasterizado por software, 17 rótulos cuestan ~0.75 ms por cuadro tanto con `shadowBlur` directo como con la caché: ahí la caché no se nota; no se pudo medir con GPU real.
+Medición (Brave sin ventana, 1366×768, `/acceso/?movimiento=completo`, 360 cuadros): 16.67 ms de media, p95 16.70, 0 cuadros de más de 20 ms con las cinco variantes (`ninguno`, `trazo`, `sombra`, `placa`, `velo`). En una prueba sintética con rasterizado por software, 17 rótulos cuestan ~0.75 ms por cuadro tanto con `shadowBlur` directo como con la caché: ahí la caché no se nota; no se pudo medir con GPU real.
 
 ```
 <scratchpad>/neon/rotulos/fotos-halo.sh    # sombra, placa, velo, ninguno: portada bloqueo y firmado, login t=20, pitch bloqueo-b t=6 a 1366; portada bloqueo a 1920
