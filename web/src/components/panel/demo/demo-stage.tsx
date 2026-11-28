@@ -356,6 +356,8 @@ function AttackPane({ a, onFire }: { a: Attack; onFire: () => void }) {
         <dd className="font-semibold">Finanzas</dd>
         <dt className="text-muted-foreground">Pregunta</dt>
         <dd>¿Esta persona debe predial?</dd>
+        <dt className="text-muted-foreground">Recibiría</dt>
+        <dd>la CURP, cifrada</dd>
         <dt className="text-muted-foreground">Finalidad</dt>
         <dd>Juventudes 2026 (sin política con Finanzas)</dd>
       </dl>
