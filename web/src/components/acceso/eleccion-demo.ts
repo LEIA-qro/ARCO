@@ -20,3 +20,13 @@ export function elegirDemo(rol: RolId, e: { dependencia?: Dependencia | null; fi
   const prev = eleccionDemo(rol);
   eleccion.set(rol, { dependencia: e.dependencia ?? prev.dependencia, firmante: e.firmante ?? prev.firmante });
 }
+
+export type EventoSelector = "clic" | "toque" | "flecha" | "numero" | "enter" | "dobleclic" | "boton";
+
+/**
+ * Qué hace cada gesto en el selector del Modo demo. Igual para todos los roles: los que piden
+ * dependencia o firmante la muestran al seleccionarse y entran con la elección vigente.
+ */
+export function accionSelector(e: EventoSelector): "seleccionar" | "entrar" {
+  return e === "enter" || e === "dobleclic" || e === "boton" ? "entrar" : "seleccionar";
+}
