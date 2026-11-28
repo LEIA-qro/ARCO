@@ -30,7 +30,7 @@ export const VISTAS: Vista[] = [
 
   // R3 · Supervisor (Lote A)
   { ruta: "/panel/equipo", titulo: "Equipo", icono: Users, superficie: "funcionario", recurso: "O4", acciones: ["A3"], roles: { supervisor: { alcance: "equipo", orden: 1, desfase: "supervisor-equipo" } } },
-  { ruta: "/panel/alertas", titulo: "Alertas", icono: Bell, superficie: "funcionario", recurso: "O5", acciones: [], roles: { supervisor: { alcance: "equipo", orden: 2, desfase: "nota-local" } } },
+  { ruta: "/panel/alertas", titulo: "Alertas", icono: Bell, superficie: "funcionario", recurso: "O5", acciones: [], roles: { supervisor: { alcance: "equipo", orden: 2, desfase: "nota-memoria" } } },
 
   // R4 · DPO, R6 · Ciberseguridad, R7 · Firmante (Lote B)
   {

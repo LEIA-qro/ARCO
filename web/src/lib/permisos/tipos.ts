@@ -39,6 +39,7 @@ export type DesfaseId =
   | "proxy-sejuve"
   | "config-estatica"
   | "nota-local"
+  | "nota-memoria"
   | "testigo-api"
   | "evidencia-cli"
   | "firma-offline"

@@ -167,7 +167,7 @@ export const FormularioDenuncia = forwardRef<HTMLHeadingElement, PropsFormulario
             rows={3}
             aria-invalid={!!errores.descripcion || undefined}
             aria-describedby={describe("descripcion", `${id("descripcion")}-cuenta`)}
-            className="min-h-28 rounded-lg bg-background px-3.5 py-3 text-[17px] leading-snug md:text-[17px] dark:bg-input/20"
+            className="min-h-28 resize-none rounded-lg bg-background px-3.5 py-3 text-[17px] leading-snug md:text-[17px] dark:bg-input/20"
           />
           <p id={`${id("descripcion")}-cuenta`} className={cn("text-right text-sm tabular text-muted-foreground", restantes < 50 && "text-foreground")}>
             {restantes === 1 ? "Queda 1 carácter" : `Quedan ${restantes} caracteres`}
@@ -271,7 +271,7 @@ export const RevisarDenuncia = forwardRef<HTMLHeadingElement, PropsRevision>(fun
       <BarraSesion curpMascara={curpMascara} onSalir={onSalir}>
         <Button variant="ghost" className={cn(BOTON_TEXTO, "-ml-3")} onClick={onCorregir} disabled={enviando}>
           <ChevronLeft className="size-5" aria-hidden="true" />
-          {T.corregirDenuncia}
+          {T.atras}
         </Button>
       </BarraSesion>
 
@@ -283,7 +283,11 @@ export const RevisarDenuncia = forwardRef<HTMLHeadingElement, PropsRevision>(fun
 
       <dl className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card px-4 py-4 sm:px-5">
         <Linea etiqueta={T.denunciaMotivoCorto}>{b.motivo ? MOTIVO_TEXTO[b.motivo] : ""}</Linea>
-        {b.descripcion.trim() && <Linea etiqueta={T.denunciaDescripcionCorto}>{b.descripcion.trim()}</Linea>}
+        {b.descripcion.trim() && (
+          <Linea etiqueta={T.denunciaDescripcionCorto}>
+            <span className="whitespace-pre-line">{b.descripcion.trim()}</span>
+          </Linea>
+        )}
         <Linea etiqueta={b.via === "correo" ? T.respuestaCorreo : T.respuestaTelefono}>
           <span className={b.via === "telefono" ? "tabular" : undefined}>{contactoLegible(b)}</span>
         </Linea>
@@ -300,7 +304,8 @@ export const RevisarDenuncia = forwardRef<HTMLHeadingElement, PropsRevision>(fun
       </div>
 
       <div className="flex flex-col gap-3">
-        <Button className={BOTON_PRINCIPAL} onClick={onEnviar} disabled={enviando} aria-busy={enviando}>
+        {/* sigue enfocable mientras envía: un botón disabled suelta el foco al body (teclado y lector) */}
+        <Button className={BOTON_PRINCIPAL} onClick={onEnviar} disabled={enviando} focusableWhenDisabled aria-busy={enviando}>
           {enviando ? (
             <>
               <Spinner aria-hidden="true" className="size-5" />
@@ -378,7 +383,7 @@ export const AcuseDenunciaVista = forwardRef<HTMLHeadingElement, PropsAcuse>(fun
       </div>
 
       {a.simulada && (
-        <p className="rounded-lg bg-signal px-4 py-3 text-[15px] leading-snug font-semibold text-signal-foreground">{T.acuseDemo}</p>
+        <p className="rounded-lg bg-muted px-4 py-3 text-[15px] leading-snug text-foreground">{T.acuseDemo}</p>
       )}
 
       <div className="flex flex-col gap-1 rounded-xl border border-border bg-card px-4 py-4 sm:px-5">
