@@ -314,7 +314,7 @@ function RoleHeader({ who }: { who: Who }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b px-5 py-3 md:px-6">
       <p className="text-2xl font-semibold tracking-tight">{x.name}</p>
-      {x.tag && <span className="rounded-sm bg-signal px-2 py-0.5 text-sm font-semibold text-brand">{x.tag}</span>}
+      {x.tag && <span className="rounded-sm bg-signal px-2 py-0.5 text-sm font-semibold text-signal-foreground">{x.tag}</span>}
     </div>
   );
 }

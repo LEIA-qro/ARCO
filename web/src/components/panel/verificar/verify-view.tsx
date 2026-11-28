@@ -345,7 +345,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
               </Button>
             )}
             {o?.status === "allow" && !o.value && (
-              <Button size="sm" variant={c.reviewMarked ? "outline" : "default"} disabled={c.reviewMarked} onClick={c.markForReview} className={c.reviewMarked ? "" : "bg-signal text-brand hover:bg-signal/85"}>
+              <Button size="sm" variant={c.reviewMarked ? "outline" : "default"} disabled={c.reviewMarked} onClick={c.markForReview} className={c.reviewMarked ? "" : "bg-signal text-signal-foreground hover:brightness-110"}>
                 {c.reviewMarked ? "Marcado para revisión documental" : "Marcar para revisión documental"}
               </Button>
             )}

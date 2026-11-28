@@ -138,7 +138,7 @@ function NavGroup({ label, items, pathname, pending }: { label?: string; items: 
                   <n.icon />
                   <span>{n.label}</span>
                 </SidebarMenuButton>
-                {n.alerts && pending > 0 && <SidebarMenuBadge className="bg-signal font-semibold text-brand">{pending}</SidebarMenuBadge>}
+                {n.alerts && pending > 0 && <SidebarMenuBadge className="bg-signal font-semibold text-signal-foreground">{pending}</SidebarMenuBadge>}
               </SidebarMenuItem>
             );
           })}
@@ -257,7 +257,7 @@ function AlertBell({ count, href }: { count: number; href: string }) {
   return (
     <Button variant="ghost" size="icon" nativeButton={false} render={<Link href={href} />} aria-label={`Alertas sin atender: ${count}`} className="relative">
       <Bell />
-      {count > 0 && <Badge className="absolute -top-1 -right-1 h-4.5 min-w-4.5 bg-signal px-1 font-mono text-[10px] text-brand">{count}</Badge>}
+      {count > 0 && <Badge className="absolute -top-1 -right-1 h-4.5 min-w-4.5 bg-signal px-1 font-mono text-[10px] text-signal-foreground">{count}</Badge>}
     </Button>
   );
 }

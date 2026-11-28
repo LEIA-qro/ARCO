@@ -69,7 +69,7 @@ export function TxList({ txs, onSelect, selected }: { txs: Transaction[]; onSele
                   <span className="truncate text-[15px] font-medium">
                     {t.local ? "SEJUVE" : `SEJUVE → ${nodeLabel(t.custodian)}`}
                   </span>
-                  {t.alert && <span className="rounded-sm bg-signal px-1 font-mono text-[10px] font-semibold text-brand uppercase">alerta</span>}
+                  {t.alert && <span className="rounded-sm bg-signal px-1 font-mono text-[10px] font-semibold text-signal-foreground uppercase">alerta</span>}
                 </span>
                 <span className={`block truncate text-[13px] ${st === "bloqueada" || st === "detenida" ? "text-blocked" : "text-muted-foreground"}`}>
                   {st === "firmada" ? `${predicateFor(t.custodian)} · ${STATUS_TEXT[st]}` : st === "enviada" ? STATUS_TEXT[st] : `${STATUS_TEXT[st]} · ${reasonLabel(t.reason)}`}
