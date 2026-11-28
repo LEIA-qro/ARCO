@@ -383,7 +383,7 @@ export const AcuseDenunciaVista = forwardRef<HTMLHeadingElement, PropsAcuse>(fun
       </div>
 
       {a.simulada && (
-        <p className="rounded-lg bg-signal px-4 py-3 text-[15px] leading-snug font-semibold text-signal-foreground">{T.acuseDemo}</p>
+        <p className="rounded-lg bg-muted px-4 py-3 text-[15px] leading-snug text-foreground">{T.acuseDemo}</p>
       )}
 
       <div className="flex flex-col gap-1 rounded-xl border border-border bg-card px-4 py-4 sm:px-5">
