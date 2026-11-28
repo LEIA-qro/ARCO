@@ -26,7 +26,7 @@
 *Visual `/pitch`: transición al grafo vivo de 4 dependencias (cables/paquetes azul → verde → rojo) + barra superior `Documentos copiados: 0`.*
 > "Estas son cuatro dependencias corriendo en nuestras laptops, sin internet. La funcionaria de SEJUVE captura el folio… *[clic]* la consulta viaja cifrada a Registro Civil y a la CEA… *[verde]* cumple en segundos. Documentos copiados: **cero**.
 >
-> Ahora, un funcionario curioso intenta preguntarle a Finanzas si esta persona debe predial… *[clic → rojo]* **Bloqueado**: SEJUVE no tiene fundamento legal para esa consulta, ningún dato salió de Finanzas y el intento quedó registrado en ambas bitácoras.
+> Ahora, un funcionario curioso intenta preguntarle a Finanzas si esta persona debe el refrendo vehicular… *[clic → rojo]* **Bloqueado**: SEJUVE no tiene fundamento legal para esa consulta, ningún dato salió de Finanzas y el intento quedó registrado en ambas bitácoras.
 >
 > ¿Y si alguien intenta borrar ese registro? *[clic]* La cadena se rompe, la bitácora de la otra dependencia no coincide y lo detectamos al instante." *[pausa táctica de 1.5 s para que el jurado lea la alerta roja]*
 

@@ -183,7 +183,7 @@ export function verifyApplicant(req: VerifyRequest, onPartial: (c: CustodianId, 
   return getPanelStore().source === "hub" ? hubVerify(req, onPartial) : mockVerify(req, onPartial);
 }
 
-/** Escena 2: el "cliente alterado" pregunta a Finanzas el adeudo de predial. */
+/** Escena 2: el "cliente alterado" pregunta a Finanzas el adeudo de refrendo vehicular. */
 export async function unauthorizedPredial(req: VerifyRequest): Promise<{ code: DenyCode | string; tx_id: string }> {
   const store = getPanelStore();
   if (store.source === "hub") {
