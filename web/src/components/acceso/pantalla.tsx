@@ -11,7 +11,7 @@ import { dur, ease } from "@/lib/motion";
 import { AvisoEstado, RegionError } from "./aviso";
 import { EstadoHub } from "./estado-hub";
 import { FormularioAcceso } from "./formulario";
-import { Partitura } from "./partitura/partitura";
+import { MapaAcceso } from "./mapa/mapa";
 import { REVISION_VACIA, leerRevision, type Revision } from "./revision";
 import { SelectorRol } from "./selector-rol";
 import { ROLES, destino, type RoleId } from "./roles";
@@ -103,7 +103,7 @@ export function PantallaAcceso() {
           animate={{ opacity: saliendo ? 0 : 1 }}
           transition={{ duration: dur.base, ease: ease.in }}
         >
-          <Partitura forzarQuieto={r.movimientoReducido} />
+          <MapaAcceso forzarQuieto={r.movimientoReducido} />
         </motion.div>
       </section>
       <p className="sr-only">{T.sr}</p>
