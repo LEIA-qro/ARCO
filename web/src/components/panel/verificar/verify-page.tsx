@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { newFolio } from "@/lib/arco/client";
 import { MOCK_APPLICANTS } from "@/lib/arco/mock";
+import { useSesion } from "@/lib/sesion/sesion";
 import { useQueryParam } from "../lib/hooks";
 import { setMock, setPanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
+import { propositoDe } from "./proposito";
 import { useVerify, type VerifyController } from "./use-verify";
 import { VerifyWorkbench } from "./verify-view";
 
@@ -74,16 +76,22 @@ async function runState(c: VerifyController, estado: string) {
 
 export function VerifyPage() {
   const c = useVerify();
+  const sesion = useSesion();
+  const codes = sesion?.purpose_codes;
+  const p = useMemo(() => propositoDe(codes), [codes]);
+  const { setPurpose } = c;
+  // el programa sale de la sesión: sin ninguno, el formulario queda deshabilitado
+  useEffect(() => setPurpose(p.inicial), [p.inicial, setPurpose]);
   const estado = useQueryParam("estado");
   const ran = useRef(false);
   useEffect(() => {
-    if (!estado || ran.current || getPanelStore().source !== "mock") return;
+    if (!estado || ran.current || getPanelStore().source !== "mock" || !c.purpose) return;
     ran.current = true;
     void runState(c, estado);
   }, [estado, c]);
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <VerifyWorkbench c={c} />
+      <VerifyWorkbench c={c} codigos={p.codigos} />
     </div>
   );
 }
