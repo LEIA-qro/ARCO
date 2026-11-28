@@ -1,0 +1,645 @@
+[
+  {
+    "id": "sejuve",
+    "nombre_oficial": "Secretaría de la Juventud del Poder Ejecutivo del Estado de Querétaro",
+    "siglas": "SEJUVE",
+    "tipo": "dependencia centralizada",
+    "depende_de": "Titular del Poder Ejecutivo (Ley Orgánica del Poder Ejecutivo, art. 19 fr. XIV y art. 34)",
+    "dato_que_custodia": "Registro de participantes de sus propios programas (Beca SER SEJUVE, Premio Estatal de la Juventud, bolsa de trabajo). No encontré un padrón público de jóvenes. En la red funciona mejor como dependencia que PREGUNTA, no que responde.",
+    "pregunta_ejemplo": "SEJUVE a Registro Civil: ¿la persona tiene entre 12 y 29 años? (rango de 'joven' de la Ley para el Desarrollo de los Jóvenes del Estado de Querétaro; el rango exacto debe confirmarse contra el texto vigente)",
+    "sede": {
+      "direccion": "Blvd. Bernardo Quintana s/n, Parque Querétaro 2000, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.62041,
+      "lon": -100.39708,
+      "confianza": "baja",
+      "fuente": "Dirección: queretaro.gob.mx/web/sejuve. Coordenada: centroide del Parque Querétaro 2000 en Nominatim/OSM (relation 4077775). El edificio SEJUVE no está en OSM; el parque es grande."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": "https://queretaro.gob.mx/documents/758986/1354065/SerSejuve-solo.png/224ef8af-2547-18d3-9c81-f2b2a8158585?t=1761854257587",
+      "formato": "PNG",
+      "fuente": "https://queretaro.gob.mx/web/sejuve",
+      "condiciones": "El sitio no publica condiciones de uso. Aplica el manual de identidad del PEEQ (no público) y la Ley del Escudo, la Bandera y el Himno del Estado de Querétaro, art. 11, para la heráldica."
+    },
+    "sitio_web": "https://queretaro.gob.mx/web/sejuve",
+    "fuentes": [
+      "https://queretaro.gob.mx/web/sejuve",
+      "https://www.queretaro.gob.mx/web/guest/directorio-gabinete",
+      "https://queretaro.gob.mx/documents/20121/945882/2.LEY+ORGANICA+DEL+PODER+EJECUTIVO+DEL+ESTADO+DE+QUERETARO.pdf/613d06b9-e524-8fbf-182b-8d9afb4cfd26?t=1729102458528",
+      "https://cemer.queretaro.gob.mx/cemer/proyectos/2023/112 - Proyecto SEJUVE 1122023.pdf",
+      "https://sejuve.queretaro.gob.mx/public/storage/convocatorias/documentos/62fac4f5a0062/3ACONVOCATORIABECAENINGLSCONICATEQ050822docx.pdf",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "registro-civil",
+    "nombre_oficial": "Dirección Estatal del Registro Civil del Estado de Querétaro",
+    "siglas": null,
+    "tipo": "unidad administrativa (dirección) de una dependencia centralizada",
+    "depende_de": "Secretaría de Gobierno (Ley Orgánica del Poder Ejecutivo, art. 21 fr. XL: 'Organizar, dirigir y vigilar el ejercicio de las funciones del Registro Civil'; Ley que crea la Dirección Estatal Coordinadora del Registro Civil: dependiente del Ejecutivo a través de la Secretaría de Gobierno)",
+    "dato_que_custodia": "Actas del estado civil: nacimiento (fecha de nacimiento, filiación), matrimonio, divorcio, defunción. Las oficialías municipales operan bajo su dirección cuando aplican el Código Civil.",
+    "pregunta_ejemplo": "SEJUVE a Registro Civil: ¿la persona tiene entre 18 y 29 años según su acta de nacimiento? / SEDESOQ a Registro Civil: ¿existe acta de defunción de la persona beneficiaria?",
+    "sede": {
+      "direccion": "Av. Juárez (Benito Juárez Norte) No. 50, Col. Centro Histórico, C.P. 76000, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.59559,
+      "lon": -100.39338,
+      "confianza": "baja",
+      "fuente": "Dirección: directorio consular SRE y nota ADN40 (abr-2026) que cita el listado oficial; no encontré página propia en queretaro.gob.mx. Coordenada: nodo OSM 3094903710 'Secretaria De Registro Civil, 50 Benito Juárez Norte'. OJO: OSM tiene otro nodo con el número 50 a ~580 m al sur (20.59046, -100.39140); no pude decidir cuál es correcto."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": null,
+      "formato": null,
+      "fuente": null,
+      "condiciones": "No encontré sitio ni logo propio de la Dirección Estatal del Registro Civil."
+    },
+    "sitio_web": null,
+    "fuentes": [
+      "https://queretaro.gob.mx/documents/20121/945882/2.LEY+ORGANICA+DEL+PODER+EJECUTIVO+DEL+ESTADO+DE+QUERETARO.pdf/613d06b9-e524-8fbf-182b-8d9afb4cfd26?t=1729102458528",
+      "https://docs.mexico.justia.com/estatales/queretaro/ley-que-crea-la-direccion-estatal-coordinadora-del-registro-civil-para-el-estado.pdf",
+      "https://consulmex.sre.gob.mx/houston/index.php/regcivilpoderes/oficinas-del-registro-civil-en-mexico",
+      "https://www.adn40.mx/mexico/2026-04-15/curp-biometrica-en-queretaro-este-es-el-unico-modulo-autorizado-para-realizar-el-tramite-en-2026/",
+      "https://sair.municipiodequeretaro.gob.mx/Documentos/Formatos/94_667.pdf",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "cea",
+    "nombre_oficial": "Comisión Estatal de Aguas",
+    "siglas": "CEA",
+    "tipo": "organismo descentralizado",
+    "depende_de": "Poder Ejecutivo del Estado (organismo descentralizado; no verifiqué a qué dependencia está sectorizado en el acuerdo de sectorización de 2025). El portal estatal la llama a veces 'Comisión Estatal del Agua'; su propio dominio y sus avisos usan 'Comisión Estatal de Aguas'.",
+    "dato_que_custodia": "Padrón de usuarios / contratos de servicio de agua potable (titular, domicilio del toma, estado de la cuenta) en los municipios donde presta el servicio. No cubre todo el estado: no verifiqué la lista exacta de municipios atendidos.",
+    "pregunta_ejemplo": "SEJUVE a CEA: ¿la persona tiene un contrato de agua activo a su nombre en un domicilio del municipio X? (sustituye el comprobante de domicilio)",
+    "sede": {
+      "direccion": "Prolongación Zaragoza No. 10, local 12, Col. Villas Campestre (Villas del Campestre San José de los Olvera), Plaza Pabellón Campestre, C.P. 76902, Corregidora, Qro.",
+      "municipio": "Corregidora",
+      "lat": 20.55875,
+      "lon": -100.41429,
+      "confianza": "baja",
+      "fuente": "Dirección: avisos de privacidad integrales de la CEA publicados en 2025 (ceaqueretaro.gob.mx, vistos vía buscador: el sitio devuelve 403 a lectura automática) y directorio infoqro. Coordenada: nodo OSM de la colonia 'Villas Campestre, Corregidora' (11815145344); la calle Prolongación Zaragoza queda a ~180 m. La plaza no está en OSM. La sede anterior (Av. 5 de Febrero 35, Las Campanas) sigue en OSM y es obsoleta. Hay mudanza proyectada a Pie de la Cuesta y Bernardo Quintana (El Congresista, may-2026; Publimetro, mar-2026)."
+    },
+    "oficinas_regionales": [
+      {
+        "municipio": "Tequisquiapan",
+        "direccion": "Prol. Benito Juárez s/n, Centro, C.P. 76750, Tequisquiapan, Qro.",
+        "lat": null,
+        "lon": null,
+        "fuente": "Sección Amarilla (directorio comercial, no oficial). No pude geocodificar la Prolongación."
+      },
+      {
+        "municipio": "Amealco de Bonfil",
+        "direccion": "Calle 20 de Noviembre 227, Lomas de San Higinio, C.P. 76850, Amealco de Bonfil, Qro.",
+        "lat": 20.18738,
+        "lon": -100.14215,
+        "fuente": "Dirección: Sección Amarilla (no oficial). Coordenada: centroide de la calle 20 de Noviembre en OSM (confianza baja)."
+      },
+      {
+        "municipio": "Cadereyta de Montes",
+        "direccion": "Calle Belem s/n 34, El Magisterio, C.P. 76500, Cadereyta de Montes, Qro.",
+        "lat": 20.69627,
+        "lon": -99.82447,
+        "fuente": "Dirección: Sección Amarilla (no oficial). Coordenada: centroide de la calle Belem en OSM (confianza baja)."
+      }
+    ],
+    "logo": {
+      "url": null,
+      "formato": null,
+      "fuente": "https://www.ceaqueretaro.gob.mx/ (403 Access Denied a lectura automática)",
+      "condiciones": "El sitio tiene una página 'Aviso legal' (ceaqueretaro.gob.mx/aviso-privacidad-2/) que no pude leer."
+    },
+    "sitio_web": "https://www.ceaqueretaro.gob.mx/",
+    "fuentes": [
+      "https://www.ceaqueretaro.gob.mx/wp-content/uploads/2025/09/APICO.pdf",
+      "https://www.ceaqueretaro.gob.mx/wp-content/uploads/2025/09/APIBD.pdf",
+      "https://www.infoqro.mx/index.php/directorio-2/",
+      "https://elcongresista.mx/politica/queretaro/comision-estatal-de-aguas-mudanza-2026",
+      "https://www.publimetro.com.mx/queretaro/2026/03/17/alistan-proyecto-ejecutivo-para-nueva-sede-de-la-cea/",
+      "https://www.queretaro.gob.mx/web/guest/dir",
+      "https://www.seccionamarilla.com.mx/mapas/aguas-analisis-de/queretaro/4",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "finanzas",
+    "nombre_oficial": "Secretaría de Finanzas del Poder Ejecutivo del Estado de Querétaro (nodo: Dirección de Ingresos)",
+    "siglas": "SF",
+    "tipo": "dependencia centralizada",
+    "depende_de": "Titular del Poder Ejecutivo (Ley Orgánica, art. 19 fr. II; se llamó 'Secretaría de Planeación y Finanzas' hasta la reforma P.O. No. 87, 30-IX-2021)",
+    "dato_que_custodia": "Padrón de contribuyentes estatal (Ley Orgánica art. 22 fr. IX): Impuesto sobre Nóminas, Impuesto sobre Hospedaje, impuestos ecológicos, IEPS alcoholes, ISAN, rifas y sorteos. Padrón Vehicular Estatal: tenencia estatal y refrendo/control vehicular. El impuesto PREDIAL NO es estatal: lo perciben los municipios (Ley de Hacienda de los Municipios, art. 18); Finanzas solo presta la ventanilla Recaudanet por colaboración administrativa.",
+    "pregunta_ejemplo": "AMEQ a Finanzas: ¿el vehículo con placas X está al corriente de tenencia y refrendo en el Padrón Vehicular Estatal? / Oficialía Mayor a Finanzas: ¿la empresa proveedora está al corriente del Impuesto sobre Nóminas?",
+    "sede": {
+      "direccion": "Dirección de Ingresos: Madero 105 Pte., Col. Centro Histórico, C.P. 76000, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.59077,
+      "lon": -100.39643,
+      "confianza": "media",
+      "fuente": "Dirección: manual de la Secretaría de Finanzas citado en asistenciasf.queretaro.gob.mx (preguntas frecuentes ISTD). Coordenada: edificio OSM 315793297 'Dirección de Ingresos, 105, Francisco I. Madero' (coincide nombre y número). La oficina del titular de la Secretaría no la verifiqué; el sitio solo muestra la dirección genérica del Palacio de Gobierno."
+    },
+    "oficinas_regionales": [
+      {
+        "municipio": "Huimilpan",
+        "direccion": "Calle Reforma No. 130, Col. Centro, C.P. 76950, Huimilpan, Qro.",
+        "lat": null,
+        "lon": null,
+        "fuente": "Nota de tusbuenasnoticias.com (jun-2025), no oficial. Las preguntas frecuentes oficiales mencionan 'oficinas recaudadoras locales' de la Dirección de Ingresos pero no publican la lista."
+      }
+    ],
+    "logo": {
+      "url": "https://www.queretaro.gob.mx/image/layout_set_logo?img_id=751247&t=1795794502651",
+      "formato": "no declarado (imagen servida por el CMS Liferay)",
+      "fuente": "https://www.queretaro.gob.mx/secretaria-de-finanzas",
+      "condiciones": "No publica condiciones. Aplica manual de identidad del PEEQ y Ley del Escudo art. 11."
+    },
+    "sitio_web": "https://www.queretaro.gob.mx/secretaria-de-finanzas",
+    "fuentes": [
+      "https://www.queretaro.gob.mx/secretaria-de-finanzas",
+      "https://queretaro.gob.mx/documents/20121/945882/2.LEY+ORGANICA+DEL+PODER+EJECUTIVO+DEL+ESTADO+DE+QUERETARO.pdf/613d06b9-e524-8fbf-182b-8d9afb4cfd26?t=1729102458528",
+      "https://asistenciasf.queretaro.gob.mx/sites/default/files/impuestos/pdf/7.2 Preguntas Frecuentes ISTD.pdf",
+      "https://asistenciasf.queretaro.gob.mx/sites/default/files/impuestos/pdf/1.2 ISN PREGUNTAS FRECUENTES.pdf",
+      "https://vlex.com.mx/vid/ley-hacienda-municipios-queretaro-575247754",
+      "https://vlex.com.mx/vid/lineamientos-colaboracion-administrativa-materia-1092193762",
+      "https://www.publimetro.com.mx/queretaro/2023/12/28/habilitan-pago-del-predial-en-linea",
+      "https://www.recaudanet.gob.mx/derechosPredial/predial.jsp",
+      "https://mexico.justia.com/estatales/queretaro/leyes/ley-de-hacienda-del-estado-de-queretaro/",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "sti-gobierno-digital",
+    "nombre_oficial": "Subsecretaría de Tecnologías de la Información de la Secretaría de Finanzas (Dirección de Gobierno Digital e Innovación)",
+    "siglas": "STI / DGDI",
+    "tipo": "unidad administrativa de una dependencia centralizada",
+    "depende_de": "Secretaría de Finanzas. Su titular es Secretario Técnico de la Comisión Estatal de Gobierno Digital (Ley de Gobierno Digital del Estado de Querétaro, art. 13). Opera el programa 'Querétaro Digital', incluido el proyecto 'T10 Plataforma de Interoperabilidad' (50 % de avance según su tablero).",
+    "dato_que_custodia": "Ningún padrón ciudadano. Es el candidato real al papel de 'directorio': gestiona sitios y dominios del Poder Ejecutivo, firma electrónica avanzada, Plataforma Única de Trámites y el proyecto de interoperabilidad.",
+    "pregunta_ejemplo": "Cualquier nodo al directorio: ¿la llave pública K pertenece al nodo vigente de Registro Civil? (no es una pregunta sobre un ciudadano)",
+    "sede": {
+      "direccion": null,
+      "municipio": "Querétaro",
+      "lat": null,
+      "lon": null,
+      "confianza": null,
+      "fuente": "queretarodigital.queretaro.gob.mx solo muestra la dirección genérica del Palacio de Gobierno y el teléfono 442 689 2923. No encontré la oficina física de la STI."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": "https://queretarodigital.queretaro.gob.mx/img/svg/queretaro_digital.svg",
+      "formato": "SVG",
+      "fuente": "https://queretarodigital.queretaro.gob.mx/ (también img/svg/heraldica-gobierno-estado.svg y heraldica_footer.svg)",
+      "condiciones": "Los Lineamientos para sitios web (P.O. 30-jun-2023, arts. 24 y 25) dicen que la imagen debe seguir el 'manual de identidad del PEEQ' y la valida la Unidad de Comunicación Social."
+    },
+    "sitio_web": "https://queretarodigital.queretaro.gob.mx/",
+    "fuentes": [
+      "https://queretarodigital.queretaro.gob.mx/",
+      "https://queretarodigital.queretaro.gob.mx/documentos/11_lineamientos_sitios_web.pdf",
+      "https://queretarodigital.queretaro.gob.mx/documentos/01_ley_gobierno_digital.pdf",
+      "https://queretarodigital.queretaro.gob.mx/documentos/07_lineamientos_tecnicos.pdf"
+    ]
+  },
+  {
+    "id": "segob",
+    "nombre_oficial": "Secretaría de Gobierno del Poder Ejecutivo del Estado de Querétaro",
+    "siglas": "SEGOB",
+    "tipo": "dependencia centralizada",
+    "depende_de": "Titular del Poder Ejecutivo (Ley Orgánica, art. 19 fr. I y art. 21)",
+    "dato_que_custodia": "Por medio de sus unidades: Registro Civil (art. 21 fr. XL), libro de Registro de Notarios Públicos y Archivo General de Notarías, Periódico Oficial 'La Sombra de Arteaga'. Para la demo conviene usar el nodo de Registro Civil y no a SEGOB entera.",
+    "pregunta_ejemplo": "IRCEQ a SEGOB: ¿la persona X tiene patente de notario vigente en el Registro de Notarios?",
+    "sede": {
+      "direccion": "Palacio de Gobierno, 5 de Mayo s/n esq. Luis Pasteur, Col. Centro Histórico, C.P. 76000, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.59354,
+      "lon": -100.39014,
+      "confianza": "media",
+      "fuente": "Dirección: queretaro.gob.mx/web/guest/directorio-gabinete (dirección del Palacio; el directorio no da domicilio propio de SEGOB, su teléfono es el conmutador 238-5000 ext. 5786). Coordenada: relación OSM 12112800 'Palacio de Gobierno'."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": null,
+      "formato": null,
+      "fuente": "El portal estatal enlaza a SEGOB solo con su página de Facebook.",
+      "condiciones": null
+    },
+    "sitio_web": "https://www.facebook.com/SEGOBQRO/",
+    "fuentes": [
+      "https://www.queretaro.gob.mx/web/guest/directorio-gabinete",
+      "https://www.queretaro.gob.mx/web/guest/gobierno",
+      "https://queretaro.gob.mx/documents/20121/945882/2.LEY+ORGANICA+DEL+PODER+EJECUTIVO+DEL+ESTADO+DE+QUERETARO.pdf/613d06b9-e524-8fbf-182b-8d9afb4cfd26?t=1729102458528",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "contraloria",
+    "nombre_oficial": "Secretaría de la Contraloría del Poder Ejecutivo del Estado de Querétaro",
+    "siglas": "SC",
+    "tipo": "dependencia centralizada",
+    "depende_de": "Titular del Poder Ejecutivo (Ley Orgánica, art. 19 fr. III y art. 23)",
+    "dato_que_custodia": "Registro de servidores públicos sancionados e inhabilitados (emite la Constancia de No Inhabilitación, sistema SECNI) y declaraciones patrimoniales y de intereses (DeclaraNet Querétaro), a cargo del Departamento de Registro Patrimonial y de Sanciones.",
+    "pregunta_ejemplo": "Oficialía Mayor (o cualquier dependencia que contrata) a la Contraloría: ¿la persona tiene una inhabilitación vigente para ocupar un cargo público?",
+    "sede": {
+      "direccion": "Av. Corregidora Sur No. 16, Planta Baja, Col. Cimatario 1a. Sección, C.P. 76030, Santiago de Querétaro, Qro. (Departamento de Registro Patrimonial y de Sanciones)",
+      "municipio": "Querétaro",
+      "lat": 20.58419,
+      "lon": -100.38830,
+      "confianza": "media",
+      "fuente": "Dirección: avisos de privacidad de SECNI y DeclaraNet (vistos vía buscador; www2.queretaro.gob.mx rechazó la conexión). Coordenada: nodo OSM 3290911243 '16, Avenida Corregidora, Cimatario' (OSM le pone C.P. 76058). La oficina del titular podría estar en el Palacio (el portal de transparencia la ubica en 5 de Mayo esq. Pasteur)."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": null,
+      "formato": null,
+      "fuente": "http://www2.queretaro.gob.mx/contraloria/ (inaccesible al consultar)",
+      "condiciones": null
+    },
+    "sitio_web": "http://www2.queretaro.gob.mx/contraloria/",
+    "fuentes": [
+      "https://www2.queretaro.gob.mx/secni/",
+      "https://declaranetqrodes.queretaro.gob.mx/declaranet/",
+      "https://www.queretaro.gob.mx/en/web/transparencia/contacto",
+      "https://mexico.justia.com/estatales/queretaro/leyes/ley-de-responsabilidades-administrativas-del-estado-de-queretaro/",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "usebeq",
+    "nombre_oficial": "Unidad de Servicios para la Educación Básica en el Estado de Querétaro",
+    "siglas": "USEBEQ",
+    "tipo": "organismo descentralizado",
+    "depende_de": "Poder Ejecutivo; ligado al sector educativo de la Secretaría de Educación (no verifiqué el acuerdo de sectorización vigente)",
+    "dato_que_custodia": "Control escolar de educación básica pública: inscripción de alumnos por escuela y ciclo escolar (preescolar, primaria, secundaria).",
+    "pregunta_ejemplo": "SEDESOQ (programa Transporte escolar) o AMEQ (tarjeta preferente de estudiante) a USEBEQ: ¿el menor está inscrito en una escuela pública de educación básica en el ciclo vigente?",
+    "sede": {
+      "direccion": "Av. del Magisterio No. 1000, Col. Colinas del Cimatario, C.P. 76090, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.56511,
+      "lon": -100.36951,
+      "confianza": "baja",
+      "fuente": "Dirección: usebeq.edu.mx. Coordenada: nodo OSM de la colonia 'Colinas del Cimatario' (2430583394); la Av. del Magisterio no está en Nominatim."
+    },
+    "oficinas_regionales": [
+      {
+        "municipio": "San Juan del Río",
+        "direccion": null,
+        "lat": null,
+        "lon": null,
+        "fuente": "Existe el Departamento de Servicios Regionales de San Juan del Río (decreto de reforma citado en cemer.queretaro.gob.mx y Reglamento IUSEBE). No encontré su domicilio."
+      },
+      {
+        "municipio": "Cadereyta de Montes",
+        "direccion": null,
+        "lat": null,
+        "lon": null,
+        "fuente": "Departamento de Servicios Regionales de Cadereyta (mismas fuentes). Sin domicilio verificado."
+      },
+      {
+        "municipio": "Jalpan de Serra",
+        "direccion": null,
+        "lat": null,
+        "lon": null,
+        "fuente": "Departamento de Servicios Regionales de Jalpan (mismas fuentes). Sin domicilio verificado."
+      }
+    ],
+    "logo": {
+      "url": "https://usebeqappsimages.blob.core.windows.net/sitioweb/Content/img/HeaderWEBUSEBEQ.jpg",
+      "formato": "JPG (banner del encabezado, no un logo aislado)",
+      "fuente": "https://www.usebeq.edu.mx/",
+      "condiciones": "No publica condiciones."
+    },
+    "sitio_web": "https://www.usebeq.edu.mx/",
+    "fuentes": [
+      "https://www.usebeq.edu.mx/",
+      "https://www.queretaro.gob.mx/web/guest/directorio-gabinete",
+      "https://cemer.queretaro.gob.mx/cemer/proyectos/2023/33 - Proyecto USEBEQ 332023.pdf",
+      "https://normas.cndh.org.mx/Documentos/Quer%C3%A9taro/Reglamento_IUSEBE_Qro.pdf",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "sedeq",
+    "nombre_oficial": "Secretaría de Educación del Poder Ejecutivo del Estado de Querétaro",
+    "siglas": "SEDEQ",
+    "tipo": "dependencia centralizada",
+    "depende_de": "Titular del Poder Ejecutivo (Ley Orgánica, art. 19 fr. VII y art. 27)",
+    "dato_que_custodia": "Padrón de becarios estatales (portal becasedeq.queretaro.gob.mx: becas para instituciones particulares, proyectos).",
+    "pregunta_ejemplo": "SEDESOQ a SEDEQ: ¿la persona ya es becaria estatal en el ciclo vigente? (evitar duplicar apoyos)",
+    "sede": {
+      "direccion": "El portal muestra 'Av. Prolongación Luis Pasteur #23, Centro Histórico, Querétaro 76000'. La dirección se contradice ('Prolongación' Pasteur no está en el Centro Histórico), así que no la doy por buena.",
+      "municipio": "Querétaro",
+      "lat": null,
+      "lon": null,
+      "confianza": null,
+      "fuente": "portal.queretaro.gob.mx/educacion/ (portal antiguo, con fallas de codificación). No geocodifiqué una dirección dudosa."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": "https://portal.queretaro.gob.mx/generaImagen.aspx?ServerUploads=&p=/dependencias/1269825765_HyL_color-educacion.png",
+      "formato": "PNG",
+      "fuente": "https://portal.queretaro.gob.mx/educacion/",
+      "condiciones": "No publica condiciones."
+    },
+    "sitio_web": "https://portal.queretaro.gob.mx/educacion/",
+    "fuentes": [
+      "https://portal.queretaro.gob.mx/educacion/",
+      "https://becasedeq.queretaro.gob.mx/wp-content/uploads/2024/06/Convocatoria-Instituciones-Particulares-2024-2025-1.pdf",
+      "https://www.queretaro.gob.mx/web/guest/directorio-gabinete"
+    ]
+  },
+  {
+    "id": "seseq",
+    "nombre_oficial": "Secretaría de Salud del Poder Ejecutivo del Estado de Querétaro / Servicios de Salud del Estado de Querétaro",
+    "siglas": "SESEQ",
+    "tipo": "dependencia centralizada (Secretaría de Salud) que opera junto con el organismo descentralizado Servicios de Salud del Estado de Querétaro",
+    "depende_de": "Titular del Poder Ejecutivo (Ley Orgánica, art. 19 fr. X y art. 28). El sitio usa los dos nombres; no verifiqué cuál de los dos es el titular legal de los expedientes.",
+    "dato_que_custodia": "Registros de atención en sus unidades y programas estatales (el sitio menciona el programa 'Salud Contigo'). Son datos de salud, sensibles: para la demo conviene una pregunta poco invasiva.",
+    "pregunta_ejemplo": "SEDESOQ a SESEQ: ¿la persona está inscrita en el programa estatal Salud Contigo?",
+    "sede": {
+      "direccion": "Privada Circunvalación No. 6, Col. Jardines de Querétaro, C.P. 76020, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.59485,
+      "lon": -100.37965,
+      "confianza": "alta",
+      "fuente": "Dirección y pin: el sitio seseq.gob.mx enlaza a Google Maps (maps.app.goo.gl/kwceHTFfz9N3tyvq7, pin 20.5948515, -100.3796461). Contraste: Nominatim ubica Privada Circunvalación en 20.59508, -100.37995 (~40 m)."
+    },
+    "oficinas_regionales": [
+      {
+        "municipio": "Cadereyta de Montes",
+        "direccion": "Carr. Federal San Juan del Río-Xilitla 48, El Jabalí, C.P. 76500, Cadereyta de Montes, Qro.",
+        "lat": null,
+        "lon": null,
+        "fuente": "Sección Amarilla (no oficial). Existen jurisdicciones sanitarias (manual SESEQ 2015 y notas de la cuenta pública), pero no encontré la lista oficial con domicilios."
+      },
+      {
+        "municipio": "Jalpan de Serra",
+        "direccion": "Carr. Jalpan-Río Verde 180, C.P. 76340, Jalpan de Serra, Qro.",
+        "lat": null,
+        "lon": null,
+        "fuente": "Sección Amarilla (no oficial)."
+      }
+    ],
+    "logo": {
+      "url": "https://www.seseq.gob.mx/images/ssq1.png",
+      "formato": "PNG",
+      "fuente": "https://www.seseq.gob.mx/ (ruta relativa images/ssq1.png resuelta contra el dominio)",
+      "condiciones": "No publica condiciones."
+    },
+    "sitio_web": "https://www.seseq.gob.mx/",
+    "fuentes": [
+      "https://www.seseq.gob.mx/",
+      "https://maps.app.goo.gl/kwceHTFfz9N3tyvq7",
+      "https://cemer.queretaro.gob.mx/cemer/proyectos/2015/159 - Manual SESEQ 022015.pdf",
+      "https://www.seccionamarilla.com.mx/resultados/spa-salud-por-agua/queretaro/9",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "sedesoq",
+    "nombre_oficial": "Secretaría de Desarrollo Social del Poder Ejecutivo del Estado de Querétaro",
+    "siglas": "SEDESOQ",
+    "tipo": "dependencia centralizada",
+    "depende_de": "Titular del Poder Ejecutivo (Ley Orgánica, art. 19 fr. XV y art. 35)",
+    "dato_que_custodia": "Beneficiarios de programas sociales estatales: Contigo y tu bebé, Contigo en tu mesa, Coinversión social, Vivienda adecuada, Club del adulto mayor, Transporte escolar, Aquí Contigo sin fronteras. La Ley de Desarrollo Social del Estado prevé un Padrón Estatal de Beneficiarios de Programas de Desarrollo Social.",
+    "pregunta_ejemplo": "DIF a SEDESOQ: ¿la persona ya recibe el apoyo 'Contigo en tu mesa' en este ejercicio? (evitar duplicar apoyos)",
+    "sede": {
+      "direccion": "Circuito Moisés Solana No. 171, Col. Balaustradas, C.P. 76029, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.57199,
+      "lon": -100.38117,
+      "confianza": "baja",
+      "fuente": "Dirección: queretaro.gob.mx/web/sedesoq. Coordenada: centroide del Circuito Moisés Solana en OSM (way 895047347, C.P. 76079 según OSM, no 76029); el número 171 no está en OSM."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": "https://queretaro.gob.mx/documents/431773/1083126/SedesoqH-azul.png/72bf53d8-f228-2b7d-8f6d-2ea9765d6fbd?t=1745432977420",
+      "formato": "PNG",
+      "fuente": "https://www.queretaro.gob.mx/web/sedesoq",
+      "condiciones": "No publica condiciones."
+    },
+    "sitio_web": "https://www.queretaro.gob.mx/web/sedesoq",
+    "fuentes": [
+      "https://www.queretaro.gob.mx/web/sedesoq",
+      "https://queretaro.gob.mx/documents/20121/945882/2.LEY+ORGANICA+DEL+PODER+EJECUTIVO+DEL+ESTADO+DE+QUERETARO.pdf/613d06b9-e524-8fbf-182b-8d9afb4cfd26?t=1729102458528",
+      "https://pedroescobedo.gob.mx/wp-content/uploads/2021/01/LEY-DE-DESARROLLO-SOCIAL-DEL-ESTADO-DE-QUERETARO.pdf",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "ameq",
+    "nombre_oficial": "Agencia de Movilidad del Estado de Querétaro",
+    "siglas": "AMEQ",
+    "tipo": "organismo descentralizado",
+    "depende_de": "Poder Ejecutivo del Estado (organismo público descentralizado; antes Instituto Queretano del Transporte, de ahí su dominio iqt.gob.mx). Sectorización no verificada.",
+    "dato_que_custodia": "Padrón Único de Beneficiarios de la Tarifa Unidos (tarjetas preferentes de estudiantes, adultos mayores y personas con discapacidad), Tarjetón de Identificación del Operador (TIO) de transporte público, concesiones y refrendo del transporte público.",
+    "pregunta_ejemplo": "SSC a AMEQ: ¿el conductor tiene Tarjetón de Identificación del Operador (TIO) vigente? / AMEQ a USEBEQ: ¿el solicitante de tarjeta preferente está inscrito en una escuela pública?",
+    "sede": {
+      "direccion": "Av. Constituyentes No. 20 Ote., Col. Centro Histórico, C.P. 76000, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.58536,
+      "lon": -100.39137,
+      "confianza": "media",
+      "fuente": "Dirección: convocatoria Tarifa Unidos 2026 ZMQ (iqt.gob.mx). Coordenada: edificio OSM 309146513 'Agencia de Movilidad del Estado de Querétaro, 20, Avenida Constituyentes' (coinciden nombre y número). Un directorio antiguo da Constituyentes Ote. 102, Quintas del Marqués."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": "https://www.iqt.gob.mx/wp-content/uploads/2025/12/logo-ameq-f.png",
+      "formato": "PNG, 132 x 64 px (atributos width/height del HTML)",
+      "fuente": "https://www.iqt.gob.mx/ (ícono a color: wp-content/uploads/2023/10/cropped-logo-AMEQ-color-1-192x192.png)",
+      "condiciones": "No publica condiciones. Ojo: el certificado TLS de iqt.gob.mx estaba vencido al consultarlo."
+    },
+    "sitio_web": "https://www.iqt.gob.mx/",
+    "fuentes": [
+      "https://www.iqt.gob.mx/",
+      "https://www.iqt.gob.mx/quienes-somos/",
+      "https://www.iqt.gob.mx/wp-content/uploads/2026/04/Convocatoria_Tarifa_Unidos_2026__ZMQ.pdf",
+      "https://www.iqt.gob.mx/tarjeton-identificacion-del-operador/",
+      "https://www.queretaro.gob.mx/web/guest/gobierno",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "ssc",
+    "nombre_oficial": "Secretaría de Seguridad Ciudadana del Poder Ejecutivo del Estado de Querétaro",
+    "siglas": "SSC",
+    "tipo": "dependencia centralizada",
+    "depende_de": "Titular del Poder Ejecutivo (Ley Orgánica, art. 19 fr. XIII y art. 33)",
+    "dato_que_custodia": "Licencias de conducir del estado (citas en citaslicencias.sscqro.gob.mx; la Licencia de Conducir Digital es un proyecto de Querétaro Digital). Datos de seguridad pública: fuera del alcance de una demo de sí/no.",
+    "pregunta_ejemplo": "AMEQ a SSC: ¿la persona tiene licencia de conducir vigente del tipo que exige el transporte público?",
+    "sede": {
+      "direccion": "Paseo 5 de Febrero No. 35 Norte, Col. San Antonio de la Punta, C.P. 76010, Santiago de Querétaro, Qro. (Complejo de Seguridad)",
+      "municipio": "Querétaro",
+      "lat": 20.61876,
+      "lon": -100.40616,
+      "confianza": "media",
+      "fuente": "Dirección y mapa embebido en sscqro.gob.mx (centro del mapa 20.61876487, -100.40615517, lugar 'Secretaría de Seguridad Ciudadana'). Nominatim no encontró la dirección: una sola fuente."
+    },
+    "oficinas_regionales": [
+      {
+        "municipio": "San Juan del Río",
+        "direccion": "Módulo de licencias: Av. Juárez 91-93 Pte., Col. Centro, San Juan del Río, Qro.",
+        "lat": 20.38591,
+        "lon": -100.00103,
+        "fuente": "Dirección: guías de terceros (ahorraseguros, El Congresista nov-2025/may-2026), no oficial. Coordenada: centroide de la Av. Benito Juárez Pte. en OSM (baja)."
+      },
+      {
+        "municipio": "Jalpan de Serra",
+        "direccion": "Módulo de licencias: Carretera Federal 120 San Juan del Río-Xilitla km 184, Piedras Anchas, Jalpan de Serra, Qro.",
+        "lat": 21.19963,
+        "lon": -99.44747,
+        "fuente": "Dirección: guías de terceros, no oficial. Coordenada: nodo OSM de 'Piedras Anchas, Jalpan de Serra' (baja)."
+      },
+      {
+        "municipio": "Ezequiel Montes",
+        "direccion": "Módulo de licencias: calle Heroico Colegio Militar (sin número), Ezequiel Montes, Qro.",
+        "lat": null,
+        "lon": null,
+        "fuente": "El Congresista (nov-2025, act. may-2026), no oficial."
+      }
+    ],
+    "logo": {
+      "url": "https://sscqro.gob.mx/wp-content/themes/SSC/img/logo-ssc.png",
+      "formato": "PNG",
+      "fuente": "https://sscqro.gob.mx/ (también img/logo-poder-ejecutivo.png)",
+      "condiciones": "No publica condiciones. La SSC tiene su propio manual de identidad (proyecto CEMER 52/2023)."
+    },
+    "sitio_web": "https://sscqro.gob.mx/",
+    "fuentes": [
+      "https://sscqro.gob.mx/",
+      "https://elcongresista.mx/politica/queretaro/lugares-para-tramitar-licencia-de-conducir-queretaro",
+      "https://ahorraseguros.mx/seguros-de-autos/transito/licencia-conducir-queretaro",
+      "https://cemer.queretaro.gob.mx/cemer/proyectos/2023/52 - Proyecto SSC 522023.pdf",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "irceq",
+    "nombre_oficial": "Instituto Registral y Catastral del Estado de Querétaro",
+    "siglas": "IRCEQ",
+    "tipo": "organismo descentralizado",
+    "depende_de": "Poder Ejecutivo del Estado (Ley del Instituto Registral y Catastral del Estado de Querétaro). Absorbió el Registro Público de la Propiedad y del Comercio y el Catastro del estado. Sectorización no verificada.",
+    "dato_que_custodia": "Registro Público de la Propiedad y del Comercio (titularidad de inmuebles, gravámenes) y Catastro estatal (clave catastral, valor, superficie). Este es el padrón inmobiliario estatal que alimenta el predial municipal.",
+    "pregunta_ejemplo": "IVEQ a IRCEQ: ¿la persona solicitante es titular registral de algún inmueble en el estado? (requisito típico de los programas de vivienda; verificar en las reglas de operación del IVEQ)",
+    "sede": {
+      "direccion": "Calle Francisco I. Madero No. 68, Col. Centro, C.P. 76000, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.59128,
+      "lon": -100.39591,
+      "confianza": "media",
+      "fuente": "Dirección y pin del mapa en irc.gob.mx/portal (!3d20.5912802 !4d-100.3959109). Nominatim solo ubica la calle Madero (20.59221, -100.39297): coincide la calle, no el número."
+    },
+    "oficinas_regionales": [
+      {
+        "municipio": "Colón",
+        "direccion": "Prolongación Carlos Rovirosa No. 8, comunidad de Soriano, Colón, Qro. (en funciones desde el 3-nov-2025; Subdirecciones de Catastro y de Registro Público)",
+        "lat": 20.78038,
+        "lon": -100.05064,
+        "fuente": "Dirección: aviso del IRCEQ publicado en el Periódico Oficial (oct-2025), vía vLex. Coordenada: centroide de la calle Carlos Rovirosa, Colón, en OSM (baja)."
+      }
+    ],
+    "logo": {
+      "url": "https://irc.gob.mx/portal/img/IRC_White.png",
+      "formato": "PNG (versión blanca, para fondo oscuro)",
+      "fuente": "https://irc.gob.mx/portal/ (ruta relativa img/IRC_White.png resuelta contra el dominio)",
+      "condiciones": "No publica condiciones."
+    },
+    "sitio_web": "https://irc.gob.mx/portal/",
+    "fuentes": [
+      "https://irc.gob.mx/portal/",
+      "https://vlex.com.mx/vid/aviso-publico-usuario-servicios-1093840353",
+      "https://mexico.justia.com/estatales/queretaro/leyes/ley-del-instituto-registral-y-catastral-del-estado-de-queretaro/",
+      "https://cuentapublica2025.queretaro.gob.mx/sites/default/files/CUENTA_PUBLICA/TOMO%20VII/PARAESTATALES-NE-NF/IRCQ/indicadores_de_resultadosIRCEQ.pdf",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "iveq",
+    "nombre_oficial": "Instituto de la Vivienda del Estado de Querétaro",
+    "siglas": "IVEQ",
+    "tipo": "organismo descentralizado",
+    "depende_de": "Poder Ejecutivo del Estado (sectorización no verificada)",
+    "dato_que_custodia": "Solicitantes y beneficiarios de programas estatales de vivienda (p. ej. 'Contigo por tu Vivienda 2026', apoyos de hasta 550 mil pesos para vivienda o lote con servicios).",
+    "pregunta_ejemplo": "SEDESOQ a IVEQ: ¿la persona ya recibió un apoyo de vivienda del IVEQ? (evitar duplicar con 'Vivienda adecuada')",
+    "sede": {
+      "direccion": "Av. Pie de la Cuesta No. 1488, Col. Desarrollo Centro Norte, C.P. 76148, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.63690,
+      "lon": -100.40519,
+      "confianza": "baja",
+      "fuente": "Dirección: iveq.gob.mx (su mapa embebido usa la dirección como texto, sin coordenadas). Coordenada: tramo OSM de Av. Pie de la Cuesta con el mismo C.P. 76148; el número 1488 no está en OSM. La colonia Desarrollo Centro Norte en OSM está en 20.64056, -100.41669 (~1.2 km)."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": "https://iveq.gob.mx/wp-content/uploads/2022/05/logo_header.png",
+      "formato": "PNG (también logo-sitio-compuesto.png; existe la variante logo-sitio-compuesto-768x416.png)",
+      "fuente": "https://iveq.gob.mx/",
+      "condiciones": "No publica condiciones."
+    },
+    "sitio_web": "https://iveq.gob.mx/",
+    "fuentes": [
+      "https://iveq.gob.mx/",
+      "https://www.unotv.com/estados/queretaro/programa-de-vivienda-en-queretaro-da-hasta-550-mil-pesos-para-comprar-casa-propia/",
+      "https://www.queretaro.gob.mx/web/guest/directorio-gabinete",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "dif",
+    "nombre_oficial": "Sistema Estatal para el Desarrollo Integral de la Familia del Estado de Querétaro",
+    "siglas": "SEDIF (el portal lo presenta como 'Secretaría de Desarrollo Integral de la Familia (DIF)')",
+    "tipo": "organismo descentralizado",
+    "depende_de": "Poder Ejecutivo del Estado (Ley del Sistema para el Desarrollo Integral de la Familia del Estado de Querétaro)",
+    "dato_que_custodia": "Constancias de discapacidad, beneficiarios de asistencia social, centros de rehabilitación (CRIQ, CIRR), centros de asistencia infantil y gerontológicos. La Ley de Hacienda del Estado ya exige 'la constancia correspondiente emitida por el Sistema Estatal para el Desarrollo Integral de la Familia' para exentar a personas con discapacidad de un derecho registral.",
+    "pregunta_ejemplo": "IRCEQ o AMEQ (Tarifa Unidos) al DIF: ¿la persona tiene constancia de discapacidad vigente emitida por el DIF estatal?",
+    "sede": {
+      "direccion": "Pasteur Sur No. 6-A, Col. Centro Histórico, C.P. 76000, Santiago de Querétaro, Qro.",
+      "municipio": "Querétaro",
+      "lat": 20.59476,
+      "lon": -100.39055,
+      "confianza": "baja",
+      "fuente": "Dirección: queretaro.gob.mx/web/dif-1. Coordenada: centroide del andador Luis Pasteur en OSM (way 34855715); el número 6-A no está en OSM."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": "https://queretaro.gob.mx/documents/964390/964392/H-DIF-Estatal.png/ef4cea25-cdab-675d-371b-adf9bf0d28cd?t=1730395474389",
+      "formato": "PNG",
+      "fuente": "https://queretaro.gob.mx/web/dif-1",
+      "condiciones": "No publica condiciones."
+    },
+    "sitio_web": "https://queretaro.gob.mx/web/dif-1",
+    "fuentes": [
+      "https://queretaro.gob.mx/web/dif-1",
+      "https://mexico.justia.com/estatales/queretaro/leyes/ley-del-sistema-para-el-desarrollo-integral-de-la-familia-del-estado-de-queretaro",
+      "https://queretaro.gob.mx/documents/20121/945882/2.LEY+ORGANICA+DEL+PODER+EJECUTIVO+DEL+ESTADO+DE+QUERETARO.pdf/613d06b9-e524-8fbf-182b-8d9afb4cfd26?t=1729102458528",
+      "https://nominatim.openstreetmap.org/"
+    ]
+  },
+  {
+    "id": "semujeres",
+    "nombre_oficial": "Secretaría de las Mujeres del Poder Ejecutivo del Estado de Querétaro",
+    "siglas": "SEMUJERES (el directorio estatal usa SECMUJ)",
+    "tipo": "dependencia centralizada",
+    "depende_de": "Titular del Poder Ejecutivo (Ley Orgánica, art. 19 fr. XVIII y art. 39, adicionados por la reforma P.O. 27-IX-2024). Sustituyó al Instituto Queretano de las Mujeres (organismo descentralizado): ese nombre YA NO es vigente.",
+    "dato_que_custodia": "Beneficiarias de sus programas (p. ej. 'Apoyo a Madres Trabajadoras') y expedientes de atención a violencia (Centro de Justicia para las Mujeres, refugio). Son datos muy sensibles: no recomiendo usarla en la demo.",
+    "pregunta_ejemplo": "SEDESOQ a SEMUJERES: ¿la persona es beneficiaria del programa Apoyo a Madres Trabajadoras en este ejercicio?",
+    "sede": {
+      "direccion": "No encontré una oficina central propia: el sitio solo muestra la dirección genérica del Palacio de Gobierno. Puntos de atención publicados: Centro de Atención Externa, Prol. Corregidora Sur 210, Vista Habitacional, C.P. 76074; Centro de Justicia para las Mujeres, Av. Prol. Luis Pasteur 997, Villas del Cimatario, C.P. 76085.",
+      "municipio": "Querétaro",
+      "lat": null,
+      "lon": null,
+      "confianza": null,
+      "fuente": "queretaro.gob.mx/web/semujeres. Nominatim no encontró ninguna de las dos direcciones de atención."
+    },
+    "oficinas_regionales": [],
+    "logo": {
+      "url": "https://queretaro.gob.mx/documents/1054461/1057399/H-semuqro_azul.png/7c65c82d-7e1d-f541-b70a-ac955642f0fe?t=1740426511283",
+      "formato": "PNG",
+      "fuente": "https://queretaro.gob.mx/web/semujeres",
+      "condiciones": "No publica condiciones."
+    },
+    "sitio_web": "https://queretaro.gob.mx/web/semujeres",
+    "fuentes": [
+      "https://queretaro.gob.mx/web/semujeres",
+      "https://municipiodequeretaro.gob.mx/municipio/repositorios/transparencia/a66/4T25/sgob/LeyOrgPoderEjecEdoQroRef.pdf",
+      "https://www.queretaro.gob.mx/web/guest/dir"
+    ]
+  }
+]
