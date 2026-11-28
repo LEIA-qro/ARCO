@@ -11,7 +11,8 @@ const PROHIBIDO = [/createObjectURL/, /["'`]blob:/, /["'`]data:(?!image)/, /\bev
 
 function archivos(): [string, string][] {
   const dir = __dirname;
-  const propios = readdirSync(dir)
+  // el módulo completo, incluido neon/ (el motor del inicio, el pitch y Acceso)
+  const propios = (readdirSync(dir, { recursive: true }) as string[])
     .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts"))
     .map((f) => join(dir, f));
   return [...propios, join(dir, "../../../public/mapa-worker.js")].map((p) => [p, readFileSync(p, "utf8")]);

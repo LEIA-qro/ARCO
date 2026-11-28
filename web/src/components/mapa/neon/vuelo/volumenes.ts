@@ -3,6 +3,7 @@ import type { V3 } from "../../escena";
 import type { EstadoLuz } from "./partitura";
 import { ids } from "./sedes-vuelo";
 import type { Lente } from "./camara";
+import { soltarContexto, tomarContexto } from "./contextos";
 
 const vertices = `#version 300 es
 in vec3 pos;
@@ -127,17 +128,18 @@ function malla(ciudad: Ciudad) {
 }
 
 export function prepararVolumenes(canvas: HTMLCanvasElement, ciudad: Ciudad) {
-  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
+  const gl = tomarContexto(canvas);
   if (!gl) return null;
   const vs = compilar(gl, gl.VERTEX_SHADER, vertices), fs = compilar(gl, gl.FRAGMENT_SHADER, fragmentos);
   if (!vs || !fs) {
     gl.deleteShader(vs); gl.deleteShader(fs);
+    soltarContexto(canvas);
     return null;
   }
   const programa = gl.createProgram()!;
   gl.attachShader(programa, vs); gl.attachShader(programa, fs); gl.linkProgram(programa);
   gl.deleteShader(vs); gl.deleteShader(fs);
-  if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) { gl.deleteProgram(programa); return null; }
+  if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) { gl.deleteProgram(programa); soltarContexto(canvas); return null; }
   const { datos, urbanos } = malla(ciudad);
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -173,6 +175,6 @@ export function prepararVolumenes(canvas: HTMLCanvasElement, ciudad: Ciudad) {
       gl.drawArrays(gl.TRIANGLES, 0, urbanos);
       return true;
     },
-    liberar() { gl.deleteBuffer(buffer); gl.deleteProgram(programa); },
+    liberar() { gl.deleteBuffer(buffer); gl.deleteProgram(programa); soltarContexto(canvas); },
   };
 }
