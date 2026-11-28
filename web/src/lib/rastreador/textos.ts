@@ -100,7 +100,7 @@ export const T = {
   volverConsultas: "Volver a tus consultas",
 
   // navegación
-  volverAcceso: "Volver al acceso",
+  volverInicio: "Volver al inicio",
   cambiarRol: "Cambiar de rol",
 } as const;
 
