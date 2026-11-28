@@ -89,7 +89,7 @@ function Quota() {
 
 // ---------------------------------------------------------------- formulario
 
-function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyController; f: F; label: string; hint?: string; placeholder: string; optional?: boolean }) {
+function TextField({ c, f, label, hint, placeholder, optional, sinAyudas = false }: { c: VerifyController; f: F; label: string; hint?: string; placeholder: string; optional?: boolean; sinAyudas?: boolean }) {
   const value = f === "folio" ? c.folio : f === "curp" ? c.curp : c.cuenta;
   // al mostrar el resultado la CURP sale del campo y queda en la memoria del trámite: el campo
   // enseña la enmascarada (se puede escribir otra) hasta "Nuevo trámite" o un cambio de folio
@@ -105,12 +105,12 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
           {masked && <span className="font-normal text-muted-foreground">· consultada</span>}
         </FieldLabel>
         {c.scripted === f && <span className="font-mono text-[11px] text-signal-ink">capturado por el guion</span>}
-        {f === "folio" && c.scripted !== f && (
+        {f === "folio" && c.scripted !== f && !sinAyudas && (
           <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-brand-3" onClick={c.newFolio}>
             Generar folio
           </button>
         )}
-        {f === "curp" && c.scripted !== f && getPanelStore().source === "mock" && (
+        {f === "curp" && c.scripted !== f && !sinAyudas && getPanelStore().source === "mock" && (
           <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-brand-3" onClick={() => {
               c.setField("curp", MOCK_APPLICANTS.elegible.curp);
               c.setField("cuenta", MOCK_APPLICANTS.elegible.cuenta_cea);
@@ -182,7 +182,11 @@ function FailureBand({ f, onRetry }: { f: VerifyFailure; onRetry: () => void }) 
   return null;
 }
 
-export function VerifyForm({ c, compact = false }: { c: VerifyController; compact?: boolean }) {
+/**
+ * `sinAyudas`: oculta lo que sirve para operar y no para mostrar (los enlaces «Generar folio» y «Datos
+ * de ejemplo» y la cuota de la hora). Lo enciende el pitch; en el producto va apagado.
+ */
+export function VerifyForm({ c, compact = false, sinAyudas = false }: { c: VerifyController; compact?: boolean; sinAyudas?: boolean }) {
   const s = usePanelState();
   // al abrir (o tras recargar) con una espera ya vencida: se libera de una vez
   useEffect(() => liberarLimiteVencido(), []);
@@ -201,13 +205,13 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
       {c.failure && c.failure.kind !== "limite" && <FailureBand f={c.failure} onRetry={() => void c.submit()} />}
       <fieldset disabled={locked || busy} className="space-y-4">
         <legend className="sr-only">Datos del solicitante</legend>
-        <TextField c={c} f="folio" label="Folio del trámite" placeholder="SEJ-2026-3f9a1c7e5b2d" />
-        <TextField c={c} f="curp" label="CURP" placeholder="18 caracteres" />
+        <TextField c={c} f="folio" label="Folio del trámite" placeholder="SEJ-2026-3f9a1c7e5b2d" sinAyudas={sinAyudas} />
+        <TextField c={c} f="curp" label="CURP" placeholder="18 caracteres" sinAyudas={sinAyudas} />
         <TextField c={c} f="cuenta" label="Cuenta CEA" optional placeholder="100200300" hint={compact ? undefined : "Sin cuenta, no se consulta a CEA."} />
       </fieldset>
       {c.failure?.kind !== "vencida" && (
         <div className="space-y-3">
-          {!compact && <Quota />}
+          {!compact && !sinAyudas && <Quota />}
           <Button
             type="submit"
             size="lg"
@@ -304,6 +308,8 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
   );
   let title = `Consultando a ${name}…`;
   let body: React.ReactNode = null;
+  /** horas de la firma: al pie de la tarjeta, a la derecha del botón */
+  let horas: React.ReactNode = null;
   if (o?.status === "allow" && o.value) {
     tone = "border-ok/50";
     titleTone = "text-ok";
@@ -313,8 +319,8 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
       </StatusIcon>
     );
     title = `Confirmado por ${name}`;
-    body = (
-      <p className="font-mono text-xs text-muted-foreground">
+    horas = (
+      <p className="ml-auto text-right font-mono text-xs text-muted-foreground">
         Firmado {fmtHora(o.signedAt)}
         {o.expiresAt !== undefined && ` · vence ${fmtHora(o.expiresAt)}`}
       </p>
@@ -348,8 +354,9 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
         <OctagonX className="size-5" />
       </StatusIcon>
     );
-    title = o.code === "FOLIO_SUBJECT_MISMATCH" ? "Ese folio ya está asociado a otra persona." : "Bloqueado: no hay fundamento legal para esa pregunta.";
-    body = <p className="text-sm text-muted-foreground">Quedó en ambas bitácoras.</p>;
+    // quién la bloqueó, como las confirmadas dicen quién confirmó; la razón lleva el peso
+    title = `Bloqueada por ${name}`;
+    body = <p className="text-xl leading-snug font-semibold text-balance">{o.code === "FOLIO_SUBJECT_MISMATCH" ? "Ese folio ya está asociado a otra persona." : "No hay fundamento legal para esa pregunta."}</p>;
   } else if (o?.status === "skipped") {
     icon = (
       <StatusIcon tone="gray">
@@ -369,13 +376,13 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
     >
       <div className="pt-0.5">{icon}</div>
       <div className="min-w-0 space-y-1.5">
-        <p className={`text-lg leading-snug font-semibold ${titleTone}`}>{title}</p>
+        <p className={`${o?.status === "deny" ? "text-base" : "text-lg"} leading-snug font-semibold ${titleTone}`}>{title}</p>
         {body}
         {sent && <p className="text-sm text-muted-foreground">{sent}</p>}
         {(o?.status === "allow" || o?.status === "unavailable") && (
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-2 pt-1.5">
             {o?.status === "allow" && (
-              <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+              <Button variant="outline" className="h-10 px-4 text-[15px]" onClick={() => setOpen(true)}>
                 Ver comprobante
               </Button>
             )}
@@ -384,6 +391,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
                 <RefreshCw /> Reintentar (usa otra consulta)
               </Button>
             )}
+            {horas}
           </div>
         )}
       </div>
@@ -482,13 +490,10 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: ease.out }}
-            className={`rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${compact ? "px-4 py-3" : "px-5 py-4"} ${sm.tone === "ok" ? "bg-ok/10" : sm.tone === "revision" ? "bg-signal/15" : sm.tone === "bloqueado" ? "bg-blocked/10" : "bg-muted"}`}
+            className={`rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${compact ? "px-4 py-3" : "px-5 py-5"} ${sm.tone === "ok" ? "bg-ok/10" : sm.tone === "revision" ? "bg-signal/15" : sm.tone === "bloqueado" ? "bg-blocked/10" : "bg-muted"}`}
           >
-            <p className="font-mono text-xs text-muted-foreground">
-              Trámite {c.folioConsultado ?? "—"} · {c.curpMasked}
-            </p>
-            <p className={`mt-1 ${compact ? "text-xl" : "text-2xl"} leading-tight font-semibold tracking-tight ${sm.tone === "ok" ? "text-ok" : sm.tone === "revision" ? "text-signal-ink" : sm.tone === "bloqueado" ? "text-blocked" : ""}`}>{sm.title}</p>
-            {!compact && sm.detail && <p className="mt-1 text-[15px]">{sm.detail}</p>}
+            <p className={`${compact ? "text-2xl" : "text-2xl sm:text-3xl"} leading-tight font-semibold tracking-tight text-balance ${sm.tone === "ok" ? "text-ok" : sm.tone === "revision" ? "text-signal-ink" : sm.tone === "bloqueado" ? "text-blocked" : ""}`}>{sm.title}</p>
+            {!compact && sm.detail && <p className="mt-1.5 text-[15px]">{sm.detail}</p>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -520,14 +525,14 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
  * Vista completa de la operadora: programa, formulario y, cuando hay algo que mostrar, el
  * resultado a la derecha. Sin resultado es una sola columna. `stacked` apila todo.
  */
-export function VerifyWorkbench({ c, codigos, stacked = false }: { c: VerifyController; codigos: string[]; stacked?: boolean }) {
+export function VerifyWorkbench({ c, codigos, stacked = false, sinAyudas = false }: { c: VerifyController; codigos: string[]; stacked?: boolean; sinAyudas?: boolean }) {
   const s = usePanelState();
   const hayResultado = c.rows.length > 0 || limiteActivo(c, s.limitUntil);
   return (
     <div className={stacked ? "space-y-6" : "grid gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:gap-12"}>
       <div className="max-w-[26rem] space-y-6">
         <PurposeHeader c={c} codigos={codigos} />
-        <VerifyForm c={c} />
+        <VerifyForm c={c} sinAyudas={sinAyudas} />
       </div>
       {hayResultado && (
         <section aria-label="Resultado" className={stacked ? "" : "max-w-3xl lg:pt-2"}>
