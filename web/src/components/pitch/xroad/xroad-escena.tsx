@@ -193,7 +193,7 @@ function XroadEscena() {
       </motion.div>
 
       <motion.p className="absolute text-[40px] leading-none font-semibold tracking-[-0.015em]" style={{ left: 96, top: REMATE_Y, opacity: remate, y: remateY }}>
-        Sin ARCO, por un camino seguro todavía puede viajar <span className="text-destructive">el acta completa.</span>
+        Sin ARCO, por un camino seguro todavía puede viajar <span className="underline decoration-foreground/40 decoration-[3px] underline-offset-[10px]">el acta completa.</span>
       </motion.p>
     </div>
   );
