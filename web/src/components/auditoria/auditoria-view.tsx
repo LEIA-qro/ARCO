@@ -1,8 +1,8 @@
 "use client";
 /**
  * Auditoría (R8): una sola tarea. Cargar el paquete de evidencia y revisarlo aquí, en el navegador,
- * sin red: SHA-256 del zip y de cada archivo, encadenado de cada bitácora y el último punto de
- * control contra la bitácora. De las filas solo se leen `seq`, `prev` y `hash`.
+ * sin red: SHA-256 del zip y de cada archivo, el hash recalculado y el encadenado de cada entrada,
+ * y el último punto de control contra la bitácora. Del contenido de las filas solo queda si su hash cuadró.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -251,12 +251,13 @@ function faltanEntradas(desde: number, hasta: number): string {
 
 /** En las frases se dice "entrada N"; "seq" queda para los rótulos (titular y punto de control), como en el archivo. */
 function porQue({ v, cadena, punto }: RevisionBitacora): string {
-  if (v.ok) return cadena.revisadas ? "Cada entrada apunta al hash de la anterior." : "La bitácora no tiene entradas.";
+  if (v.ok) return cadena.revisadas ? "Cada entrada corresponde a su hash y apunta al de la anterior." : "La bitácora no tiene entradas.";
   if (!cadena.ok) {
     const { ruptura: r, faltan, motivo } = cadena;
     const hueco = faltan.length ? faltanEntradas(faltan[0], faltan[faltan.length - 1]) : null;
     if (motivo === "orden") return `La entrada ${r} está repetida o fuera de orden.`;
     if (motivo === "hueco") return `${hueco} en la numeración.`;
+    if (motivo === "contenido") return `El hash de la entrada ${r} no corresponde a su contenido.`;
     return hueco ? `${hueco}, y la entrada ${r} no apunta al hash de la anterior.` : `La entrada ${r} no apunta al hash de la anterior.`;
   }
   if (!punto || punto.estado === "coincide") return "";
