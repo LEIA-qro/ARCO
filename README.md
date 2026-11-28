@@ -4,6 +4,18 @@ ARCO (Arquitectura de Resguardo y Consulta Oficial) es un conector de verificaci
 
 Proyecto del equipo Overfitters para el Hackathon Querétaro Digital 2026.
 
+![Página de inicio de ARCO con el mapa de las dependencias del estado](doc/capturas/inicio.png)
+
+## Capturas
+
+La página de inicio presenta el problema, que es la cantidad de copias del mismo expediente que terminan guardadas en distintas dependencias, junto con el costo promedio de una brecha de datos en Latinoamérica (IBM y Ponemon Institute, 2024).
+
+![Sección de la página de inicio: una copia que no existe no se puede robar](doc/capturas/inicio-una-copia.png)
+
+El panel "Red en vivo" muestra, en tiempo real y solo con metadatos, cada consulta entre dependencias: los sí/no que recibe SEJUVE del Registro Civil y de la CEA, la consulta bloqueada a la Secretaría de Finanzas y las alteraciones detectadas en las bitácoras.
+
+![Panel Red en vivo con las consultas de SEJUVE a cada dependencia](doc/capturas/panel-red-en-vivo.png)
+
 ## Cómo funciona
 
 El caso de la demo es un programa de SEJUVE para jóvenes de 18 a 29 años que viven en Querétaro. Para aprobar una solicitud, SEJUVE necesita confirmar esos dos requisitos, y ARCO lo hace en cuatro pasos:
