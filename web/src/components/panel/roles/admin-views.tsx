@@ -67,7 +67,7 @@ export function NodoView() {
         </div>
       )}
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button onClick={() => void onRefrescar()} disabled={r.estado === "enviando"}>
+        <Button onClick={() => void onRefrescar()} disabled={r.estado === "enviando"} focusableWhenDisabled>
           {r.estado === "enviando" ? <Spinner /> : <RefreshCw />} Refrescar configuración
         </Button>
         <p role="status" className="text-[15px]">
