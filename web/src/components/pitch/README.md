@@ -3,6 +3,81 @@
 Base de la página de pitch animada. Nueve equipos construyen las escenas en paralelo encima de esto.
 Diseño acordado: `doc/design/pitch/DISENO.md`; opciones de escena: `doc/design/pitch/ideas/escenas.json`.
 
+## Cómo se presenta (`/pitch/`)
+
+`/pitch/` es la presentación: las escenas de `presentacion/secuencia.ts` encadenadas de principio a fin, para el
+proyector. `/pitch/presentador/` es la vista de quien habla (otra ventana del MISMO navegador, en la laptop).
+`/pitch/laboratorio/` sigue siendo la galería de opciones, una escena a la vez.
+
+1. Abre `/pitch/` y llévala al proyector; `F` la pone en pantalla completa. Queda en negro con la marca.
+2. `P` (o el enlace que sale al mover el puntero) abre la vista de presentador. Déjala en la laptop.
+3. Primer clic: entra el gancho, en cero. Segundo clic: arranca el contador y, con él, el reloj de los 3:00.
+4. Cada clic avanza un beat; al terminar la última espera de una escena, el clic pasa a la siguiente (fundido de
+   0.48 s). Al final se queda en el último cuadro del cierre, con el contador corriendo, para las preguntas.
+
+| Tecla | Qué hace |
+|---|---|
+| → · espacio · AvPág · Enter · clic | siguiente beat (o la escena siguiente) |
+| ← · RePág · Retroceso | beat anterior; en el primero, cruza a la escena previa ya terminada. Apaga el automático |
+| Inicio / Fin | al primer cuadro del gancho (reloj en cero) / al último cuadro del cierre |
+| `R` | monta de nuevo la escena actual desde su primer beat |
+| `F` · Esc | pantalla completa · salir de ella (Esc no hace nada más) |
+| `B` · `.` | pantalla en negro (cualquier otra tecla la quita) |
+| `A` | automático desde donde va |
+| `P` | abre la vista de presentador |
+| F5 | se ignora (hay clickers que lo mandan) |
+
+Un clicker manda AvPág/RePág o flechas: valen todas. No hay controles en pantalla: el cursor se esconde a los 2 s
+sin moverse y el indicador (`consulta-g · beat 4/7 · escena 4/7`) solo sale al mover el puntero o con R, A, Inicio y Fin.
+
+**Posición y URL.** El hash guarda el punto (`#consulta-g/3`): recargar vuelve ahí, y el reloj de la presentación
+se recupera de `sessionStorage` (misma pestaña). Abrir `/pitch/` sin hash siempre empieza de cero.
+
+| URL | Para qué |
+|---|---|
+| `/pitch/#valor-h/1` | arrancar (o volver) en ese beat |
+| `/pitch/?escena=valor-h` (`&beat=N`) | arrancar en vivo en esa escena |
+| `/pitch/?escena=cierre-a&t=4` | esa escena congelada en el segundo 4 (capturas); sin teclas ni hash |
+| `…&pitch=175` | con `?t=`: segundos de presentación que marca el contador. Sin él, el segundo del plan en que cae ese instante (cierre-a t=4 → 163.1 s → 1,675,689): la misma URL da siempre el mismo cuadro |
+| `/pitch/?auto=1` | corre toda sola, sin pantalla inicial, con el `hold` de cada beat; se detiene en el cierre |
+| `?tema=claro` · `?zonas=1` · `?movimiento=reducido` | como en el laboratorio |
+
+**Vista de presentador** (`/pitch/presentador/`). Muestra la nota del beat actual (las `notas` de la escena; lo que
+va entre paréntesis al principio es acotación y sale tenue) y la del siguiente, el reloj desde el clic del gancho
+contra los 3:00 (a los 2:30 cambia de color y dice «Ve cerrando»; a los 3:00 se invierte y cuenta lo que va de más),
+cuánto falta para el clic que marca el plan y el tiempo objetivo de cada escena. Se sincroniza con `/pitch/` por
+`BroadcastChannel` (`arco-pitch`): mismo navegador y mismo origen, sin red. Las dos ventanas pueden avanzar (teclas
+o los botones de la vista). La dueña del estado es `/pitch/`: si no está abierta, la vista lo dice y ofrece abrirla;
+`/pitch/` funciona sola. No cruza a otro navegador ni a otro dispositivo.
+
+**Cambiar la secuencia** (`presentacion/secuencia.ts`). Por omisión son las `ELEGIDAS` de `archivo.ts` en el orden de
+los momentos. Para probar otra escena en un momento, una línea en `CAMBIOS`: `{ piloto: "piloto-g" }` (`null` quita el
+momento). `secuencia.test.ts` falla si un id no existe, si hay dos del mismo momento, si se rompe el orden, si una
+escena no trae una nota por beat, si su último beat no tiene `hold` o si la corrida sola pasa de 3:00.
+
+**Tiempos** (corrida sola, medidos por CDP el 28-nov): gancho 0:00–0:19.7 · problema –0:35.8 · qué es –1:00.3 ·
+demo –1:55.2 · valor –2:19.8 · viabilidad –2:39.2 · cierre –2:50.2. Total **2:50** de 3:00 (lo calcula `plan.ts`).
+
+**Grabar el respaldo.** `python run_all.py` (o el servidor de abajo), abre `/pitch/?auto=1` a 1920×1080 en pantalla
+completa y graba la pantalla (QuickTime, OBS): arranca sola al cargar y dura 2:51 (1.4 s de gancho en cero + 2:50).
+Graba también `?auto=1&tema=claro` por si el proyector lava los negros.
+
+**Cómo está hecho** (`presentacion/`): `control.ts` es el mando, fuera de React (capas, posición, reloj compartido,
+automático, canal); `presentacion.tsx` pinta las capas en un solo `Lienzo`; `plan.ts` son los tiempos y el hash.
+
+- *Pre-carga:* cuando la escena actual ya está quieta en su última espera, la siguiente se monta invisible y con el
+  reloj en pausa (`EscenaViva pausada`). El clic solo la enciende: el cruce no pierde cuadros. Si el clic llega antes,
+  se monta en ese momento y entra dos cuadros después.
+- *Fundido:* la que entra sube de 0 a 1 ENCIMA de la saliente, que sigue opaca: no se pasa por el fondo. A los 0.54 s
+  la saliente se desmonta. Nunca hay más de dos escenas montadas; la demo (`consulta-g`, con el login y su mapa en
+  WebGL) solo convive con sus vecinas, que son ligeras, y su mapa se va cuando el login se disuelve.
+- *Contador compartido:* el clic que arranca el contador del gancho fija el origen del reloj de la presentación
+  (`RelojPresentacion`, `motor/presentacion.ts`). Dentro de `/pitch/`, `cuadro.pitch` son los segundos desde ese clic y
+  `cuadro.presentacion` es `true`: el gancho (`desdeClic`) y el cierre (`segundosPitch`) leen ese mismo reloj, así que el
+  cierre muestra lo transcurrido de verdad. Sueltas en el laboratorio se comportan como antes.
+- *Errores:* si el render de una escena lanza, queda un cuadro sobrio («Esta escena no se pudo mostrar») y siguiente
+  pasa a la que viene; `R` la reintenta.
+
 ## Qué edita cada equipo (y qué no)
 
 - **Solo** `escenas/<tu-momento>/`: un archivo por escena (`consulta-c.tsx`) y el `index.ts` de esa carpeta.
@@ -44,7 +119,8 @@ export const consultaC: Escena = {
 
 El `cuadro` (`Cuadro` en `tipos.ts`): `p(i)`, `en(i)` (segundos dentro del beat), `rampa(i, t0, t1, curva?)`
 (0..1 con `out` / `inOut` / `in` / `lineal`, los de `lib/motion.ts`), `desde(i)` (segundos reales desde que se entró al
-beat i), `pitch` (segundos desde el primer clic de la presentación), `ahora` (hora de pared; fija al congelar), `t`, `beat`.
+beat i), `pitch` (segundos desde el primer clic de la presentación), `presentacion` (`true` dentro de `/pitch/`: `pitch`
+es el reloj compartido), `ahora` (hora de pared; fija al congelar), `t`, `beat`.
 
 **Prohibido:** `setState` por cuadro, `setTimeout`/`setInterval` para animar, `Date.now()` en el render, animar
 `width/height/top/left`. Anima `transform` y `opacity`. El mismo instante debe dibujar el mismo cuadro.
@@ -228,12 +304,13 @@ sostiene hasta 19.1 s; resumen 21.63 s (`MOMENTOS.resumen`, `T_QUIETO`); vuelta 
 ```bash
 cd web && npm run build
 python3 -I <scratchpad>/pitch/servir-csp.py web/out 3361     # CSP exacta del hub
+# pitch:     http://127.0.0.1:3361/pitch/            (vista de presentador: /pitch/presentador/)
 # galería:   http://127.0.0.1:3361/pitch/laboratorio/
 # escena:    http://127.0.0.1:3361/pitch/laboratorio/?escena=gancho-a
 # congelada: http://127.0.0.1:3361/pitch/laboratorio/?escena=gancho-a&t=8
 ```
 
-Parámetros: `?t=<s>` congela · `?beat=N` arranca en N · `?auto=1` corre sola · `?pitch=<s>` segundos de presentación
+Parámetros del laboratorio: `?t=<s>` congela · `?beat=N` arranca en N · `?auto=1` corre sola · `?pitch=<s>` segundos de presentación
 para los contadores globales con `?t=` · `?tema=claro|oscuro` · `?zonas=1` · `?movimiento=reducido`.
 Teclas: → espacio AvPág Enter clic = siguiente · ← RePág Retroceso = anterior · ↑/↓ otra opción del momento ·
 A automático · F pantalla completa · Inicio/Fin · Esc galería. El hash (`#gancho-a-3`) guarda el beat.
@@ -245,6 +322,9 @@ node <scratchpad>/pitch/foto-escena.mjs 3361 gancho-a 8 /tmp/gancho-8.png 29101 
 node <scratchpad>/pitch/foto-escena.mjs 3361 gancho-a 8 /tmp/gancho-8-1366.png 29102 1366 768
 bash <scratchpad>/pitch/lote.sh 3361 29110 1920 1080 fotos gancho-a:3 gancho-a:8             # varias en paralelo
 ```
+
+La presentación encadenada se prueba con `<scratchpad>/pitch/presentacion/manual.mjs` (teclas, hash, recarga, vista de
+presentador, capturas de cada cruce), `auto.mjs` (corrida `?auto=1`: tiempos y cuadros largos) y `extras.mjs`.
 
 `foto-escena.mjs` imprime errores de consola, excepciones y violaciones de CSP y sale con 2 si hubo alguno.
 `<scratchpad>` = `/private/tmp/claude-502/-Volumes-Nuevo-vol-Trabajo-Proyectos-hackaton-cripto-2026/e3b2f566-f31f-4fab-9cf1-76a3354da615/scratchpad`.
