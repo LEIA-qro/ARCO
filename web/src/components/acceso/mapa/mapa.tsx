@@ -20,7 +20,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 import { ArcoLockup } from "@/components/brand/logo";
 import { GIRO, RECORRIDO, REPOSO, clamp01, easeIn, elevacion, filas, proyector, salto, trazo, type Camara, type V3, type Vec } from "./escena";
-import { CICLO, F, SOLICITUDES, T_QUIETO, T_SALIDA, opacidad, tramo, type Encuadre } from "./guion";
+import { CICLO, F, LEAD, SOLICITUDES, T_QUIETO, T_RESUMEN, foco, opacidad, tramo, type Encuadre } from "./guion";
 import { CERCA_R, Cabeza, Capital, Cerca, Consulta, Poste, Respuesta, Ruta, Suelo, Traza, geometria, type EstadoSede, type Geo } from "./marcas";
 import { Placa } from "./placa";
 import { ATRIBUCION, CONTORNO } from "./queretaro";
@@ -85,13 +85,13 @@ function camaraDe(e: Encuadre, w: number, h: number, zZona: number): Camara {
       const d = ANCLA[id];
       return { x: (o.x + d.x) / 2, y: (o.y + d.y) / 2, z: elevacion(Math.hypot(d.x - o.x, d.y - o.y)) };
     });
-    return encuadrar([...DEMO.map((id) => ({ ...ANCLA[id], z: 0 })), ...cimas], GIRO.cerca, 0.84, 0.54, w, h);
+    return encuadrar([...DEMO.map((id) => ({ ...ANCLA[id], z: 0 })), ...cimas], GIRO.cerca, 0.72, 0.44, w, h);
   }
   const o = ANCLA.sejuve;
   const d = ANCLA[e.destino];
   const dist = Math.hypot(d.x - o.x, d.y - o.y);
   const medio = { x: (o.x + d.x) / 2, y: (o.y + d.y) / 2, z: elevacion(dist) };
-  const cam = encuadrar([{ ...o, z: 0 }, { ...d, z: 0 }, medio], GIRO.cerca, 0.5, 0.42, w, h, e.sesgo, [o, d]);
+  const cam = encuadrar([{ ...o, z: 0 }, { ...d, z: 0 }, medio], GIRO.cerca, 0.42, 0.34, w, h, e.sesgo, [o, d]);
   // tope: que el par no se acerque tanto que se pierda el contexto
   return { ...cam, zoom: Math.min(cam.zoom, zZona * 2.4) };
 }
@@ -139,6 +139,18 @@ function Diorama({ w, h, t, rx, ry }: { w: number; h: number; t: number; rx: num
 
   const geos = Object.fromEntries(SEDES.map((s) => [s.id, geometria(P, ANCLA[s.id], s.papel)])) as Record<SedeId, Geo>;
 
+  // durante una consulta solo origen y destino quedan plenos; las demás sedes bajan (y sueltan su rótulo)
+  const fo = foco(tc);
+  const opSede = Object.fromEntries(
+    SEDES.map((s) => {
+      // en el resumen, las de presencia se apartan: el aire es para los resultados de las cuatro de la demo
+      const resumen = clamp01((tc - (T_RESUMEN - LEAD)) / 0.6);
+      const base = s.papel === "presencia" ? 0.7 - 0.45 * resumen : 1;
+      const enJuego = s.id === "sejuve" || s.id === fo.destino;
+      return [s.id, enJuego ? 1 : base * (1 - 0.8 * fo.k)];
+    }),
+  ) as Record<SedeId, number>;
+
   // estado de cada sede según las consultas
   const estado = Object.fromEntries(SEDES.map((s) => [s.id, "reposo"])) as Record<SedeId, EstadoSede>;
   const prog: Partial<Record<SedeId, number>> = {};
@@ -168,9 +180,8 @@ function Diorama({ w, h, t, rx, ry }: { w: number; h: number; t: number; rx: num
   const duros: Caja[] = [];
   for (const sol of SOLICITUDES) {
     const a = tc - sol.inicio;
-    const opG = opacidad(tc, sol);
-    if (a < 0 || opG <= 0) continue;
-    const op = tc >= T_SALIDA ? opG : 1;
+    const op = opacidad(tc, sol);
+    if (a < 0 || op <= 0) continue;
     const bloq = sol.bloqueada;
     const A = geos.sejuve.cabeza;
     const B = geos[sol.destino].cabeza;
@@ -227,13 +238,13 @@ function Diorama({ w, h, t, rx, ry }: { w: number; h: number; t: number; rx: num
     const orden = [...SEDES].sort((a, b) => peso(b, actual) - peso(a, actual));
     for (const s of orden) {
       const g = geos[s.id];
-      if (!enCuadro(g.sCabeza)) continue;
+      if (!enCuadro(g.sCabeza) || opSede[s.id] < 0.6) continue;
       rotulos.push(rotuloDe(s, g.sCabeza, g.r, fs, estado[s.id]));
     }
     // las marcas de presencia ceden: un rótulo protagonista puede pasar sobre ellas si no hay otro lugar
     for (const s of SEDES) {
       const g = geos[s.id];
-      (s.papel === "presencia" ? blandos : duros).push(cajaDe(g.sCabeza, g.r + 3), cajaDe(g.sBase, 9));
+      (s.papel === "presencia" || opSede[s.id] < 0.6 ? blandos : duros).push(cajaDe(g.sCabeza, g.r + 3), cajaDe(g.sBase, 9));
     }
     for (const c of cercas) {
       const g = geos[c.id];
@@ -256,18 +267,24 @@ function Diorama({ w, h, t, rx, ry }: { w: number; h: number; t: number; rx: num
       {verSedes > 0 && (
         <g opacity={verSedes}>
           {orden.map((s) => (
-            <Suelo key={s.id} P={P} g={geos[s.id]} estado={estado[s.id]} fase={fase} />
+            <g key={s.id} opacity={opSede[s.id]}>
+              <Suelo P={P} g={geos[s.id]} estado={estado[s.id]} fase={fase} />
+            </g>
           ))}
           {rutas}
           {orden.map((s) => (
-            <Poste key={s.id} g={geos[s.id]} />
+            <g key={s.id} opacity={opSede[s.id]}>
+              <Poste g={geos[s.id]} />
+            </g>
           ))}
           {trazas}
           {cercas.map((c) => (
             <Cerca key={c.id} P={P} g={geos[c.id]} crece={c.crece} baja={c.baja} />
           ))}
           {orden.map((s) => (
-            <Cabeza key={s.id} g={geos[s.id]} estado={estado[s.id]} prog={prog[s.id]} destello={s.id === "sejuve" ? destello : 0} />
+            <g key={s.id} opacity={opSede[s.id]}>
+              <Cabeza g={geos[s.id]} estado={estado[s.id]} prog={prog[s.id]} destello={s.id === "sejuve" ? destello : 0} />
+            </g>
           ))}
           {paquetes}
           <Etiquetas rotulos={rotulos} colocados={colocados} />
