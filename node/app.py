@@ -219,7 +219,7 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
         try:
             result = app.state.auth.login(body)
         except HTTPException as exc:
-            node.audit.append({"direction": "local", "scope": "local", "decision": "auth",
+            node.audit.append({"direction": "local", "scope": "local", "decision": "incident",
                                "reason": exc.detail, "officer_ref": ref, "mfa": False})
             events.emit(node=node_id, kind="incident", reason=exc.detail, iso=["A.8.5", "A.8.15"])
             raise
