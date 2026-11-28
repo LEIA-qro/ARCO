@@ -10,7 +10,6 @@
  * en función del progreso de cada beat.
  */
 import { motion } from "motion/react";
-import { reasonLabel } from "@/lib/arco/labels";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { ZONA } from "../../lienzo";
@@ -68,8 +67,7 @@ function BloqueoB() {
           </p>
         </motion.div>
         <motion.p className="mt-10 text-[32px] leading-snug text-foreground" style={{ opacity: codigo }}>
-          {reasonLabel("POLICY_NO_PURPOSE")}
-          <span className="mt-2 block font-mono text-[28px] text-muted-foreground">POLICY_NO_PURPOSE</span>
+          <span className="block font-mono text-[28px] text-muted-foreground">POLICY_NO_PURPOSE</span>
         </motion.p>
       </div>
 
