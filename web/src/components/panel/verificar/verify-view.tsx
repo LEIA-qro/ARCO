@@ -97,7 +97,8 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
   const err = c.errors[f];
   const id = `v-${f}`;
   return (
-    <Field data-invalid={Boolean(err) || undefined}>
+    // un error de captura no es un bloqueo: acento azul, no el rojo de la consulta bloqueada
+    <Field data-invalid={Boolean(err) || undefined} className="data-[invalid=true]:text-foreground">
       <div className="flex items-baseline justify-between gap-2">
         <FieldLabel htmlFor={id} className="text-[15px]">
           {label} {optional && <span className="font-normal text-muted-foreground">(opcional)</span>}
@@ -129,10 +130,14 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
         inputMode={f === "cuenta" ? "numeric" : "text"}
         aria-invalid={Boolean(err) || undefined}
         aria-describedby={[hint && `${id}-d`, err && `${id}-e`].filter(Boolean).join(" ") || undefined}
-        className={`h-11 font-mono text-base tracking-wide md:text-base ${masked ? "placeholder:text-foreground/70" : ""}`}
+        className={`h-11 font-mono text-base tracking-wide md:text-base aria-invalid:border-signal-ink aria-invalid:ring-signal/30 dark:aria-invalid:border-signal dark:aria-invalid:ring-signal/30 ${masked ? "placeholder:text-foreground/70" : ""}`}
       />
       {hint && <FieldDescription id={`${id}-d`}>{hint}</FieldDescription>}
-      {err && <FieldError id={`${id}-e`}>{err}</FieldError>}
+      {err && (
+        <FieldError id={`${id}-e`} className="font-medium text-signal-ink">
+          {err}
+        </FieldError>
+      )}
     </Field>
   );
 }
