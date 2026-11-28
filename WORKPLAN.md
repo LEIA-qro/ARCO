@@ -30,7 +30,7 @@ Correr:
 ```
 Abre http://127.0.0.1:8787. La interfaz (`web/out/`) la compila el CI en cada merge a `main` y `run_all.py` la baja sola de la rama `web-build` si no la tienes; no hace falta Node. Para bajar la versión más nueva: `.venv\Scripts\python run_all.py --web`. Felipe, que compila localmente, no se ve afectado: si `web/out/` existe, se usa la suya.
 
-**Antes de cada demo y de cada ensayo:** `.venv\Scripts\python run_all.py --reset`. Borra lo generado (llaves, bitácoras, testigo, registro firmado, CA, datos sintéticos) y arranca limpio. Las bitácoras de versiones anteriores no verifican (`MISSING_SIGNATURE`) y el verificador mostraría BREAK frente a los jueces.
+**Antes de cada demo y de cada ensayo:** `.venv\Scripts\python run_all.py --reset --cuentas`. Borra lo generado (llaves, bitácoras, testigo, registro firmado, CA, datos sintéticos, cuentas) y arranca limpio. Las bitácoras de versiones anteriores no verifican (`MISSING_SIGNATURE`) y el verificador mostraría BREAK frente a los jueces. `--cuentas` crea una cuenta de prueba por rol (`operador`, `supervisor`, `dpo`, `admin`, más `pentest` para los ataques) en cada nodo, con contraseña y TOTP aleatorios en `data/<nodo>/credenciales-demo.json`. Las de SEJUVE son las del hub. Para el TOTP, agrega `totp_secret` a una app de autenticación o calcúlalo con `pyotp`. Un mismo código no entra dos veces en su ventana de 30 s. Los solicitantes de la demo, uno por resultado, están en [doc/demo-personas.md](doc/demo-personas.md).
 
 Tests:
 ```powershell

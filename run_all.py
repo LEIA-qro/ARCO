@@ -14,6 +14,11 @@ Before a demo, start from clean state (new keys, empty audit logs, new CA, fresh
 
     python run_all.py --reset
 
+Test accounts, one per role on every node, with random passwords and TOTP secrets written to
+data/<node>/credenciales-demo.json (data/cuentas.py):
+
+    python run_all.py --reset --cuentas
+
 Old audit logs written by earlier versions don't verify (e.g. MISSING_SIGNATURE), so the
 verifier would show BREAK in front of the judges.
 """
@@ -81,8 +86,8 @@ def reset_generated(data_dir: Path, pki_dir: Path, keep: set[str]) -> list[str]:
     removed = []
     if data_dir.exists():
         for item in sorted(data_dir.iterdir()):
-            if item.name in keep or item.name == "__pycache__":
-                continue
+            if item.name in keep or item.name == "__pycache__" or item.suffix == ".py":
+                continue  # code, even if not committed yet, is never generated state
             shutil.rmtree(item) if item.is_dir() else item.unlink()
             removed.append(item.name)
     if pki_dir.exists():
@@ -110,6 +115,8 @@ def main() -> None:
         print(f"Llaves de nodo y registro firmado nuevos en {config.DATA_DIR}")
     if not (config.DATA_DIR / "registro_civil" / "legacy.db").exists():
         subprocess.run([sys.executable, "data/seed.py"], cwd=ROOT, check=True)
+    if "--cuentas" in sys.argv:  # one test account per role on every node (data/cuentas.py)
+        subprocess.run([sys.executable, "-m", "data.cuentas"], cwd=ROOT, check=True)
     make_ca.ensure()  # mTLS material for the peer ports (issue #20); skip if already there
     commands = [[sys.executable, "-m", "uvicorn", "registry.app:app", "--host", "127.0.0.1",
                  "--port", str(ports["registry"]), "--log-level", "warning"],
