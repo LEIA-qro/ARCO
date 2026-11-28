@@ -84,9 +84,20 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 
 ## Tareas
 
+### Antes del freeze (08:00 del sábado)
+Estado revisado el 28 nov a las 00:50 contra `main` @ c8de4de. Cada issue abierto tiene un comentario con lo que le falta.
+- [ ] [#113](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/113) KEY-01 (llaves con 0644) y UNS-02 (comprobante de la web sin la aserción firmada y con la hora del navegador): arreglo en curso en `fix/pentest-113`. La suite de Pasaye (`rob/crypto-bypass-113`) necesita su PR
+- [ ] [#91](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/91) CAPTCHA autoalojado: merge del PR [#114](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/114) cuando su CI esté en verde
+- [ ] [#102](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/102) Recortar `doc/pitch.md` a ≤395 palabras (hoy ~540) y elegir la versión final de `/pitch`
+- [ ] [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo después del último merge de la web, laptop de repuesto probada y USB con wheelhouse y web compilada
+- [ ] Pulidos menores que quedan: [#93](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/93) (filas por folio en Mis trámites, folio parcial en ⌘K), [#94](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/94) (menú de la portada a 375 px) y [#95](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/95) (`__` en el fundamento de las políticas firmadas)
+- [ ] Último paso, antes de entregar: `python doc/team/combinar.py` para regenerar `doc/COMPILADO.md`
+- [ ] Antes de cada ensayo: `.venv\Scripts\python run_all.py --reset --cuentas`
+
 ### Santiago, DS1 (crypto)
 - [x] `rustup` 1.29.3, `rustc` 1.100.1 (stable MSVC) y `maturin` 1.16 instalados en el escritorio
-- [ ] **Ya:** clonar el repo en **tu laptop** e instalar `requirements.txt` ahí, mientras hay Wi-Fi (ver "Parsec" abajo)
+- [x] Repo clonado en la laptop (`D:\Github`) con `.venv` y `requirements.txt`
+- [x] Datos sintéticos con la forma del Censo 2020, CURP con las reglas de SEGOB y cuentas de prueba por rol ([#92](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/92), [#105](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/105))
 - [x] **17:00 go/no-go ML-KEM: go (17:03).** [#11](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/11) Cifrado real del sobre en Python
 - [x] [#12](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/12) Firmas EdDSA reales en Python
 - [x] **Compuerta Rust de las 18:00: pasada.**
@@ -108,13 +119,23 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 - [x] [#20](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/20) PKI + mTLS
 - [x] [#21](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/21) Cabeceras de seguridad
 - [x] [#22](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/22) Scripts de ataque + `pentest_report` (`attacks/`, integrado en `evidencia.zip` vía PR #61)
+- [x] [#97](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/97) Pentest del despliegue: `/events` con sesión y CSP sin `'unsafe-inline'` ([#110](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/110)); suite pública y autenticada local ([#120](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/120))
+- [ ] [#113](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/113) Pentest de llaves, canales sin firma y bypass de cifrado: 2 hallazgos en arreglo; falta el PR de la suite
 - [ ] *Should:* [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo + laptop de repuesto
 
 ### Felipe, UI
-- [ ] Página de inicio (✅ integrada en `/`) y **presentación del pitch dentro de la web** (`/pitch` en integración). Las cifras y el análisis con que abre el pitch los entrega Diego Perea; ver `web/STACK.md`
-- [ ] [#24](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/24) Visualizador de red *(issue abierto; pantallas base integradas en `/` y `/panel`)*
-- [ ] [#25](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/25) Pantalla del funcionario + Modo demo *(issue abierto; pantallas base integradas en `/acceso`, `/panel/*`, `/auditoria`)*
-- [ ] *Should:* [#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26) Rastreador ciudadano (UI `/mis-datos` integrada con datos simulados; backend pendiente)
+- [ ] Página de inicio (✅ integrada en `/`) y **presentación del pitch dentro de la web** (`/pitch` abre el laboratorio de escenas, [#115](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/115); falta la versión final, [#102](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/102)). Las cifras y el análisis con que abre el pitch los entrega Diego Perea; ver `web/STACK.md`
+- [x] [#24](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/24) Visualizador de red (`/panel/red` y portada)
+- [x] [#25](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/25) Pantalla del funcionario + Modo demo (`/panel/verificar`, `/panel/ataques`, `/panel/demo`)
+- [ ] [#91](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/91) CAPTCHA autoalojado (PR [#114](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/114))
+
+### Después de la entrega (etiqueta `post-entrega`)
+Quedan documentados; en el pitch se dicen como "en producción".
+- [#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26) Backend del rastreador ciudadano. La UI `/mis-datos` ya existe en simulación
+- [#76](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/76) Qué ve cada rol de "qué datos se consultaron". La parte del titular quedó en [#86](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/86)
+- Firma del manifiesto de `evidencia.zip` con un ancla externa (#113, EVD-02 / EVD-03)
+- Límite de consultas también en el custodio (`/v1/query`; discrepancia D14 de `doc/qa/politica-legal-seudonimos.md`)
+- Nodo de la JAPAM para San Juan del Río (C24), IdP estatal en lugar de las cuentas locales, HSM / almacén de llaves del sistema
 
 ## Horario
 
