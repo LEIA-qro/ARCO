@@ -20,7 +20,7 @@ from pydantic import Field
 
 from common import config
 from common.schemas import Strict
-from common.util import new_id, now
+from common.util import new_id, now, write_private
 
 ROLES = ("operador_tramite", "supervisor_area", "dpo", "admin_nodo")
 USER_RE = r"^[a-z][a-z0-9_]{2,31}$"
@@ -41,6 +41,8 @@ class Auth:
     def __init__(self, node_id: str, clock=None):
         self.node_id, self.clock = node_id, clock or now
         self.path = config.node_dir(node_id) / "auth.db"
+        if not self.path.exists():  # created 0600 before SQLite opens it; -wal/-shm copy its mode
+            write_private(self.path, b"", exclusive=True)
         self.sessions: dict[str, tuple[int, dict]] = {}
         self._lock = threading.Lock()
         with self.db() as db:
@@ -50,7 +52,6 @@ class Auth:
                        "officer_ref TEXT NOT NULL, last_step INTEGER NOT NULL DEFAULT -1)")
             db.execute("CREATE TABLE IF NOT EXISTS attempts (name TEXT PRIMARY KEY,"
                        "failures INTEGER NOT NULL, blocked_until INTEGER NOT NULL)")
-        self.path.chmod(0o600)
 
     @contextmanager
     def db(self):
@@ -135,7 +136,5 @@ if __name__ == "__main__":
     auth = Auth(args.node)
     secret = auth.create(args.username, getpass("New password (12+ characters): "), args.role, args.purpose)
     target = config.node_dir(args.node) / f"{args.username}-enrollment.key"
-    with target.open("x", encoding="utf-8") as stream:
-        target.chmod(0o600)
-        stream.write(pyotp.TOTP(secret).provisioning_uri(args.username, issuer_name="ARCO"))
+    write_private(target, pyotp.TOTP(secret).provisioning_uri(args.username, issuer_name="ARCO"), exclusive=True)
     print(f"Account created; private TOTP enrollment URI saved to {target}. Do not share or commit it.")

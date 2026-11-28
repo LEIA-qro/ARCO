@@ -17,7 +17,20 @@ export const CUSTODIANS: CustodianId[] = ["registro_civil", "cea"];
 
 /** Desenlace por custodio, ya traducido a lo que la operadora necesita. */
 export type CustodianOutcome =
-  | { status: "allow"; value: boolean; key: string; tx_id: string; assertion: string; signedAt: number }
+  | {
+      status: "allow";
+      value: boolean;
+      key: string;
+      tx_id: string;
+      /** JWS compacto del custodio: el comprobante es esto, no un texto armado en el navegador. */
+      assertion: string;
+      /** ms epoch = `iat` firmado por el custodio (UNS-02, #113). Nunca el reloj del navegador. */
+      signedAt: number;
+      /** ms epoch = `exp` firmado. Opcional solo para los guiones del pitch, que no traen aserción. */
+      expiresAt?: number;
+      /** true en el modo simulación: la aserción es de relleno y nadie la verificó. */
+      simulated?: boolean;
+    }
   | { status: "deny"; code: string; tx_id: string }
   | { status: "skipped" }
   | { status: "unavailable" };
@@ -88,8 +101,11 @@ function localDenyEvents(code: "RATE_LIMIT" | "POLICY_NO_PURPOSE"): HubEvent[] {
   ];
 }
 
-function assertionFor(c: string, tx_id: string, key: string, value: boolean): string {
-  const payload = btoa(JSON.stringify({ iss: c, in_reply_to: tx_id, result: { [key]: value }, iat: nowS() })).replace(/=+$/, "");
+/** Simulación: la aserción imita la forma del JWS (firma de relleno) y los tiempos que pondría el custodio. */
+const MOCK_TTL_S = 600; // node/client.py exige 0 < exp - iat <= 600
+
+function assertionFor(c: string, tx_id: string, key: string, value: boolean, iat: number): string {
+  const payload = btoa(JSON.stringify({ iss: c, in_reply_to: tx_id, result: { [key]: value }, iat, exp: iat + MOCK_TTL_S })).replace(/=+$/, "");
   return `eyJhbGciOiJFZERTQSJ9.${payload}.${shortHex(tx_id + c, 43)}`;
 }
 
@@ -115,7 +131,8 @@ async function mockOne(c: CustodianId, req: VerifyRequest): Promise<CustodianOut
   await store.inject(allowEvents(c, tx_id), 260);
   const key = c === "registro_civil" ? "edad_en_rango_18_29" : "cuenta_activa_en_municipio";
   const value = c === "registro_civil" ? edadEnRango(req.curp) : CUENTAS_ACTIVAS.has(req.cuenta_cea ?? "");
-  return { status: "allow", key, value, tx_id, assertion: assertionFor(c, tx_id, key, value), signedAt: Date.now() };
+  const iat = nowS();
+  return { status: "allow", key, value, tx_id, assertion: assertionFor(c, tx_id, key, value, iat), signedAt: iat * 1000, expiresAt: (iat + MOCK_TTL_S) * 1000, simulated: true };
 }
 
 /** Ya pasó la espera del límite: se libera y, en la simulación, la cuota de la hora vuelve a 0. */
@@ -155,7 +172,8 @@ function fromResult(r: CustodianResult | undefined): CustodianOutcome {
   if (r.status === "skipped") return { status: "skipped" };
   if (r.status === "deny") return { status: "deny", code: r.code, tx_id: r.tx_id };
   const [key, value] = Object.entries(r.result)[0] ?? ["", false];
-  return { status: "allow", key, value: Boolean(value), tx_id: r.tx_id, assertion: r.assertion, signedAt: Date.now() };
+  // iat/exp vienen de la aserción que el nodo de SEJUVE ya verificó (node/client.py, rama allow)
+  return { status: "allow", key, value: Boolean(value), tx_id: r.tx_id, assertion: r.assertion, signedAt: r.iat * 1000, expiresAt: r.exp * 1000 };
 }
 
 function toFailure(e: unknown): VerifyFailure {

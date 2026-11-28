@@ -25,6 +25,19 @@ def test_eligible_applicant_both_custodians_allow(arco):
     assert results["cea"]["result"] == {"cuenta_activa_en_municipio": True}
 
 
+def test_allow_returns_the_signed_assertion_as_receipt(arco):
+    """UNS-02 (#113): the web receipt is the custodian's JWS, with its own iat/exp, never the salt."""
+    results = call(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE}).json()["results"]
+    for custodian in ("registro_civil", "cea"):
+        allow = results[custodian]
+        vk = ub64(arco["nodes"][custodian].keys.public()["ed25519_vk"])
+        claims = jws.verify(allow["assertion"], vk)
+        assert (allow["iss"], allow["iat"], allow["exp"]) == (claims["iss"], claims["iat"], claims["exp"])
+        assert allow["iss"] == custodian and 0 < allow["exp"] - allow["iat"] <= 600
+        assert claims["in_reply_to"] == allow["tx_id"] and claims["result"] == allow["result"]
+        assert "subject_salt" not in allow and "subject_salt" not in claims
+
+
 def test_not_found_looks_like_false(arco):
     resp = call(arco["local"], "/api/verify",
                 {"folio": FOLIO, "curp": "XXAC060606HQTXXXA3", "cuenta_cea": "100200999"})
