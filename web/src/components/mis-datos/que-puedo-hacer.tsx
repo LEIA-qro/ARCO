@@ -86,7 +86,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
             <Button variant="outline" className="h-11 gap-2 px-4 text-[15px]" onClick={async () => setCopia((await copiarTexto(consulta.referencia)) ? "ok" : "fallo")}>
               {copia === "ok" ? <Check className="size-4 text-ok" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
               {/* el texto largo reserva el ancho: "Copiado" no encoge el botón */}
-              <span className="grid">
+              <span className="grid justify-items-start">
                 <span className="invisible col-start-1 row-start-1" aria-hidden="true">
                   {T.copiar}
                 </span>
