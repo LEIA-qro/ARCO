@@ -14,3 +14,6 @@ Capturas de `/acceso/` con la pestaña inactiva y activa (CSP real).
 
 ## Pendiente
 - Nada.
+
+## Ajuste 07:52
+Felipe pidió «blue filled, with a glare in the rim»: el botón Demo ahora va relleno de `signal` con texto `signal-foreground`, y el borde es un degradado (blanco en las esquinas superior izquierda e inferior derecha, azul en medio) con `padding-box`/`border-box`. Activo: brillo azul suave alrededor. Capturas de `/acceso/` inactivo y activo.
