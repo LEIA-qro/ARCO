@@ -6,7 +6,7 @@
  * - `policy_snapshot.yaml` es el real (`policySnapshot()`, de la copia firmada). Lo demás es contenido
  *   sintético con la forma real (ChainResult, eventos de incidente), y sus SHA-256 son de ese contenido.
  * - El zip es el de `makeZip` (el del panel) y su SHA-256 es el de esos bytes: el mismo día, el mismo hash.
- * - La ruptura (seq 24) es la del momento anterior (tamper). Si ese equipo fija otro seq, cambia `SEQ_RUPTURA`.
+ * - La ruptura (seq 24) es sintética; el momento de la cadena salió del pitch (2026-11-28).
  *
  * No usa `useEvidence` (su `generate` escribe `usePanelState` y lee el store, que arranca tráfico aleatorio)
  * ni `buildFiles` (pone la hora real en `chain_verification.json`).

@@ -1,6 +1,6 @@
 "use client";
 /**
- * Laboratorio del pitch (`/pitch/laboratorio/`): la galería de las 52 opciones de escena por momento
+ * Laboratorio del pitch (`/pitch/laboratorio/`): la galería de las 47 opciones de escena por momento
  * y, con `?escena=<id>`, la reproducción de una a pantalla completa. Esc vuelve a la galería.
  * Oscuro por defecto (`?tema=claro` para el proyector que lava los negros).
  */
