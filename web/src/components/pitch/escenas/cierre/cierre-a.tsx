@@ -13,7 +13,7 @@ import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { Contador, Fuente } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
-import { FUENTE_FORTINET, FuenteMarino, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
+import { FUENTE_FORTINET, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
 
 const BEATS = [
   { dur: 1.2, hold: 1.5 }, // 0 · el contador vuelve al centro
@@ -62,7 +62,7 @@ function CierreA() {
         <Fuente>{FUENTE_FORTINET}</Fuente>
       </motion.div>
 
-      <SelloFinal beat={2} desde={CERO} pie={<PieContador />} fuente={<FuenteMarino>{FUENTE_FORTINET}</FuenteMarino>} />
+      <SelloFinal beat={2} desde={CERO} pie={<PieContador />} fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>} />
     </div>
   );
 }

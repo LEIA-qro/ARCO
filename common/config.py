@@ -4,6 +4,7 @@ import os
 from contextvars import ContextVar
 from pathlib import Path
 
+from common.util import private_dir
 from registry.trust import ConfigStore, parse_document, verify_document
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +44,4 @@ def local_url(node_id: str) -> str:
 
 
 def node_dir(node_id: str) -> Path:
-    path = DATA_DIR / node_id
-    path.mkdir(parents=True, exist_ok=True)
-    return path
+    return private_dir(DATA_DIR / node_id)  # 0700 (KEY-01, #113)

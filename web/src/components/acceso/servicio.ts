@@ -9,6 +9,10 @@
  *   servidor (C29, #16): 5 intentos fallidos → bloqueo de 5 min, por usuario escrito y aunque no
  *   exista; contraseña o código malos dan la misma respuesta; un código fallido cuenta como intento.
  *
+ * CAPTCHA (issue 91): el desafío resuelto viaja en la misma petición de login (`captcha`). Con el
+ * hub lo genera y verifica el nodo; en la simulación sale de `simuladorCaptcha()`, que se dibuja en
+ * el navegador y NO es un control de seguridad (solo hace que la demostración se use igual).
+ *
  * `crearAcceso()` elige según la fuente del panel (`?fuente=hub`). La sesión que devuelven es la de
  * `@/lib/sesion/sesion`.
  *
@@ -20,7 +24,10 @@
  * - `?hub=caido` en la URL → el hub no responde a nada (indicador al pie y alerta al enviar).
  * - `?modo-demo=no` → sin pestaña de Modo demo.
  */
-import { isArcoApiError, login as hubLogin, session as hubSession } from "@/lib/arco/client";
+import { esCodigoCaptcha, type CaptchaCodigo, type FuenteCaptcha } from "@/lib/arco/captcha";
+import { fuenteServidor } from "@/components/captcha/fuente";
+import { simuladorCaptcha, type SimuladorCaptcha } from "@/lib/arco/captcha-simulado";
+import { isArcoApiError, login as hubLogin, session as hubSession, type CaptchaRespuesta } from "@/lib/arco/client";
 import type { Dependencia, FirmanteId, RolId } from "@/lib/permisos/tipos";
 import { desdeLogin, guardarSesion as guardar, sesionDemo, type Sesion as SesionArco } from "@/lib/sesion/sesion";
 import { readSource } from "@/components/panel/lib/source";
@@ -37,7 +44,7 @@ export interface AuthConfig {
 export type Sesion = SesionArco;
 
 /** Lista permitida: solo estos códigos tienen texto propio en la pantalla. */
-export const AUTH_ERROR_CODES = ["CREDENCIALES", "BLOQUEADO", "DEMO_NO_DISPONIBLE", "SIN_CONEXION", "GENERICO"] as const;
+export const AUTH_ERROR_CODES = ["CREDENCIALES", "BLOQUEADO", "DEMO_NO_DISPONIBLE", "SIN_CONEXION", "GENERICO", "CAPTCHA"] as const;
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
 
 export class AuthError extends Error {
@@ -45,6 +52,8 @@ export class AuthError extends Error {
     public readonly code: AuthErrorCode,
     /** segundos de `Retry-After` en un bloqueo, si el servidor lo dijo */
     public readonly retryAfterS: number | null = null,
+    /** con `code` "CAPTCHA": qué falló del desafío (las credenciales no se evaluaron) */
+    public readonly captcha: CaptchaCodigo | null = null,
   ) {
     super(code);
     this.name = "AuthError";
@@ -60,8 +69,10 @@ export function authErrorCode(e: unknown): AuthErrorCode {
 export interface AccesoServicio {
   config(): Promise<AuthConfig>;
   health(): Promise<boolean>;
-  /** usuario, contraseña y código en una sola petición */
-  login(body: { usuario: string; contrasena: string; codigo: string }): Promise<Sesion>;
+  /** usuario, contraseña, código y el CAPTCHA resuelto, en una sola petición */
+  login(body: { usuario: string; contrasena: string; codigo: string; captcha?: CaptchaRespuesta | null }): Promise<Sesion>;
+  /** de dónde sale el CAPTCHA del login; sin él, el formulario no lo muestra */
+  captcha?: FuenteCaptcha;
   /** Modo demo. Sin `dep`/`firmante`, toma lo elegido en el selector (`eleccion-demo.ts`). */
   demo(rol: RolId, dep?: Dependencia | null, firmante?: FirmanteId): Promise<Sesion>;
   /**
@@ -78,6 +89,7 @@ export function errorDeHub(e: unknown): AuthError {
   if (!isArcoApiError(e)) return new AuthError("GENERICO");
   if (e.kind === "red" || e.kind === "timeout") return new AuthError("SIN_CONEXION");
   if (e.kind !== "http") return new AuthError("GENERICO");
+  if (e.status === 400 && esCodigoCaptcha(e.code)) return new AuthError("CAPTCHA", null, e.code);
   if (e.status === 429) return new AuthError("BLOQUEADO", e.retryAfterS);
   // 422: el usuario no tiene la forma que exige el backend; se responde igual que credenciales malas
   if (e.status === 401 || e.status === 422) return new AuthError("CREDENCIALES");
@@ -97,9 +109,10 @@ export function createHubAcceso(opts: { now?: () => number } = {}): AccesoServic
         return isArcoApiError(e) && e.kind === "http" && e.status === 401;
       }
     },
-    login: async ({ usuario, contrasena, codigo }) => {
+    captcha: fuenteServidor(), // estable: recrear el servicio no pide otro desafío
+    login: async ({ usuario, contrasena, codigo, captcha }) => {
       try {
-        return desdeLogin(await hubLogin({ username: usuario.trim(), password: contrasena, totp: codigo }), now());
+        return desdeLogin(await hubLogin({ username: usuario.trim(), password: contrasena, totp: codigo, captcha }), now());
       } catch (e) {
         throw errorDeHub(e);
       }
@@ -118,6 +131,8 @@ export interface SimOptions {
   /** latencia de una petición de acceso (ms) */
   latenciaMs?: number;
   now?: () => number;
+  /** CAPTCHA simulado (por omisión el compartido de la página); `false` = no se exige */
+  captcha?: SimuladorCaptcha | false;
 }
 
 const CONTRASENA = "verificar-sin-copiar";
@@ -142,6 +157,7 @@ function sesionSimulada(c: { rol: RolId; dependencia: Dependencia }, ahora: numb
 
 export function createSimulacion(opts: SimOptions = {}): AccesoServicio {
   const { demo = true, hubCaido = false, latenciaMs = 750, now = Date.now } = opts;
+  const captcha = opts.captcha === false ? null : (opts.captcha ?? simuladorCaptcha());
   const intentos = new Map<string, { fallos: number; hasta: number }>();
 
   const espera = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -181,10 +197,14 @@ export function createSimulacion(opts: SimOptions = {}): AccesoServicio {
         () => false,
       ),
 
-    login: ({ usuario, contrasena, codigo }) =>
+    ...(captcha ? { captcha } : {}),
+    login: ({ usuario, contrasena, codigo, captcha: resuelto }) =>
       red(latenciaMs, () => {
         if (codigo === CODIGO_SIN_RED) throw new AuthError("SIN_CONEXION");
         if (codigo === CODIGO_ERROR) throw new Error("500");
+        // como el nodo: primero el CAPTCHA (se gasta siempre); si falla, ni se miran las credenciales
+        const malCaptcha = captcha?.comprobar(resuelto?.id, resuelto?.respuesta, "login");
+        if (malCaptcha) throw new AuthError("CAPTCHA", null, malCaptcha);
         revisarBloqueo(usuario);
         const cuenta = CUENTAS_SIMULADAS[clave(usuario)];
         if (!cuenta || contrasena !== CONTRASENA || codigo !== CODIGO_VALIDO) fallo(usuario);

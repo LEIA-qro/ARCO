@@ -1,6 +1,6 @@
 "use client";
-/** Paso 1: la persona se identifica con su CURP y el folio de su solicitud. */
-import { ChevronDown, LockKeyhole, RotateCw } from "lucide-react";
+/** Paso 1: la persona se identifica con su CURP y el folio de su solicitud, y resuelve el CAPTCHA. */
+import { AlertCircle, ChevronDown, LockKeyhole, RotateCw } from "lucide-react";
 import { forwardRef, useId, useRef, useState } from "react";
 import { cn } from "cn";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -27,10 +27,12 @@ interface Props {
   error: CodigoError | null;
   aviso: AvisoInicio;
   conEjemplos: boolean;
+  /** el CAPTCHA (lo arma `portal.tsx`): va después del folio y antes de consultar */
+  captcha?: { nodo: React.ReactNode; listo: boolean; onVacio: () => void };
 }
 
 export const Identificate = forwardRef<HTMLHeadingElement, Props>(function Identificate(
-  { curp, folio, onCurp, onFolio, onConsultar, onEjemplo, enviando, error, aviso, conEjemplos },
+  { curp, folio, onCurp, onFolio, onConsultar, onEjemplo, enviando, error, aviso, conEjemplos, captcha },
   tituloRef,
 ) {
   const [faltan, setFaltan] = useState<{ curp?: boolean; folio?: boolean }>({});
@@ -47,6 +49,7 @@ export const Identificate = forwardRef<HTMLHeadingElement, Props>(function Ident
     setFaltan(f);
     if (f.curp) return curpRef.current?.focus();
     if (f.folio) return folioRef.current?.focus();
+    if (captcha && !captcha.listo) return captcha.onVacio();
     onConsultar();
   }
 
@@ -126,10 +129,13 @@ export const Identificate = forwardRef<HTMLHeadingElement, Props>(function Ident
           )}
         </Field>
 
+        {captcha?.nodo}
+
         <div aria-live="assertive" className="empty:hidden">
           {error && (
-            <Alert variant="destructive" className="border-destructive/30 px-4 py-3">
-              <AlertDescription className="text-[15px] leading-snug text-destructive">
+            <Alert className="px-4 py-3">
+              <AlertCircle className="size-4" aria-hidden="true" />
+              <AlertDescription className="text-[15px] leading-snug text-foreground">
                 {error === "IDENTIFICACION" ? T.errorIdentificacion : T.errorConexion}
               </AlertDescription>
             </Alert>
@@ -166,7 +172,7 @@ export const Identificate = forwardRef<HTMLHeadingElement, Props>(function Ident
             onClick={() => setEjemplos((v) => !v)}
             aria-expanded={ejemplos}
             aria-controls={idEjemplos}
-            className="-mx-2 flex min-h-11 w-fit items-center gap-1.5 rounded-md px-2 text-[15px] font-medium text-signal-ink outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="-mx-2 flex min-h-11 w-fit items-center gap-1.5 rounded-md px-2 text-[15px] font-medium text-signal-ink outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             {T.ejemplos}
             <ChevronDown className={cn("size-4 transition-transform duration-200", ejemplos && "rotate-180")} aria-hidden="true" />
@@ -178,7 +184,7 @@ export const Identificate = forwardRef<HTMLHeadingElement, Props>(function Ident
                   <button
                     type="button"
                     onClick={() => usarEjemplo(k)}
-                    className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px] outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                    className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px] outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                   >
                     <span>{EJEMPLOS[k].nombre}</span>
                     <span className="font-mono text-sm text-muted-foreground">{curpVisible(EJEMPLOS[k].curp)}</span>

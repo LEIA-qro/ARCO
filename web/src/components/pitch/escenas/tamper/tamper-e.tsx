@@ -13,7 +13,7 @@
 import { motion } from "motion/react";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
-import { MapaPitch, Rotulo } from "../../piezas";
+import { CREDITO_MAPA, Fuente, MapaPitch, Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
 import { FINANZAS, SEJUVE, SEQ, sinEntrada, verificar } from "./bitacora";
 import { Cinta, centroX, ejeY } from "./cinta";
@@ -98,6 +98,10 @@ function TamperE() {
         Ruptura en seq {R.breakAt}
       </motion.p>
       <Rotulo />
+      {/* el crédito del mapa del fondo: fuera de la capa inclinada, en la esquina como todas las referencias */}
+      <motion.div style={{ opacity: entra }}>
+        <Fuente esquina="abajo-derecha">{CREDITO_MAPA}</Fuente>
+      </motion.div>
     </div>
   );
 }

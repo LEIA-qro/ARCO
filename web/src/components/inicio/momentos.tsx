@@ -171,11 +171,11 @@ export function MomentoBloqueo() {
         <ShieldX aria-hidden className="size-7 shrink-0 text-blocked" />
         <div className="flex flex-col gap-0.5">
           <p className="text-lg font-semibold text-blocked md:text-xl">Rechazada</p>
-          <p className="text-base text-foreground/80 md:text-lg">SEJUVE pregunta a Finanzas por adeudos con el estado.</p>
+          <p className="text-base text-foreground/80 md:text-lg">SEJUVE pregunta a la Secretaría de Finanzas por adeudos con el estado.</p>
         </div>
         <BorderBeam size={90} duration={5} borderWidth={1.5} colorFrom="var(--blocked)" colorTo="transparent" />
       </div>
-      <p className={APOYO}>La consulta llega, Finanzas la rechaza y el intento queda registrado.</p>
+      <p className={APOYO}>La consulta llega, la Secretaría la rechaza y el intento queda registrado.</p>
     </Bloque>
   );
 }

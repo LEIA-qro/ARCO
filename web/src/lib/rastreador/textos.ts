@@ -9,6 +9,8 @@ import type { ConsultaCiudadana } from "./tipos";
 export const T = {
   marca: "Mis datos",
   demo: "Demostración con datos de ejemplo. El servicio real aún no está conectado.",
+  /** rótulo del CAPTCHA simulado (sin hub): se genera en el navegador y no protege nada */
+  captchaDemo: "Demostración",
 
   // 1 · identifícate
   titulo: "Consulta quién ha revisado tus datos",
@@ -85,6 +87,11 @@ export const T = {
   denunciaDemoAviso: "Es una demostración: la denuncia no se enviará a ninguna autoridad.",
   denunciaError: "No pudimos enviar tu denuncia. Lo que escribiste sigue aquí.",
   acuseTitulo: "Denuncia registrada",
+  /** título del acuse cuando la denuncia es simulada: no afirma que se registró */
+  acuseTituloPrueba: "Denuncia de prueba",
+  // nombres únicos: "número de referencia" (la consulta), "folio de tu solicitud" (el del trámite) y "folio de tu denuncia" (el del acuse)
+  folioDenuncia: "Folio de tu denuncia",
+  queLlevar: "El folio de tu solicitud y el número de referencia",
   acuseDemo: "Demostración: esta denuncia no se envió a ninguna autoridad.",
   acuseFolio: "Folio de tu denuncia",
   acuseTurnada: "Se turna a",
@@ -97,7 +104,7 @@ export const T = {
   copiarAcuse: "Copiar acuse",
   guardarAcuse: "Guardar acuse",
   guardado: "Guardado",
-  acuseFallo: "No se pudo. Anota tu folio.",
+  acuseFallo: "No se pudo. Anota el folio de tu denuncia.",
   volverConsultas: "Volver a tus consultas",
 
   // navegación

@@ -21,7 +21,7 @@ import { mezcla } from "../../motor/curvas";
 import { useLienzo } from "../../lienzo";
 import { Contador, Fuente, PuertoUI, Rotulo } from "../../piezas";
 import type { Escena } from "../../tipos";
-import { FUENTE_FORTINET, FuenteMarino, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
+import { FUENTE_FORTINET, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
 
 const BEATS = [
   { dur: 1.2, hold: 1.5 }, // 0 · se abre el portal; vuelve el contador
@@ -98,14 +98,14 @@ function CierreE() {
       <motion.div className="absolute flex flex-col items-end text-right" style={{ right: 96, top: 360, opacity: cont }}>
         <Contador tasa={TASA} desde={segundosPitch} className="text-[88px] leading-none font-semibold tracking-tight" />
         <span className="mt-4 text-[40px] leading-tight text-muted-foreground">intentos de ciberataque</span>
-        <Fuente abajo={false} className="mt-8 whitespace-nowrap">
-          Fortinet FortiGuard Labs, México 2024
-        </Fuente>
+      </motion.div>
+      <motion.div style={{ opacity: cont }}>
+        <Fuente esquina="abajo-derecha">Fortinet FortiGuard Labs, México 2024</Fuente>
       </motion.div>
 
       <Rotulo />
 
-      <SelloFinal beat={2} desde={{ x: 640, y: 600 }} pie={<PieContador />} fuente={<FuenteMarino>{FUENTE_FORTINET}</FuenteMarino>} />
+      <SelloFinal beat={2} desde={{ x: 640, y: 600 }} pie={<PieContador />} fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>} />
     </div>
   );
 }

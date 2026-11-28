@@ -125,7 +125,8 @@ function isRejectionBody(v: unknown): v is HttpRejectionBody {
   return typeof v === "object" && v !== null && "detail" in v;
 }
 
-async function request<T>(method: "GET" | "POST", path: string, body: unknown, opts: RequestOptions = {}): Promise<T> {
+/** Transporte común (también lo usa `captcha.ts`). */
+export async function request<T>(method: "GET" | "POST", path: string, body: unknown, opts: RequestOptions = {}): Promise<T> {
   const { timeoutMs = DEFAULT_TIMEOUT_MS, signal, baseUrl = "", fetch: doFetch = globalThis.fetch, auth = true } = opts;
   const token = auth ? (authHooks?.token() ?? null) : null;
   const ctrl = new AbortController();
@@ -231,12 +232,26 @@ export interface LoginResponse extends SessionActor {
   expires_in: number;
 }
 
+/** Desafío resuelto que viaja con el login (issue 91). */
+export interface CaptchaRespuesta {
+  id: string;
+  respuesta: string;
+}
+
 /**
  * `POST /api/officer/auth/login`. 401 `LOGIN_FAILED` (usuario, contraseña o código, sin distinguir),
  * 429 `LOGIN_LOCKED` con `Retry-After`, 422 si el usuario no cumple `^[a-z][a-z0-9_]{2,31}$`.
+ * Con `captcha` agrega `captcha_id` y `captcha_answer` (cambio aditivo del issue 91); el nodo
+ * contesta 400 `CAPTCHA_REQUIRED` · `CAPTCHA_INVALID` · `CAPTCHA_EXPIRED` · `CAPTCHA_USED` y, en ese
+ * caso, no evalúa las credenciales. El desafío se gasta en cada intento, salga como salga.
  */
-export function login(body: { username: string; password: string; totp: string }, opts?: RequestOptions): Promise<LoginResponse> {
-  return request<LoginResponse>("POST", `${OFFICER_API}/auth/login`, body, { ...opts, auth: false });
+export function login(
+  body: { username: string; password: string; totp: string; captcha?: CaptchaRespuesta | null },
+  opts?: RequestOptions,
+): Promise<LoginResponse> {
+  const { captcha, ...resto } = body;
+  const payload = captcha ? { ...resto, captcha_id: captcha.id, captcha_answer: captcha.respuesta } : resto;
+  return request<LoginResponse>("POST", `${OFFICER_API}/auth/login`, payload, { ...opts, auth: false });
 }
 
 /**

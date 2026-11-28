@@ -16,9 +16,9 @@ import { motion } from "motion/react";
 import { T_QUIETO } from "@/components/mapa";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
-import { Contador, Fuente, MapaPitch, Rotulo } from "../../piezas";
+import { CREDITO_MAPA, Contador, Fuente, MapaPitch, Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
-import { FUENTE_FORTINET, FuenteMarino, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
+import { FUENTE_FORTINET, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
 
 const BEATS = [
   { dur: 2.6, hold: 1 }, //   0 · la cámara abre al estado; el contador vuelve al cielo
@@ -54,17 +54,13 @@ function CierreC() {
         instante={instanteMapa}
         zona={(w, h) => ({ x0: 300, x1: w - 300, y0: 380, y1: h - 110 })}
         fondo={<div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-gradient-to-b from-background via-background/85 to-transparent" />}
+        atribucion={false}
       />
 
       {/* el contador en el cielo */}
       <motion.div className="absolute inset-x-0 top-[96px] flex flex-col items-center" style={{ opacity: cont, y: contY }}>
         <Contador tasa={TASA} desde={segundosPitch} className="text-[160px] leading-none font-semibold tracking-[-0.04em]" />
         <p className="mt-4 text-[44px] leading-none text-muted-foreground">intentos de ciberataque en México</p>
-        <motion.div style={{ opacity: fuente }}>
-          <Fuente abajo={false} className="mt-5">
-            Fortinet FortiGuard Labs, México 2024
-          </Fuente>
-        </motion.div>
       </motion.div>
 
       {/* +0 sobre la capital */}
@@ -79,8 +75,10 @@ function CierreC() {
       <motion.div style={{ opacity: rotulo }}>
         <Rotulo />
       </motion.div>
+      {/* el rótulo va a la izquierda: la cifra y el mapa, juntos a la derecha; bajo el sello (marino al 92 %) se apagan */}
+      <Fuente esquina="abajo-derecha" lineas={[{ texto: "Fortinet FortiGuard Labs, México 2024", opacidad: fuente }, { texto: CREDITO_MAPA, opacidad: rotulo }]} />
 
-      <SelloFinal beat={2} desde={CAPITAL} opacidad={0.92} pie={<PieContador />} fuente={<FuenteMarino>{FUENTE_FORTINET}</FuenteMarino>} />
+      <SelloFinal beat={2} desde={CAPITAL} opacidad={0.92} pie={<PieContador />} fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>} />
     </div>
   );
 }
