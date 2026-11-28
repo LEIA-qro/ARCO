@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { Check, Clock, Minus, OctagonX, RefreshCw, Unplug, UserRound } from "lucide-react";
+import { Check, Clock, Minus, OctagonX, RefreshCw, ScanSearch, Unplug, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -89,6 +89,8 @@ function Quota() {
 
 function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyController; f: F; label: string; hint?: string; placeholder: string; optional?: boolean }) {
   const value = f === "folio" ? c.folio : f === "curp" ? c.curp : c.cuenta;
+  // la CURP se borra al mostrar el resultado: el campo enseña la enmascarada (se puede escribir otra)
+  const masked = f === "curp" && !value && c.curpMasked ? c.curpMasked : null;
   const err = c.errors[f];
   const id = `v-${f}`;
   return (
@@ -96,6 +98,7 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
       <div className="flex items-baseline justify-between gap-2">
         <FieldLabel htmlFor={id} className="text-[15px]">
           {label} {optional && <span className="font-normal text-muted-foreground">(opcional)</span>}
+          {masked && <span className="font-normal text-muted-foreground">· consultada</span>}
         </FieldLabel>
         {c.scripted === f && <span className="font-mono text-[11px] text-signal-ink">capturado por el guion</span>}
         {f === "folio" && c.scripted !== f && (
@@ -108,13 +111,13 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
         id={id}
         value={value}
         onChange={(e) => c.setField(f, e.target.value)}
-        placeholder={placeholder}
+        placeholder={masked ?? placeholder}
         autoComplete="off"
         spellCheck={false}
         inputMode={f === "cuenta" ? "numeric" : "text"}
         aria-invalid={Boolean(err) || undefined}
         aria-describedby={hint ? `${id}-d` : undefined}
-        className="h-11 font-mono text-base tracking-wide md:text-base"
+        className={`h-11 font-mono text-base tracking-wide md:text-base ${masked ? "placeholder:text-foreground/70" : ""}`}
       />
       {hint && <FieldDescription id={`${id}-d`}>{hint}</FieldDescription>}
       {err && <FieldError>{err}</FieldError>}
@@ -191,14 +194,16 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
             type="submit"
             size="lg"
             disabled={locked || busy}
-            className={`h-12 w-full text-base font-semibold ${c.pressing ? "translate-y-px ring-3 ring-ring/50" : ""}`}
+            className={`h-12 w-full text-base font-semibold dark:bg-signal dark:text-signal-foreground dark:hover:brightness-110 ${c.pressing ? "translate-y-px ring-3 ring-ring/50" : ""}`}
           >
             {busy ? (
               <>
                 <Spinner /> Consultando…
               </>
             ) : (
-              "Verificar"
+              <>
+                <ScanSearch /> Verificar
+              </>
             )}
           </Button>
         </div>
@@ -281,18 +286,34 @@ function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract
   );
 }
 
+/** Ícono de estado en círculo de color: se distingue por forma y color, no solo por color. */
+function StatusIcon({ tone, children }: { tone: "ok" | "revision" | "blocked" | "gray"; children: React.ReactNode }) {
+  const bg = { ok: "bg-ok text-white dark:text-background", revision: "bg-signal text-signal-foreground", blocked: "bg-blocked text-white dark:text-background", gray: "bg-muted text-muted-foreground" }[tone];
+  return <span className={`grid size-9 place-items-center ${tone === "blocked" ? "rounded-md" : "rounded-full"} ${bg}`}>{children}</span>;
+}
+
 export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRetry: () => void }) {
   const [open, setOpen] = useState(false);
   const o = r.outcome;
   const name = nodeLabel(r.custodian);
   const a = ASK[r.custodian];
-  let tone = "border-border";
-  let icon: React.ReactNode = <Spinner className="size-5 text-muted-foreground" />;
-  let title = "Consultando…";
+  let tone = "";
+  let titleTone = "";
+  let icon: React.ReactNode = (
+    <span className="grid size-9 place-items-center">
+      <Spinner className="size-5 text-muted-foreground" />
+    </span>
+  );
+  let title = `Consultando a ${name}…`;
   let body: React.ReactNode = null;
   if (o?.status === "allow" && o.value) {
-    tone = "border-ok";
-    icon = <Check className="size-6 text-ok" strokeWidth={2.5} />;
+    tone = "border-ok/50";
+    titleTone = "text-ok";
+    icon = (
+      <StatusIcon tone="ok">
+        <Check className="size-5" strokeWidth={3} />
+      </StatusIcon>
+    );
     title = `Confirmado por ${name}`;
     body = (
       <p className="font-mono text-xs text-muted-foreground">
@@ -300,8 +321,12 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
       </p>
     );
   } else if (o?.status === "allow") {
-    tone = "border-signal";
-    icon = <UserRound className="size-6 text-signal-ink" />;
+    tone = "border-signal border-l-[6px]";
+    icon = (
+      <StatusIcon tone="revision">
+        <UserRound className="size-5" />
+      </StatusIcon>
+    );
     title = `${name} no pudo confirmar ${a.requisito}.`;
     body = (
       <p className="text-[15px]">
@@ -309,22 +334,29 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
       </p>
     );
   } else if (o?.status === "unavailable") {
-    tone = "border-muted-foreground";
-    icon = <Clock className="size-6 text-muted-foreground" />;
+    icon = (
+      <StatusIcon tone="gray">
+        <Clock className="size-5" />
+      </StatusIcon>
+    );
     title = `${name} no respondió en 5 s.`;
     body = <p className="text-[15px]">Revisa {a.doc}.</p>;
   } else if (o?.status === "deny") {
-    tone = "border-blocked";
-    icon = <span className="mt-2 block h-2 w-6 rounded-[1px] bg-blocked" aria-hidden />;
-    title = o.code === "FOLIO_SUBJECT_MISMATCH" ? "Ese folio ya está asociado a otra persona." : "Bloqueado: no hay fundamento legal para esa pregunta.";
-    body = (
-      <p className="text-sm text-muted-foreground">
-        <span className="font-mono text-xs text-blocked">{o.code}</span> · en ambas bitácoras
-      </p>
+    tone = "border-blocked/60 border-l-[6px]";
+    titleTone = "text-blocked";
+    icon = (
+      <StatusIcon tone="blocked">
+        <OctagonX className="size-5" />
+      </StatusIcon>
     );
+    title = o.code === "FOLIO_SUBJECT_MISMATCH" ? "Ese folio ya está asociado a otra persona." : "Bloqueado: no hay fundamento legal para esa pregunta.";
+    body = <p className="text-sm text-muted-foreground">Quedó en ambas bitácoras.</p>;
   } else if (o?.status === "skipped") {
-    tone = "border-border";
-    icon = <Minus className="size-6 text-muted-foreground" />;
+    icon = (
+      <StatusIcon tone="gray">
+        <Minus className="size-5" />
+      </StatusIcon>
+    );
     title = `No se consultó a ${name}: falta la cuenta.`;
     body = <p className="text-[15px] text-muted-foreground">Agrégala y verifica de nuevo, o revisa el comprobante.</p>;
   }
@@ -334,17 +366,14 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: ease.out }}
-      className={`border-l-4 ${tone} bg-card py-4 pr-4 pl-5`}
+      className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 rounded-xl border bg-card p-4 ${tone}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <span className="text-lg font-semibold">{name}</span>
+      <div className="pt-0.5">{icon}</div>
+      <div className="min-w-0 space-y-1.5">
         {!o && <StepTrack step={r.step} outcome={o} />}
-      </div>
-      <div className="mt-3 flex gap-3">
-        <span className="w-6 shrink-0 pt-0.5">{icon}</span>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="text-[17px] leading-snug font-semibold">{title}</p>
-          {body}
+        <p className={`text-lg leading-snug font-semibold ${titleTone}`}>{title}</p>
+        {body}
+        {(o?.status === "allow" || o?.status === "unavailable") && (
           <div className="flex flex-wrap gap-2 pt-1">
             {o?.status === "allow" && (
               <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
@@ -362,7 +391,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
               </Button>
             )}
           </div>
-        </div>
+        )}
       </div>
       {o?.status === "allow" && <ReceiptSheet c={r.custodian} o={o} open={open} onOpenChange={setOpen} />}
     </motion.li>
