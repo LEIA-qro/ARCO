@@ -105,7 +105,20 @@ async function revisar(f: File): Promise<Revision> {
 }
 
 const kb = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`);
-const normalizarSha = (s: string) => s.trim().toLowerCase().replace(/^sha-?256:\s*/, "").replace(/\s+/g, "");
+/**
+ * Lo que pegó la persona, listo para comparar. Acepta la línea de `shasum -a 256` / `sha256sum`
+ * (hash y nombre), `SHA256 (x) = …`, `sha256:` o `0x` delante y el hash partido en varias líneas.
+ * Si todavía no hay 64 caracteres hexadecimales no se compara: dice cuántos faltan o que no lo parece.
+ */
+function leerSha(dado: string): { sha: string } | { faltan: number } | { malo: true } | null {
+  const t = dado.trim();
+  if (!t) return null;
+  const suelto = t.match(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/i);
+  if (suelto) return { sha: suelto[0].toLowerCase() };
+  const junto = t.toLowerCase().replace(/^(sha-?256:|0x)\s*/, "").replace(/\s+/g, "");
+  if (!/^[0-9a-f]+$/.test(junto) || junto.length > 64) return { malo: true };
+  return junto.length === 64 ? { sha: junto } : { faltan: 64 - junto.length };
+}
 
 export function AuditoriaView() {
   const [estado, setEstado] = useState<"vacio" | "leyendo" | "listo" | "error">("vacio");
@@ -246,8 +259,9 @@ function ShaZip({ sha }: { sha: string }) {
   const id = useId();
   const [dado, setDado] = useState("");
   const [copiado, setCopiado] = useState(false);
-  const esperado = normalizarSha(dado);
-  const coincide = esperado ? esperado === sha : null;
+  const leido = leerSha(dado);
+  // rojo solo con 64 caracteres que no coinciden; incompleto o mal pegado es neutro
+  const coincide = leido && "sha" in leido ? leido.sha === sha : null;
   return (
     <section aria-label="SHA-256 del paquete" className="flex flex-col gap-4">
       <div>
@@ -273,12 +287,18 @@ function ShaZip({ sha }: { sha: string }) {
         <FieldLabel htmlFor={id} className="text-[15px] font-medium">
           SHA-256 que te dieron <span className="font-normal text-muted-foreground">(opcional)</span>
         </FieldLabel>
-        <Input id={id} value={dado} onChange={(e) => setDado(e.target.value)} spellCheck={false} autoComplete="off" className="h-11 font-mono text-[13px]" placeholder="64 caracteres hexadecimales" />
-        {coincide !== null && (
+        <Input id={id} value={dado} onChange={(e) => setDado(e.target.value)} spellCheck={false} autoComplete="off" aria-invalid={coincide === false || undefined} className="h-11 font-mono text-[13px]" placeholder="64 caracteres hexadecimales" />
+        {coincide !== null ? (
           <p role="status" className={cn("flex items-center gap-1.5 text-[15px] font-medium", coincide ? "text-ok" : "text-blocked")}>
             {coincide ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
             {coincide ? "Coincide" : "No coincide"}
           </p>
+        ) : (
+          leido && (
+            <p role="status" className="text-[15px] text-muted-foreground">
+              {"faltan" in leido ? (leido.faltan === 1 ? "Falta 1 carácter." : `Faltan ${leido.faltan} caracteres.`) : "No parece un SHA-256: son 64 caracteres hexadecimales."}
+            </p>
+          )
         )}
       </Field>
     </section>
