@@ -9,19 +9,8 @@ import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { ARCHIVADAS, ELEGIDAS, archivada } from "../archivo";
 import { CATALOGO, opcionPorId, type OpcionCatalogo } from "../catalogo";
 import { escenaPorId } from "../registro";
+import { useTemaPitch } from "../presentacion/tema";
 import { escenaPendiente, Reproductor } from "./reproductor";
-
-function useTemaPitch() {
-  useLayoutEffect(() => {
-    const html = document.documentElement;
-    const q = new URLSearchParams(window.location.search).get("tema");
-    html.classList.toggle("dark", q ? q === "oscuro" : true);
-    return () => {
-      const q2 = new URLSearchParams(window.location.search).get("tema");
-      html.classList.toggle("dark", q2 ? q2 === "oscuro" : matchMedia("(prefers-color-scheme: dark)").matches);
-    };
-  }, []);
-}
 
 function conEscena(id: string | null): string {
   const q = new URLSearchParams(window.location.search);

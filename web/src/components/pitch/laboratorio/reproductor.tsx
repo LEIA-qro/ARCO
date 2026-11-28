@@ -13,10 +13,8 @@ import { EscenaViva } from "../motor/contexto";
 import { leerParametros } from "../motor/parametros";
 import type { Reloj } from "../motor/reloj";
 import { Lienzo, ZONA } from "../lienzo";
+import { AVANZA, RETROCEDE, alternarPantallaCompleta } from "../presentacion/teclas";
 import type { Escena } from "../tipos";
-
-const AVANZA = new Set(["ArrowRight", " ", "PageDown", "Enter"]);
-const RETROCEDE = new Set(["ArrowLeft", "PageUp", "Backspace"]);
 
 export interface PropsReproductor {
   escena: Escena;
@@ -89,10 +87,8 @@ export function Reproductor({ escena, hermanos, alCambiarOpcion, alSalir }: Prop
       else if (e.key === "ArrowDown") otra(1);
       else if (e.key === "Escape") alSalir();
       else if (e.key === "a" || e.key === "A") setAuto(r.alternarAuto());
-      else if (e.key === "f" || e.key === "F") {
-        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-        else void document.documentElement.requestFullscreen().catch(() => {});
-      } else if (e.key === "Home") r.ir(0);
+      else if (e.key === "f" || e.key === "F") alternarPantallaCompleta();
+      else if (e.key === "Home") r.ir(0);
       else if (e.key === "End") r.ir(r.n - 1);
       else return;
       e.preventDefault();

@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { IrAlLaboratorio } from "./ir-al-laboratorio";
+import { Presentacion } from "@/components/pitch/presentacion/presentacion";
 
 export const metadata: Metadata = {
   title: "Presentación · ARCO",
-  description: "Las escenas candidatas de la presentación de ARCO.",
+  description: "ARCO, verificar sin copiar: la presentación de tres minutos.",
 };
 
-// Mientras el pitch encadenado no exista, /pitch/ abre el laboratorio de escenas.
 export default function PitchPage() {
-  return <IrAlLaboratorio />;
+  return <Presentacion />;
 }
