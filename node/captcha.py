@@ -1,24 +1,26 @@
 """Self-hosted CAPTCHA (issue #91): server-generated challenges, single use, 120 s, in memory.
 
 Two kinds, both built and checked here with the standard library only:
-- `imagen`: 5 characters from an alphabet without look-alikes, drawn as SVG strokes of our own
-  glyphs with rotation, shear, jitter and noise strokes that share the same attributes. The
-  markup never holds the answer: no <text>, no ids, no comments, and the strokes are shuffled.
+- `imagen`: 5 characters from an alphabet without look-alikes, drawn by node/captcha_png.py as a
+  bitmap (PNG): our own stroke glyphs with rotation, shear, offset and waves, plus noise. No
+  markup or geometry leaves the server, so the answer can't be read back from the structure.
 - `texto`: the accessible alternative, a Spanish arithmetic question. A bot reads it as easily as
   a screen reader does, so it gets a much stricter issuance limit. That is an accessibility
   trade-off, stated as such.
 
 This is friction against cheap automation, not a strong control: MFA and the 5-failure lockout
-(node/auth.py) stay the real defence of the officer login. A determined attacker can render the
-SVG and run OCR on it.
+(node/auth.py) stay the real defence of the officer login. An OCR model can read the image, and
+a solved CAPTCHA is enough to spend someone else's 5 attempts (the lockout is per account).
 
 State lives in process memory behind a lock, like the sessions: challenges and passes are keyed
-by the SHA-256 of their token, the number kept is capped and expired ones are purged, and each
-client has an issuance limit, so the endpoint can't be used to exhaust memory. Nothing personal is
-stored; answers are compared in constant time and never logged.
+by the SHA-256 of their token. Memory is bounded: each client holds at most MAX_PENDING live
+challenges (a new one evicts its own oldest), and when the global cap is reached the oldest
+challenge of the client holding the most is evicted, so a flood from some clients can't deny
+challenges to the rest. Expired challenges stop counting at once (a bounded list remembers them
+for a while, to answer EXPIRED instead of USED). Each client also has an issuance rate limit,
+charged before anything is drawn. Nothing personal is stored; answers are compared in constant
+time and never logged.
 """
-import base64
-import json
 import hashlib
 import hmac
 import math
@@ -26,8 +28,8 @@ import os
 import secrets
 import sys
 import threading
-from collections import deque
-from dataclasses import dataclass
+from collections import OrderedDict, deque
+from dataclasses import dataclass, field
 from typing import Literal
 
 from fastapi import HTTPException
@@ -37,20 +39,23 @@ from common import config
 from common.schemas import Strict
 from common.util import now
 
+from . import captcha_png
+
 TTL = 120
 GRACE = 300  # an expired challenge is remembered this long so it answers EXPIRED, not USED
 TOKEN_RE = r"^[A-Za-z0-9_-]{22,128}$"
 ANSWER_MAX = 32
 # (challenges, seconds) per client. `texto` is machine-readable, so it gets far fewer.
 ISSUE_LIMITS = {"imagen": (20, 60), "texto": (5, 300)}
-MAX_LIVE = 2000      # challenges kept at once (all clients); beyond this the server answers 429
+MAX_LIVE = 2000      # live challenges kept at once (all clients); beyond it, eviction, never 429
+MAX_PENDING = 10     # live challenges per client; a new one evicts that client's oldest
+MAX_EXPIRED = 2000   # expired challenges remembered for GRACE (oldest forgotten first)
 MAX_PASSES = 2000
 MAX_CLIENTS = 5000
 LENGTH = 5
 ALPHABET = "ACEFHKMNPRTUWXY3479"  # no 0/O/Q/D, 1/I/L/J, 2/Z, 5/S, 6/G, 8/B, V
 AUTOMATION_ENV = "ARCO_CAPTCHA_AUTOMATION"
 AUTOMATION_HEADER = "x-arco-automation"
-TEST_ANSWERS_ENV = "ARCO_CAPTCHA_TEST_ANSWERS"  # e2e only (tests/e2e/captcha); run_all.py never sets it
 CODES = ("CAPTCHA_REQUIRED", "CAPTCHA_INVALID", "CAPTCHA_EXPIRED", "CAPTCHA_USED")
 
 Purpose = Literal["login", "tracker"]
@@ -63,7 +68,7 @@ class ChallengeRequest(Strict):
 
 
 class CaptchaVerifyRequest(Strict):
-    challenge_id: str = Field(pattern=TOKEN_RE)
+    challenge_id: str = Field(pattern=TOKEN_RE, repr=False)
     answer: str = Field(min_length=1, max_length=ANSWER_MAX, repr=False)
     purpose: Literal["tracker"]
 
@@ -72,8 +77,9 @@ class CaptchaVerifyRequest(Strict):
 class _Challenge:
     purpose: str
     kind: str
-    answer: bytes
+    answer: bytes = field(repr=False)
     expires: float
+    client: str = field(repr=False)
 
 
 def _digest(token: str) -> str:
@@ -81,12 +87,17 @@ def _digest(token: str) -> str:
 
 
 class Captcha:
-    def __init__(self, clock=None, *, max_live: int = MAX_LIVE, max_passes: int = MAX_PASSES,
+    def __init__(self, clock=None, *, max_live: int = MAX_LIVE, max_pending: int = MAX_PENDING,
+                 max_expired: int = MAX_EXPIRED, max_passes: int = MAX_PASSES,
                  max_clients: int = MAX_CLIENTS, automation_key: str | None = None):
         self.clock = clock or now
-        self.max_live, self.max_passes, self.max_clients = max_live, max_passes, max_clients
+        self.max_live, self.max_pending, self.max_expired = max_live, max_pending, max_expired
+        self.max_passes, self.max_clients = max_passes, max_clients
         self.automation_key = automation_key  # set only by setup_automation() or by tests
+        # Insertion order is issuance order, and TTL is constant: the first entry expires first.
         self._challenges: dict[str, _Challenge] = {}
+        self._pending: dict[str, OrderedDict] = {}  # client -> digests of its live challenges
+        self._expired: OrderedDict[str, tuple[str, float]] = OrderedDict()  # digest -> (purpose, gone)
         self._passes: dict[str, tuple[str, float]] = {}
         self._issued: dict[tuple[str, str], deque] = {}
         self._lock = threading.Lock()
@@ -98,22 +109,38 @@ class Captcha:
         with self._lock:  # charge before drawing anything: a refused client costs no CPU
             t = self.clock()
             self._purge(t)
-            retry = 30 if len(self._challenges) >= self.max_live else self._charge(client, kind, t)
+            retry = self._charge(client, kind, t)
         if retry:
             raise HTTPException(429, "RATE_LIMIT", headers={"Retry-After": str(retry)})
         if kind == "imagen":
             answer = "".join(secrets.choice(ALPHABET) for _ in range(LENGTH))
-            body = {"image": render_svg(answer), "prompt": f"Escribe los {LENGTH} caracteres"}
+            body = {"image": captcha_png.render(answer, GLYPHS), "prompt": f"Escribe los {LENGTH} caracteres"}
         else:
             prompt, answer = arithmetic()
             body = {"image": None, "prompt": prompt}
         challenge_id = secrets.token_urlsafe(24)  # 192 bits
         with self._lock:
-            if len(self._challenges) >= self.max_live:  # filled up while drawing
-                raise HTTPException(429, "RATE_LIMIT", headers={"Retry-After": "30"})
-            self._challenges[_digest(challenge_id)] = _Challenge(purpose, kind, answer.encode(), t + TTL)
-        _publish_for_e2e(challenge_id, purpose, kind, answer)
+            self._store(_digest(challenge_id), _Challenge(purpose, kind, answer.encode(), t + TTL, client))
         return {"challenge_id": challenge_id, "kind": kind, **body, "expires_in": TTL}
+
+    def _store(self, digest: str, entry: _Challenge) -> None:
+        while len(self._pending.get(entry.client, ())) >= self.max_pending:  # its own oldest makes room
+            self._drop(next(iter(self._pending[entry.client])))
+        while len(self._challenges) >= self.max_live:  # never refuse: evict from the heaviest client
+            heaviest = max(self._pending.values(), key=len)
+            self._drop(next(iter(heaviest)))
+        self._challenges[digest] = entry
+        self._pending.setdefault(entry.client, OrderedDict())[digest] = None
+
+    def _drop(self, digest: str) -> _Challenge | None:
+        entry = self._challenges.pop(digest, None)
+        if entry is not None:
+            mine = self._pending.get(entry.client)
+            if mine is not None:
+                mine.pop(digest, None)
+                if not mine:
+                    del self._pending[entry.client]
+        return entry
 
     def _charge(self, client: str, kind: str, t: float) -> int:
         limit, window = ISSUE_LIMITS[kind]
@@ -127,7 +154,15 @@ class Captcha:
         return 0
 
     def _purge(self, t: float) -> None:
-        self._challenges = {k: c for k, c in self._challenges.items() if c.expires + GRACE > t}
+        while self._challenges:
+            digest, entry = next(iter(self._challenges.items()))
+            if entry.expires > t:
+                break
+            self._drop(digest)  # expired: stops counting against any cap right away
+            self._expired[digest] = (entry.purpose, entry.expires)
+        while self._expired and (len(self._expired) > self.max_expired
+                                 or next(iter(self._expired.values()))[1] + GRACE <= t):
+            self._expired.popitem(last=False)
         self._passes = {k: p for k, p in self._passes.items() if p[1] > t}
         for key, stamps in list(self._issued.items()):
             window = ISSUE_LIMITS[key[1]][1]
@@ -139,14 +174,19 @@ class Captcha:
     # ------------------------------------------------------------------ checking
     def check(self, challenge_id: str | None, answer: str | None, purpose: str) -> None:
         """Consume the challenge whatever the outcome; raise HTTPException(400, code) on failure."""
-        entry = None
+        entry = expired = None
         if challenge_id:
+            digest = _digest(challenge_id)
             with self._lock:
-                entry = self._challenges.pop(_digest(challenge_id), None)
+                entry = self._drop(digest)
+                if entry is None:
+                    expired = self._expired.pop(digest, None)
         if not challenge_id or not answer:
             raise HTTPException(400, "CAPTCHA_REQUIRED")
+        if expired is not None and expired[0] == purpose:
+            raise HTTPException(400, "CAPTCHA_EXPIRED")
         if entry is None or entry.purpose != purpose:
-            raise HTTPException(400, "CAPTCHA_USED")  # used, unknown or issued for another purpose
+            raise HTTPException(400, "CAPTCHA_USED")  # used, unknown, evicted or for another purpose
         if entry.expires <= self.clock():
             raise HTTPException(400, "CAPTCHA_EXPIRED")
         if not hmac.compare_digest(normalize(answer, entry.kind).encode(), entry.answer):
@@ -178,15 +218,38 @@ class Captcha:
         return bool(key and presented) and hmac.compare_digest(presented.encode(), key.encode())
 
 
-def _publish_for_e2e(challenge_id: str, purpose: str, kind: str, answer: str) -> None:
-    """Test hook for the end-to-end harness: off unless ARCO_CAPTCHA_TEST_ANSWERS names a file."""
-    path = os.environ.get(TEST_ANSWERS_ENV)
-    if not path:
-        return
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
-    with os.fdopen(fd, "a", encoding="utf-8") as stream:
-        stream.write(json.dumps({"challenge_id": challenge_id, "purpose": purpose, "kind": kind,
-                                 "answer": answer}) + "\n")
+class FailureThrottle:
+    """Which CAPTCHA failures reach the hub as incidents (H7).
+
+    A failed CAPTCHA costs an attacker nothing, so reporting every one would let a script push
+    the real incidents out of the hub's feed (it keeps the last 500). Expired challenges are not
+    reported at all: running out of time is not a security event. The rest are reported at most
+    once per client per window, and at most `global_limit` per window in total.
+    """
+
+    def __init__(self, clock=None, *, window: int = 60, global_limit: int = 10, max_clients: int = 5000):
+        self.clock = clock or now
+        self.window, self.global_limit, self.max_clients = window, global_limit, max_clients
+        self._last: dict[str, float] = {}
+        self._recent: deque = deque()
+        self._lock = threading.Lock()
+
+    def should_report(self, code: str, client: str) -> bool:
+        if code == "CAPTCHA_EXPIRED":
+            return False
+        with self._lock:
+            t = self.clock()
+            while self._recent and self._recent[0] <= t - self.window:
+                self._recent.popleft()
+            if len(self._last) >= self.max_clients:
+                self._last = {c: s for c, s in self._last.items() if s > t - self.window}
+            last = self._last.get(client)
+            if (last is not None and last > t - self.window) or len(self._recent) >= self.global_limit \
+                    or len(self._last) >= self.max_clients:
+                return False
+            self._last[client] = t
+            self._recent.append(t)
+            return True
 
 
 # ---------------------------------------------------------------------- automation exemption
@@ -236,8 +299,9 @@ def normalize(answer: str, kind: str) -> str:
     return str(_WORDS.index(text)) if text in _WORDS else text
 
 
-# ---------------------------------------------------------------------- SVG
-# Glyphs as polylines on a 10 x 14 grid (y down). Our own strokes: no font, no <text>.
+# ---------------------------------------------------------------------- glyphs
+# Glyphs as polylines on a 10 x 14 grid (y down). Our own strokes, no font: node/captcha_png.py
+# draws them into a bitmap.
 GLYPHS: dict[str, list[list[tuple[float, float]]]] = {
     "A": [[(0, 14), (5, 0), (10, 14)], [(2, 8), (8, 8)]],
     "C": [[(10, 2), (7, 0), (3, 0), (0, 3), (0, 11), (3, 14), (7, 14), (10, 12)]],
@@ -261,86 +325,3 @@ GLYPHS: dict[str, list[list[tuple[float, float]]]] = {
     "9": [[(10, 7), (3, 7), (0, 5), (0, 2), (3, 0), (7, 0), (10, 2), (10, 10), (7, 14), (2, 14)]],
 }
 assert set(GLYPHS) == set(ALPHABET)
-WIDTH, HEIGHT = 200, 70
-INK = ("#1f2937", "#1e3a5f", "#3b2f5c", "#14532d", "#4a2c1d")
-_rng = secrets.SystemRandom()
-
-
-def _u(a: float, b: float) -> float:
-    return _rng.uniform(a, b)
-
-
-def _f(v: float) -> str:
-    return f"{v:.1f}"
-
-
-def _wobbly(points: list[tuple[float, float]]) -> str:
-    """Path data through the points, each segment split and bent a little at random."""
-    if _rng.random() < 0.5:
-        points = points[::-1]  # stroke direction says nothing either
-    x, y = points[0]
-    d = [f"M{_f(x)} {_f(y)}"]
-    for nx, ny in points[1:]:
-        for step in range(1, 3):
-            tx = x + (nx - x) * step / 2 + _u(-0.8, 0.8)
-            ty = y + (ny - y) * step / 2 + _u(-0.8, 0.8)
-            if _rng.random() < 0.6:
-                cx = (x + tx) / 2 + _u(-1.5, 1.5)
-                cy = (y + ty) / 2 + _u(-1.5, 1.5)
-                d.append(f"Q{_f(cx)} {_f(cy)} {_f(tx)} {_f(ty)}")
-            else:
-                d.append(f"L{_f(tx)} {_f(ty)}")
-            x, y = tx, ty
-    return " ".join(d)
-
-
-def _path(d: str, width: float, ink: str | None = None) -> str:
-    return (f'<path d="{d}" fill="none" stroke="{ink or _rng.choice(INK)}" stroke-width="{_f(width)}" '
-            f'stroke-linecap="round" stroke-linejoin="round"/>')
-
-
-def _glyph_strokes(char: str, index: int) -> list[str]:
-    angle = math.radians(_u(-18, 18))
-    sx, sy, shear = _u(2.0, 2.5), _u(2.3, 2.8), _u(-0.2, 0.2)
-    cx = 24 + index * 38 + _u(-3, 3)
-    cy = HEIGHT / 2 + _u(-4, 4)
-    ink, width = _rng.choice(INK), _u(2.6, 3.4)  # one pen per glyph, so a person can tell them apart
-    cos, sin = math.cos(angle), math.sin(angle)
-    out = []
-    for stroke in GLYPHS[char]:
-        pts = []
-        for gx, gy in stroke:
-            x, y = (gx - 5) * sx, (gy - 7) * sy
-            x += shear * y
-            pts.append((cx + x * cos - y * sin + _u(-0.8, 0.8), cy + x * sin + y * cos + _u(-0.8, 0.8)))
-        out.append(_path(_wobbly(pts), width, ink))
-    return out
-
-
-def _noise() -> list[str]:
-    out = []
-    for _ in range(_rng.randint(4, 6)):  # curves that cross the text
-        x0, x1 = _u(-10, 60), _u(140, 210)
-        d = (f"M{_f(x0)} {_f(_u(5, 65))} C{_f(_u(30, 100))} {_f(_u(-20, 90))} "
-             f"{_f(_u(100, 170))} {_f(_u(-20, 90))} {_f(x1)} {_f(_u(5, 65))}")
-        out.append(_path(d, _u(1.0, 2.0)))
-    for _ in range(_rng.randint(4, 6)):  # short strokes like a glyph part, same attributes
-        pts = [(_u(5, 195), _u(8, 62))]
-        for _ in range(_rng.randint(1, 2)):
-            pts.append((pts[-1][0] + _u(-9, 9), pts[-1][1] + _u(-9, 9)))
-        out.append(_path(_wobbly(pts), _u(1.4, 2.6)))
-    for _ in range(_rng.randint(15, 30)):
-        out.append(f'<circle cx="{_f(_u(0, WIDTH))}" cy="{_f(_u(0, HEIGHT))}" '
-                   f'r="{_f(_u(0.5, 1.6))}" fill="{_rng.choice(INK)}"/>')
-    return out
-
-
-def render_svg(answer: str) -> str:
-    """data: URI of an SVG that draws `answer`. Elements are shuffled; none carries the answer."""
-    elements = [s for i, ch in enumerate(answer) for s in _glyph_strokes(ch, i)] + _noise()
-    _rng.shuffle(elements)
-    bg = f"#{_rng.randint(0xf0, 0xff):02x}{_rng.randint(0xf0, 0xff):02x}{_rng.randint(0xe8, 0xff):02x}"
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" '
-           f'width="{WIDTH}" height="{HEIGHT}"><rect width="{WIDTH}" height="{HEIGHT}" fill="{bg}"/>'
-           + "".join(elements) + "</svg>")
-    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
