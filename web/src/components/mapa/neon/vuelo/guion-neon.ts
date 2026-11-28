@@ -146,12 +146,6 @@ export function lucesGuion(tc: number): LuzGuion[] {
   });
 }
 
-/** segunda línea del rótulo de un custodio con resultado (la palabra, no solo el color) */
-export const LEYENDA: Record<Exclude<Signo, "">, { texto: string; color: string }> = {
-  firma: { texto: "FIRMADO", color: VUELO.color.firma },
-  bloqueo: { texto: "RECHAZÓ", color: VUELO.color.bloqueo },
-};
-
 /** fase legible del guion (para `data-fase` y pruebas): no cambia en cada cuadro */
 export function faseGuion(tc: number): "estado" | "acercamiento" | "zona" | "pregunta" | "decision" | "respuesta" | "bloqueo" | "retiro" | "resumen" | "alejamiento" {
   const t = enCiclo(tc);
