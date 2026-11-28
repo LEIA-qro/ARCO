@@ -6,7 +6,7 @@
  */
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { menuDe, menuDemo, normalizarRuta } from "@/lib/permisos/derivar";
 import { useSesion } from "@/lib/sesion/sesion";
 import { runScene, SCENES } from "../lib/scenes";
@@ -37,58 +37,61 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} title="Buscar o ir a" description="Vistas, transacciones y folios">
-      <CommandInput placeholder={txHref ? "Vista o tx_id…" : tiene("/panel/tramites") ? "Vista o folio…" : "Vista…"} value={q} onValueChange={setQ} />
-      <CommandList>
-        <CommandEmpty>Nada con ese texto.</CommandEmpty>
-        {isTx && txHref && (
-          <CommandGroup heading="Transacción">
-            <CommandItem value={`tx ${hex}`} onSelect={() => go(txHref)}>
-              Transacción <span className="font-mono">{hex.slice(0, 12)}…</span>
-            </CommandItem>
-          </CommandGroup>
-        )}
-        {isFolio && tiene("/panel/tramites") && (
-          <CommandGroup heading="Folio">
-            <CommandItem value={`folio ${folio}`} onSelect={() => go(`/panel/tramites?folio=${encodeURIComponent(folio)}`)}>
-              Folio <span className="font-mono">{folio}</span> en Mis trámites
-            </CommandItem>
-          </CommandGroup>
-        )}
-        {menu.length > 0 && (
-          <CommandGroup heading="Vistas">
-            {menu.map((v) => (
-              <CommandItem key={v.ruta} value={v.titulo} onSelect={() => go(v.ruta)}>
-                <v.icono /> {v.titulo}
+      {/* CommandDialog no trae el <Command> raíz: sin él cmdk no tiene store y truena al montar */}
+      <Command>
+        <CommandInput placeholder={txHref ? "Vista o tx_id…" : tiene("/panel/tramites") ? "Vista o folio…" : "Vista…"} value={q} onValueChange={setQ} />
+        <CommandList>
+          <CommandEmpty>Nada con ese texto.</CommandEmpty>
+          {isTx && txHref && (
+            <CommandGroup heading="Transacción">
+              <CommandItem value={`tx ${hex}`} onSelect={() => go(txHref)}>
+                Transacción <span className="font-mono">{hex.slice(0, 12)}…</span>
               </CommandItem>
-            ))}
-          </CommandGroup>
-        )}
-        {demo.length > 0 && (
-          <CommandGroup heading="Demo">
-            {demo.map((v) => (
-              <CommandItem key={v.ruta} value={v.titulo} onSelect={() => go(v.ruta)}>
-                <v.icono /> {v.titulo}
+            </CommandGroup>
+          )}
+          {isFolio && tiene("/panel/tramites") && (
+            <CommandGroup heading="Folio">
+              <CommandItem value={`folio ${folio}`} onSelect={() => go(`/panel/tramites?folio=${encodeURIComponent(folio)}`)}>
+                Folio <span className="font-mono">{folio}</span> en Mis trámites
               </CommandItem>
-            ))}
-          </CommandGroup>
-        )}
-        {escenas && (
-          <CommandGroup heading="Escenas">
-            {SCENES.map((sc) => (
-              <CommandItem
-                key={sc.id}
-                value={`Escena ${sc.label}`}
-                onSelect={() => {
-                  runScene(sc.id);
-                  onOpenChange(false);
-                }}
-              >
-                {sc.label}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        )}
-      </CommandList>
+            </CommandGroup>
+          )}
+          {menu.length > 0 && (
+            <CommandGroup heading="Vistas">
+              {menu.map((v) => (
+                <CommandItem key={v.ruta} value={v.titulo} onSelect={() => go(v.ruta)}>
+                  <v.icono /> {v.titulo}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {demo.length > 0 && (
+            <CommandGroup heading="Demo">
+              {demo.map((v) => (
+                <CommandItem key={v.ruta} value={v.titulo} onSelect={() => go(v.ruta)}>
+                  <v.icono /> {v.titulo}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {escenas && (
+            <CommandGroup heading="Escenas">
+              {SCENES.map((sc) => (
+                <CommandItem
+                  key={sc.id}
+                  value={`Escena ${sc.label}`}
+                  onSelect={() => {
+                    runScene(sc.id);
+                    onOpenChange(false);
+                  }}
+                >
+                  {sc.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+        </CommandList>
+      </Command>
     </CommandDialog>
   );
 }
