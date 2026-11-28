@@ -29,7 +29,7 @@ import {
   type ErroresDenuncia,
   type ViaContacto,
 } from "@/lib/rastreador/denuncia";
-import { T, fechaLegible } from "@/lib/rastreador/textos";
+import { T, desenlaceTexto, fechaLegible } from "@/lib/rastreador/textos";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
 import { copiarTexto } from "./copiar";
 import { TX } from "./textos-extra";
@@ -55,7 +55,7 @@ function ConsultaDenunciada({ c }: { c: ConsultaCiudadana }) {
         <dt className="text-muted-foreground">{T.denunciaTramite}</dt>
         <dd className="text-foreground">{c.tramite}</dd>
         <dt className="text-muted-foreground">{T.denunciaResultado}</dt>
-        <dd className={cn("font-medium", bloqueada ? "text-blocked" : "text-foreground")}>{bloqueada ? "Se bloqueó" : "Respondió sí o no"}</dd>
+        <dd className={cn("font-medium", bloqueada ? "text-blocked" : "text-foreground")}>{desenlaceTexto(c).titulo}</dd>
       </dl>
     </section>
   );
@@ -416,7 +416,7 @@ export const AcuseDenunciaVista = forwardRef<HTMLHeadingElement, PropsAcuse>(fun
           </Button>
         </div>
         <p role="status" className="min-h-5 text-center text-[15px] text-muted-foreground">
-          {estado === "fallo" ? T.acuseFallo : ""}
+          {estado === "fallo" ? TX.acuseFallo : ""}
         </p>
         <Button className={BOTON_PRINCIPAL} onClick={onVolver}>
           {T.volverConsultas}

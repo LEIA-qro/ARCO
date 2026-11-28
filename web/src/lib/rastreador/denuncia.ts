@@ -8,7 +8,7 @@
  */
 import { nodeLabel } from "../arco/labels";
 import { contactoDe } from "./contactos";
-import { fechaLegible, referenciaLegible } from "./textos";
+import { desenlaceTexto, fechaLegible, referenciaLegible } from "./textos";
 import type { ConsultaCiudadana } from "./tipos";
 
 export const MOTIVOS = ["no_hice_tramite", "no_autorice", "no_corresponde", "otro"] as const;
@@ -128,7 +128,7 @@ export function acuseTexto(a: AcuseDenuncia, c: ConsultaCiudadana, b: BorradorDe
     "ACUSE DE DENUNCIA · ARCO · Mis datos",
     ...(a.simulada ? ["", "DEMOSTRACIÓN: esta denuncia NO se envió a ninguna autoridad.", "El servicio real aún no está conectado."] : []),
     "",
-    `Folio: ${a.folio}`,
+    `Folio de tu denuncia: ${a.folio}`,
     `Recibida: ${fechaLegible(a.recibida)}`,
     `Se turna a: ${a.turnadaA}`,
     ...(unidad.contacto ? [`Contacto de la unidad: ${unidad.contacto}`] : []),
@@ -138,7 +138,7 @@ export function acuseTexto(a: AcuseDenuncia, c: ConsultaCiudadana, b: BorradorDe
     `  A quién: ${nodeLabel(c.custodio)}`,
     `  Cuándo: ${fechaLegible(c.fecha)}`,
     `  Trámite: ${c.tramite}`,
-    `  Resultado: ${c.desenlace === "bloqueada" ? "Se bloqueó" : "Respondió sí o no"}`,
+    `  Resultado: ${desenlaceTexto(c).titulo}`,
     `  Número de referencia: ${referenciaLegible(c.referencia)}`,
     "",
     `Motivo: ${b.motivo ? MOTIVO_TEXTO[b.motivo] : ""}`,

@@ -77,7 +77,10 @@ describe("envío y acuse", () => {
     const a = await crearPresentarDenuncia({ latenciaMs: 0 })(aDenuncia(b, c), c.solicitante);
     const t = acuseTexto(a, c, b);
     expect(t).toContain("NO se envió a ninguna autoridad");
-    expect(t).toContain(a.folio);
+    // mismos nombres que la pantalla: folio de la denuncia, número de referencia de la consulta
+    expect(t).toContain(`Folio de tu denuncia: ${a.folio}`);
+    expect(t).toMatch(/Número de referencia: [0-9A-F]{4} [0-9A-F]{4}/);
+    expect(t).toContain("Resultado: Se bloqueó");
     // sin datos confirmados no hay filas de contacto ni plazo (ni "pendiente")
     expect(t).not.toMatch(/Contacto de la unidad|Plazo|pendiente/i);
     expect(t).not.toContain(EJEMPLOS.conBloqueo.curp);

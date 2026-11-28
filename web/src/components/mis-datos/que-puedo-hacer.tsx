@@ -10,6 +10,7 @@ import type { AcuseDenuncia } from "@/lib/rastreador/denuncia";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
 import { copiarTexto } from "./copiar";
 import { BOTON_PRINCIPAL } from "./estilos";
+import { TX } from "./textos-extra";
 
 type Accion = "noReconozco" | "corregir" | "aclaracion";
 
@@ -60,7 +61,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
           {acuse ? (
             <div className="flex flex-col gap-3 rounded-lg bg-muted px-4 py-3">
               <p className="text-[15px] leading-snug text-foreground">
-                {T.denunciada} Folio <span className="font-mono font-semibold whitespace-nowrap">{acuse.folio}</span>
+                {T.denunciada} {TX.folioDenuncia}: <span className="font-mono font-semibold whitespace-nowrap">{acuse.folio}</span>
               </p>
               <Button variant="outline" className="h-11 w-fit gap-1.5 px-4 text-[15px]" onClick={onVerAcuse}>
                 {T.verAcuse}
@@ -78,7 +79,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
             <Linea etiqueta="A quién">{quien.unidad}</Linea>
             <Como contacto={quien.contacto} />
             <Linea etiqueta="Qué llevar">
-              Tu folio y este número: <span className="font-mono font-semibold tracking-[0.06em] whitespace-nowrap">{ref}</span>
+              {TX.queLlevar} <span className="font-mono font-semibold tracking-[0.06em] whitespace-nowrap">{ref}</span>
             </Linea>
           </dl>
           <div className="flex flex-wrap items-center gap-3">
@@ -120,7 +121,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
           <Linea etiqueta="A quién">{quien.unidad}</Linea>
           <Como contacto={quien.contacto} />
           <Linea etiqueta="Qué llevar">
-            Tu folio y el número <span className="font-mono font-semibold tracking-[0.06em] whitespace-nowrap">{ref}</span>
+            {TX.queLlevar} <span className="font-mono font-semibold tracking-[0.06em] whitespace-nowrap">{ref}</span>
           </Linea>
         </dl>
       ),
