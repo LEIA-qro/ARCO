@@ -8,8 +8,8 @@
  */
 import type { ComponentType } from "react";
 
-/** Los nueve momentos del pitch, en orden (los mismos de doc/design/pitch/ideas/escenas.json). */
-export const MOMENTOS_PITCH = ["gancho", "problema", "solucion", "consulta", "bloqueo", "tamper", "valor", "piloto", "cierre"] as const;
+/** Los ocho momentos del pitch, en orden (los mismos de doc/design/pitch/ideas/escenas.json). */
+export const MOMENTOS_PITCH = ["gancho", "problema", "solucion", "consulta", "bloqueo", "valor", "piloto", "cierre"] as const;
 export type MomentoPitch = (typeof MOMENTOS_PITCH)[number];
 
 export type TipoEscena = "datos" | "ui" | "hibrida" | "mundo";

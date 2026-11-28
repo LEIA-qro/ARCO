@@ -239,48 +239,6 @@
       ]
     },
     {
-      "id": "tamper",
-      "titulo": "Demo 3: borrado detectado",
-      "ventana": "1:46–2:10",
-      "opciones": [
-        {
-          "id": "tamper-a",
-          "nombre": "Cinta de integridad real",
-          "tipo": "ui",
-          "se_ve": "La cinta de eslabones de la bitácora de SEJUVE; se borra el del rechazo, aparece «Ruptura en seq N» y debajo la conciliación «Finanzas sí la tiene».",
-          "recomendada": true
-        },
-        {
-          "id": "tamper-b",
-          "nombre": "Dos cadenas con hilos",
-          "tipo": "ui",
-          "se_ve": "Dos cintas paralelas, SEJUVE y Finanzas, unidas por hilos finos de tx_id; al borrar un eslabón su hilo queda colgando.",
-          "recomendada": false
-        },
-        {
-          "id": "tamper-c",
-          "nombre": "Terminal con el borrado",
-          "tipo": "ui",
-          "se_ve": "Una terminal que teclea «DELETE FROM audit WHERE seq = 23;» y después la verificación en verde que cambia a BREAK con su razón.",
-          "recomendada": false
-        },
-        {
-          "id": "tamper-d",
-          "nombre": "Alterar en vez de borrar",
-          "tipo": "ui",
-          "se_ve": "La pieza Cadena de landing-5: «Alterar seq 5: deny → allow» y luego «ROTA en seq 5».",
-          "recomendada": false
-        },
-        {
-          "id": "tamper-e",
-          "nombre": "Mapa de canto",
-          "tipo": "mundo",
-          "se_ve": "El mapa se inclina de canto y sus capas se ven como estratos de la bitácora.",
-          "recomendada": false
-        }
-      ]
-    },
-    {
       "id": "valor",
       "titulo": "Valor",
       "ventana": "2:10–2:35",
