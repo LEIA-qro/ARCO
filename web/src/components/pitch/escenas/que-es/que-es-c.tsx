@@ -23,11 +23,11 @@ import { ConectorArco } from "../conector";
 import { Si, Viajero } from "./piezas";
 
 const BEATS = [
-  { dur: 1.0, hold: 3 }, //   0 · la dependencia y su sistema
-  { dur: 1.4, hold: 4 }, //   1 · el conector, sobre la frontera; lee
+  { dur: 1.0 }, //            0 · la dependencia y su sistema (encadena: «¿Pero qué es?» se dice aquí)
+  { dur: 1.4, delay: 1.5, hold: 4 }, // 1 · el conector, sobre la frontera; lee
   { dur: 2.3 }, //            2 · entra la pregunta y el conector lee (encadena)
-  { dur: 1.6, hold: 2 }, //   3 · sale el sí
-  { dur: 3.2, hold: 6 }, //   4 · lo mismo con CEA: la segunda pregunta y su sí; documentos copiados: 0
+  { dur: 1.6 }, //            3 · sale el sí (encadena: el clic caía a media frase)
+  { dur: 3.2, delay: 0.6, hold: 6 }, // 4 · lo mismo con CEA: la segunda pregunta y su sí; documentos copiados: 0
 ] as const;
 
 const Y = 540;
@@ -240,9 +240,9 @@ export const queEsC: Escena = {
   Componente: QueEsC,
   notas: [
     "Les presentamos ARCO. ¿Pero qué es?",
-    "(clic) ARCO es un puente que permite a las instituciones confirmar requisitos entre sí con preguntas simples de sí o no.",
+    "ARCO es un puente que permite a las instituciones confirmar requisitos entre sí con preguntas simples de sí o no.",
     "(clic) Por ejemplo: SEJUVE confirma edad…",
     "…directo con Registro Civil…",
-    "(clic) …y domicilio con CEA, sin pedir papeles, sin quedarse con ningún dato y con total validez oficial.",
+    "…y domicilio con CEA, sin pedir papeles, sin copias y con validez oficial.",
   ],
 };
