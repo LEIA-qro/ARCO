@@ -9,7 +9,8 @@
  *   1,849,320. Nunca un número redondeado hacia arriba («casi 2 millones» no sale en pantalla).
  * - `SelloFinal`: el cierre de marca. Un círculo marino crece desde un punto de la escena (transform,
  *   no clip-path) y deja el lockup blanco con «Verificar sin copiar.». Es el estado que queda en
- *   pantalla durante las preguntas: quieto.
+ *   pantalla durante las preguntas: quieto. Con `qr`, en ese beat el lockup, el lema y el pie se corren
+ *   un poco a la izquierda y a la derecha entra el QR de la web (`qr.tsx`).
  */
 import { motion } from "motion/react";
 import { useRef, type ReactNode } from "react";
@@ -20,6 +21,7 @@ import { mezcla } from "../../motor/curvas";
 import { ZONA } from "../../lienzo";
 import { Contador, formatoCifra } from "../../piezas";
 import type { Cuadro } from "../../tipos";
+import { CAJA_QR, LADO_QR, QrSitio } from "./qr";
 
 /** Fortinet FortiGuard Labs: 324 mil millones de intentos en México en 2024 ≈ 10,274 por segundo */
 export const TASA = 10274;
@@ -59,9 +61,17 @@ export interface PropsSelloFinal {
   pie?: ReactNode;
   /** la fuente de la cifra del pie */
   fuente?: ReactNode;
+  /** beat (posterior al del sello) en que la marca se hace a un lado y entra el QR de la web */
+  qr?: number;
 }
 
-export function SelloFinal({ beat, desde, opacidad = 1, pie, fuente }: PropsSelloFinal) {
+/** cuánto se corre la marca para hacerle sitio al QR, y dónde queda el QR (px del lienzo) */
+const CORRE = 300;
+const QR = { x: 1320, y: 344 } as const;
+/** segundos, dentro de su beat: la marca se corre, el QR entra y sus módulos se encienden */
+const T_QR = { corre: [0, 1.1], entra: [0.3, 1.0], onda: [0.35, 1.4] } as const;
+
+export function SelloFinal({ beat, desde, opacidad = 1, pie, fuente, qr }: PropsSelloFinal) {
   const s = useValor((c) => c.rampa(beat, 0, 0.9, "inOut"));
   const fondo = useValor((c) => (c.p(beat) > 0 ? opacidad : 0));
   const logo = useValor((c) => c.rampa(beat, 0.45, 1.05));
@@ -69,6 +79,7 @@ export function SelloFinal({ beat, desde, opacidad = 1, pie, fuente }: PropsSell
   const lema = useValor((c) => c.rampa(beat, 0.65, 1.25));
   const lemaY = useValor((c) => mezcla(20, 0, c.rampa(beat, 0.65, 1.3)));
   const resto = useValor((c) => c.rampa(beat, 1.0, 1.6));
+  const corre = useValor((c) => (qr === undefined ? 0 : mezcla(0, -CORRE, c.rampa(qr, ...T_QR.corre, "inOut"))));
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
       <motion.div
@@ -76,16 +87,26 @@ export function SelloFinal({ beat, desde, opacidad = 1, pie, fuente }: PropsSell
         style={{ left: desde.x - DIAMETRO / 2, top: desde.y - DIAMETRO / 2, width: DIAMETRO, height: DIAMETRO, scale: s, opacity: fondo }}
         aria-hidden="true"
       />
-      <motion.div className="absolute inset-x-0 top-[250px] flex justify-center text-white" style={{ opacity: logo, y: logoY }}>
-        <ArcoLockup className="h-[280px] w-auto" />
-      </motion.div>
-      <motion.p className="absolute inset-x-0 top-[590px] text-center text-[96px] leading-none font-semibold tracking-[-0.03em] text-white" style={{ opacity: lema, y: lemaY }}>
-        Verificar sin copiar.
-      </motion.p>
-      {pie && (
-        <motion.div className="absolute inset-x-0 top-[800px] flex justify-center" style={{ opacity: resto }}>
-          {pie}
+      <motion.div className="absolute inset-0" style={{ x: corre }}>
+        <motion.div className="absolute inset-x-0 top-[250px] flex justify-center text-white" style={{ opacity: logo, y: logoY }}>
+          <ArcoLockup className="h-[280px] w-auto" />
         </motion.div>
+        <motion.p className="absolute inset-x-0 top-[590px] text-center text-[96px] leading-none font-semibold tracking-[-0.03em] text-white" style={{ opacity: lema, y: lemaY }}>
+          Verificar sin copiar.
+        </motion.p>
+        {pie && (
+          <motion.div className="absolute inset-x-0 top-[800px] flex justify-center" style={{ opacity: resto }}>
+            {pie}
+          </motion.div>
+        )}
+      </motion.div>
+      {qr !== undefined && (
+        <QrSitio
+          className="absolute"
+          estilo={{ left: QR.x - (CAJA_QR - LADO_QR) / 2, top: QR.y - (CAJA_QR - LADO_QR) / 2 }}
+          entrada={(c) => c.rampa(qr, ...T_QR.entra)}
+          onda={(c) => c.rampa(qr, ...T_QR.onda, "inOut")}
+        />
       )}
       {fuente && <motion.div style={{ opacity: resto }}>{fuente}</motion.div>}
     </div>
