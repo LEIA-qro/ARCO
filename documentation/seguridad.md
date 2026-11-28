@@ -61,7 +61,7 @@ La implementación en Python (`cryptography` y `kyber-py`) es la referencia. `ky
 - Los errores 422 no repiten el valor rechazado (contraseñas, códigos o CURPs).
 - Identificadores aleatorios (folios, `tx_id`), sin IDs secuenciales.
 - Cabeceras de seguridad en todas las respuestas (`common/headers.py`): CSP estricta sin `'unsafe-inline'` en scripts (con los hashes que genera el build en `web/out/csp-hashes.txt`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` en las APIs y HSTS en el listener con TLS.
-- CAPTCHA ALTCHA (prueba de trabajo, código abierto) en el login y en la identificación ciudadana, emitido y verificado por el propio nodo, sin internet ni terceros. El detalle está en [qa/captcha-modelo-amenaza.md](qa/captcha-modelo-amenaza.md).
+- CAPTCHA ALTCHA (prueba de trabajo, código abierto) en el login y en la identificación ciudadana, emitido y verificado por el propio nodo, sin internet ni terceros. El detalle está en [captcha.md](captcha.md).
 - El custodio contesta igual si la persona no existe o si no cumple, por lo que no hay oráculo de existencia.
 
 **Copia de los datos de SEJUVE.** El conector no agrega ninguna copia nueva de la CURP (SEJUVE ya la tiene en el expediente del trámite) y nunca la escribe en sus bitácoras ni en los eventos. Lo que guarda de cada verificación es la respuesta firmada, que trae un booleano y ningún dato del ciudadano, junto con su sal.

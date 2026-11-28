@@ -1,4 +1,4 @@
-"""CURP built the way RENAPO does, from name, surnames, sex, birth date and state (doc/datos-fuentes.md).
+"""CURP built the way RENAPO does, from name, surnames, sex, birth date and state (documentation/datos-fuentes.md).
 
 Rules: Instructivo Normativo para la Asignación de la CURP (DOF 18-06-2018, reformed 18-10-2021),
 article TERCERO, and the "Reglas para la ejecución de los procedimientos para la asignación de la

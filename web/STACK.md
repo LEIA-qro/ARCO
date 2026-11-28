@@ -63,7 +63,7 @@ Rutas actuales: `/` inicio (mapa interactivo), `/acceso` login TOTP, `/panel` UI
 - `bg-signal` / `text-signal-ink`: azul `#5B95C5`, el acento propio (antes ámbar; ya no se usa ámbar). Sobre fondo claro el texto usa `signal-ink` (`#266FB6`).
 - `text-ok` / `text-blocked`: consulta permitida y consulta bloqueada. Solo para estado, no como decoración.
 - Tema oscuro con la clase `.dark` en `<html>`. Sigue al sistema; `?tema=claro` o `?tema=oscuro` lo fuerza (para el proyector).
-- Origen de la paleta y contrastes medidos: `doc/brand/PALETA.md`.
+- La paleta vive en `src/app/globals.css` y los logos en `public/brand/`.
 
 **Tipografía.** Geist Sans para todo; Geist Mono (`font-mono`) para folios, hashes, horas y cifras de bitácora. Números en columnas con la clase `tabular`.
 - Excepción: las SIGLAS de las dependencias en el mapa (acceso, inicio y pitch) van en **Poppins SemiBold** (la de los encabezados de los sitios del gobierno estatal, OFL), empaquetada con `next/font/local` desde `src/components/mapa/fuentes/` (solo latin 600, 8 KB; licencia al lado). Nada más usa Poppins.
@@ -99,13 +99,9 @@ python run_all.py        # http://127.0.0.1:8787
 
 ## Pitch
 
-El pitch es una sección de la misma web, no un PowerPoint. Detalle de la investigación en `doc/pitch-research.md`. Ya está construido: cómo se presenta, las teclas, la vista de presentador, cómo cambiar la secuencia y cómo grabar el respaldo están en `src/components/pitch/README.md` (lo de abajo es el diseño acordado; donde difiera, manda ese README).
+El pitch es una sección de la misma web, no un PowerPoint. Cómo se presenta, las teclas, la vista de presentador, cómo cambiar la secuencia y cómo grabar el respaldo están en `src/components/pitch/README.md` (lo de abajo es el diseño acordado; donde difiera, manda ese README).
 
-**Quién hace qué.**
-- **Diego Perea (DS3):** la analítica y la búsqueda de las cifras con las que abre el pitch (costos, incidentes, datos verificables y sus fuentes), y los ensayos y el Q&A.
-- **Felipe (UI):** la presentación en sí: el motor, las escenas, lo visual y la animación, dentro de `web/`.
-
-Cada cifra que aparezca en una escena lleva su fuente visible y sale de lo que entregue Perea; la web no inventa números.
+Cada cifra que aparezca en una escena lleva su fuente visible; la web no inventa números.
 
 - **Lienzo fijo de 1920×1080** escalado a la pantalla con `transform: scale()`.
 - **Escenas y beats.** Cada escena declara `{ id, title, beats: [{ dur, delay?, hold? }], notes }` y dibuja a partir del progreso `p[i]` (0 a 1) de cada beat. La tecla solo cambia de beat; el progreso avanza solo y se revierte al ir hacia atrás.
@@ -151,8 +147,3 @@ Para la página de inicio (y solo ahí y en el pitch) usamos componentes de [Mag
 ## Diseño
 
 Se usa Impeccable (plugin de Claude Code) para las superficies nuevas. Flujo corto: `init` (escribe `PRODUCT.md`, con `buildPath: "code"`), elegir dirección una sola vez, construir, y después `critique` y `polish`.
-
-## Pendiente
-
-- La infraestructura de AWS que se probó al inicio (`infra/`, sin subir al repo) desplegaba un prototipo anterior con base de datos y blockchain. No corresponde a este stack ni al blueprint; descartada.
-- Ensayar `/pitch` con el clicker y el proyector reales y ajustar los `hold` de cada beat a la voz (`doc/pitch.md`).

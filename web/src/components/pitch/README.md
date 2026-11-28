@@ -1,7 +1,7 @@
 # Pitch: motor, lienzo y escenas
 
 Base de la página de pitch animada. Nueve equipos construyen las escenas en paralelo encima de esto.
-Diseño acordado: `doc/design/pitch/DISENO.md`; opciones de escena: `doc/design/pitch/ideas/escenas.json`.
+Opciones de escena: `escenas.json` (de ahí sale `catalogo.json` con `node scripts/pitch-catalogo.mjs`).
 
 ## Cómo se presenta (`/pitch/`)
 

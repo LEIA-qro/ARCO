@@ -1,5 +1,5 @@
 /**
- * Las 7 dependencias del mapa, en su ubicación real. Coordenadas de doc/design/mapa/dependencias.json
+ * Las 7 dependencias del mapa, en su ubicación real. Coordenadas de web/src/components/mapa/dependencias.json
  * (Nominatim / OSM y pines de sitios oficiales; confianza baja o media, ver DEPENDENCIAS.md). Solo
  * siglas en texto: sin logos ni escudo.
  *

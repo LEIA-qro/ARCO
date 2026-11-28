@@ -21,7 +21,7 @@ py -3.12 -m venv .venv
 
 Se usa el entorno `.venv` del repo y no el Python global, ya que `requirements.txt` fija las mismas versiones que el CI y en el global pueden chocar con otros programas. El hook de `.githooks` bloquea los push directos a `main`.
 
-**Núcleo en Rust (opcional).** La wheel está en el release [`arco_core-v0.1.0`](https://github.com/LEIA-qro/hackaton-cripto-2026/releases/tag/arco_core-v0.1.0) y se instala con `.venv\Scripts\python -m pip install <archivo>.whl`. Si está instalada, el sobre y las firmas corren en Rust, y si no, en Python. `ARCO_PURE_PYTHON=1` fuerza la versión en Python.
+**Núcleo en Rust (opcional).** Se compila desde `arco_core/` con `maturin` y se instala con `.venv\Scripts\python -m pip install <archivo>.whl` (los pasos están en [arco_core/README.md](../arco_core/README.md)). Si está instalado, el sobre y las firmas corren en Rust, y si no, en Python. `ARCO_PURE_PYTHON=1` fuerza la versión en Python.
 
 ## Correr la demo
 
@@ -63,6 +63,8 @@ npm run build
 ```powershell
 cd web; npx tsc --noEmit; npx vitest run
 ```
+
+`ruff` no está en `requirements.txt`: se instala aparte (`.venv\Scripts\python -m pip install ruff`), igual que en el CI.
 
 En Windows se omiten las pruebas que dependen de los permisos de archivo de POSIX (`0600`), que sí corren en el CI de Linux. El CI corre además las pruebas del núcleo en Rust (`cargo test`) y las de interoperabilidad entre Rust y Python.
 

@@ -32,7 +32,7 @@ SESSION_RECHECK_SECONDS = 15  # how often an open /events stream re-validates it
 UPSTREAM_TIMEOUT = 10
 # Response headers of the SEJUVE local API that the officer UI needs (node/app.py · local_denial).
 FORWARDED_RESPONSE_HEADERS = ("retry-after", "x-arco-tx-id", "www-authenticate")
-# Backend roles that see the live network (doc/qa/matriz-permisos-roles.md, A6 `GET /events`:
+# Backend roles that see the live network (archivo:doc/qa/matriz-permisos-roles.md, A6 `GET /events`:
 # operador, supervisor, DPO, admin de nodo; ciudadano, firmante y auditor no). Any other role → 403.
 LIVE_ROLES = frozenset({"operador_tramite", "supervisor_area", "dpo", "admin_nodo"})
 

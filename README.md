@@ -11,17 +11,17 @@ Proyecto del equipo Overfitters para el Hackathon Querétaro Digital 2026.
 
 https://arco-mexico.site
 
-![Página de inicio de ARCO con el mapa de las dependencias del estado](doc/capturas/inicio.png)
+![Página de inicio de ARCO con el mapa de las dependencias del estado](documentation/capturas/inicio.png)
 
 ## Capturas
 
 La página de inicio presenta el problema, que es la cantidad de copias del mismo expediente que terminan guardadas en distintas dependencias, junto con el costo promedio de una brecha de datos en Latinoamérica (IBM y Ponemon Institute, 2024).
 
-![Sección de la página de inicio: una copia que no existe no se puede robar](doc/capturas/inicio-una-copia.png)
+![Sección de la página de inicio: una copia que no existe no se puede robar](documentation/capturas/inicio-una-copia.png)
 
 El panel "Red en vivo" muestra, en tiempo real y solo con metadatos, cada consulta entre dependencias: los sí/no que recibe SEJUVE del Registro Civil y de la CEA, la consulta bloqueada a la Secretaría de Finanzas y las alteraciones detectadas en las bitácoras.
 
-![Panel Red en vivo con las consultas de SEJUVE a cada dependencia](doc/capturas/panel-red-en-vivo.png)
+![Panel Red en vivo con las consultas de SEJUVE a cada dependencia](documentation/capturas/panel-red-en-vivo.png)
 
 ## Cómo funciona
 
@@ -45,13 +45,13 @@ Un "no" nunca rechaza la solicitud, solo manda el caso a revisión manual (igual
 - **Web:** CSP estricta sin `'unsafe-inline'`, cabeceras de seguridad y un CAPTCHA ALTCHA (código abierto, prueba de trabajo) que emite y verifica el propio nodo, sin internet ni terceros.
 - **Evidencia:** `evidencia.zip` reúne las bitácoras, su verificación, el registro de incidentes (Art. 33 de la ley estatal de protección de datos), un extracto de la declaración de aplicabilidad y el reporte de la suite de ataques. Genera evidencia de operación para controles del Anexo A de ISO/IEC 27001:2022 (no es una certificación).
 
-El detalle de cada control, junto con lo que no protege, está en [doc/seguridad.md](doc/seguridad.md).
+El detalle de cada control, junto con lo que no protege, está en [documentation/seguridad.md](documentation/seguridad.md).
 
 ## Qué es real y qué es simulado
 
 Lo que corre en `main` es real: el cifrado y las firmas, mTLS, el registro firmado, el login, las bitácoras con su verificador, la evidencia, el CAPTCHA y la suite de ataques. Lo simulado es lo siguiente:
 
-- **Datos:** todos son sintéticos (las CURPs empiezan con `XX`), generados con la distribución de edades, sexo y población por municipio del Censo 2020 ([doc/datos-fuentes.md](doc/datos-fuentes.md)).
+- **Datos:** todos son sintéticos (las CURPs empiezan con `XX`), generados con la distribución de edades, sexo y población por municipio del Censo 2020 ([documentation/datos-fuentes.md](documentation/datos-fuentes.md)).
 - **Custodios:** cada uno lee una base SQLite local en lugar de una vista de solo lectura sobre su sistema real.
 - **Rastreador ciudadano:** `/mis-datos` corre con datos de ejemplo, ya que su backend sigue pendiente ([#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26)).
 - **Testigo externo:** es un archivo local (`data/testigo/checkpoints.jsonl`). En producción lo tendría un órgano fuera de la STI, como la Contraloría.
@@ -77,9 +77,9 @@ py -3.12 -m venv .venv
 .venv\Scripts\python run_all.py --reset --cuentas
 ```
 
-Tras esto, la demo queda en http://127.0.0.1:8787. `--reset` borra todo lo generado (llaves, bitácoras, CA, datos sintéticos) y arranca limpio, y `--cuentas` crea una cuenta de prueba por rol en cada nodo, con contraseña y TOTP aleatorios en `data/<nodo>/credenciales-demo.json` (ese archivo nunca se sube a Git). La interfaz la compila el CI en cada merge a `main`, y `run_all.py` la baja de la rama `web-build` si no existe `web/out/`, por lo que no hace falta Node. Los solicitantes de ejemplo, uno por cada resultado posible, están en [doc/demo-personas.md](doc/demo-personas.md).
+Tras esto, la demo queda en http://127.0.0.1:8787. `--reset` borra todo lo generado (llaves, bitácoras, CA, datos sintéticos) y arranca limpio, y `--cuentas` crea una cuenta de prueba por rol en cada nodo, con contraseña y TOTP aleatorios en `data/<nodo>/credenciales-demo.json` (ese archivo nunca se sube a Git). La interfaz la compila el CI en cada merge a `main`, y `run_all.py` la baja de la rama `web-build` si no existe `web/out/`, por lo que no hace falta Node. Los solicitantes de ejemplo, uno por cada resultado posible, están en [documentation/demo-personas.md](documentation/demo-personas.md).
 
-El núcleo criptográfico también existe en Rust (`arco_core`, con PyO3). Es opcional: si su wheel está instalada se usa, y si no, todo corre con la versión en Python. Instrucciones en [doc/operacion.md](doc/operacion.md).
+El núcleo criptográfico también existe en Rust (`arco_core`, con PyO3). Es opcional: si su wheel está instalada se usa, y si no, todo corre con la versión en Python. Instrucciones en [documentation/operacion.md](documentation/operacion.md).
 
 ## Pruebas, ataques y evidencia
 
@@ -113,16 +113,15 @@ El núcleo criptográfico también existe en Rust (`arco_core`, con PyO3). Es op
 
 ## Documentación
 
-- [doc/arquitectura.md](doc/arquitectura.md): componentes, flujo de una verificación, catálogo de preguntas, registro firmado, bitácoras e interfaz.
-- [doc/seguridad.md](doc/seguridad.md): modelo de amenaza, criptografía, controles, pruebas de ataque y lo que no protege.
-- [doc/cumplimiento.md](doc/cumplimiento.md): controles del Anexo A de ISO 27001, contenido de `evidencia.zip`, ley estatal de protección de datos y ley nacional de trámites.
-- [doc/operacion.md](doc/operacion.md): instalar, correr, probar, exportar evidencia, correr los ataques y problemas comunes.
-- [doc/datos-fuentes.md](doc/datos-fuentes.md) y [doc/demo-personas.md](doc/demo-personas.md): de dónde salen los datos sintéticos y los solicitantes de la demo.
+- [documentation/arquitectura.md](documentation/arquitectura.md): componentes, flujo de una verificación, catálogo de preguntas, registro firmado, bitácoras e interfaz.
+- [documentation/seguridad.md](documentation/seguridad.md): modelo de amenaza, criptografía, controles, pruebas de ataque y lo que no protege.
+- [documentation/cumplimiento.md](documentation/cumplimiento.md): controles del Anexo A de ISO 27001, contenido de `evidencia.zip`, ley estatal de protección de datos y ley nacional de trámites.
+- [documentation/operacion.md](documentation/operacion.md): instalar, correr, probar, exportar evidencia, correr los ataques y problemas comunes.
+- [documentation/datos-fuentes.md](documentation/datos-fuentes.md) y [documentation/demo-personas.md](documentation/demo-personas.md): de dónde salen los datos sintéticos y los solicitantes de la demo.
 - [CONTRIBUTING.md](CONTRIBUTING.md) y [AGENTS.md](AGENTS.md): flujo de ramas y PRs, y reglas para agentes.
 - [web/STACK.md](web/STACK.md): stack de la interfaz.
-- [doc/brand/](doc/brand/): logo, glifo y paleta.
 
-El historial de trabajo (notas del equipo, plan de trabajo, documento de diseño original y borradores) se conserva en la etiqueta [`archivo-2026-11-28`](https://github.com/LEIA-qro/hackaton-cripto-2026/tree/archivo-2026-11-28).
+El historial de trabajo (notas del equipo, plan de trabajo, documento de diseño original, investigación del pitch y borradores) se conserva en la rama [`archivo`](https://github.com/LEIA-qro/hackaton-cripto-2026/tree/archivo).
 
 ## Equipo
 

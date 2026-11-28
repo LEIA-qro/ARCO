@@ -1,9 +1,9 @@
-// Regenera web/src/components/pitch/catalogo.json desde doc/design/pitch/ideas/escenas.json.
+// Regenera web/src/components/pitch/catalogo.json desde web/src/components/pitch/escenas.json.
 // Uso (desde web/): node scripts/pitch-catalogo.mjs
 // El catálogo es la parte de escenas.json que necesita la galería; catalogo.test.ts falla si se desfasa.
 import { readFileSync, writeFileSync } from "node:fs";
 
-const fuente = JSON.parse(readFileSync(new URL("../../doc/design/pitch/ideas/escenas.json", import.meta.url), "utf8"));
+const fuente = JSON.parse(readFileSync(new URL("../src/components/pitch/escenas.json", import.meta.url), "utf8"));
 export const recortar = (d) => ({
   momentos: d.momentos.map((m) => ({
     id: m.id,

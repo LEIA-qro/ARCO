@@ -115,7 +115,7 @@
     }
 }
 
-/* Marca ARCO. Fuente: doc/brand/PALETA.md (colores reales de las webs del Gobierno de Querétaro). */
+/* Marca ARCO. Fuente: archivo:doc/brand/PALETA.md (colores reales de las webs del Gobierno de Querétaro). */
 :root {
     --brand: #242B57;      /* marino institucional: el color en común con el estado */
     --brand-2: #266FB6;    /* azul medio: enlaces y apoyo */

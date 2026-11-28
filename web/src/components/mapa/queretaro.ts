@@ -1,6 +1,6 @@
 /**
  * Estado de Querétaro simplificado para el display de acceso. Generado desde
- * doc/design/mapa/datos/queretaro.paths.json (vista "estado"); no editar a mano.
+ * archivo:doc/design/mapa/datos/queretaro.paths.json (vista "estado"); no editar a mano.
  *
  * INEGI. Marco Geoestadístico, diciembre de 2025 (servicio gaia.inegi.org.mx/wscatgeo/v2/geo/mgem/22)
  * Simplificación Douglas-Peucker topológica (tolerancia 0.6 u ≈ 107 m), paths relativos.

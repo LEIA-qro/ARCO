@@ -1,5 +1,5 @@
 /**
- * La matriz (doc/qa/matriz-permisos-roles.md) transcrita como datos: roles (§2, §6), permisos rol ×
+ * La matriz (archivo:doc/qa/matriz-permisos-roles.md) transcrita como datos: roles (§2, §6), permisos rol ×
  * recurso (§4, con el número de nota de cada condición) y acciones (§5, con su estado en el backend
  * de §5.1). R9 (hub) y R10 (nodo par) no van a la UI. Si la matriz cambia, se cambia aquí y
  * `derivar.test.ts` dice qué vista dejó de cuadrar.

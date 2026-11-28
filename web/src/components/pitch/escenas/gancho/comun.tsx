@@ -15,7 +15,7 @@ import type { Cuadro } from "../../tipos";
 
 /**
  * Fortinet FortiGuard Labs: 324 mil millones de intentos en México en 2024 / 31,536,000 s = 10,274 por
- * segundo (doc/pitch-analytics.md; ojo: 2024 fue bisiesto, con 366 días saldría 10,246).
+ * segundo (archivo:doc/pitch-analytics.md; ojo: 2024 fue bisiesto, con 366 días saldría 10,246).
  */
 export const TASA = 10274;
 /** la voz: «En los cinco segundos que llevo aquí parado…» */

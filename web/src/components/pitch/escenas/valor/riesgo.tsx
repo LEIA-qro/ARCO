@@ -5,7 +5,7 @@
  * el mismo expediente está guardado en varias dependencias: cada una es un lugar donde puede ocurrir.
  * Con ARCO el expediente vive solo en su dueña: de cuatro lugares a uno.
  *
- * Higiene (doc/pitch.md, doc/pitch-analytics.md):
+ * Higiene (archivo:doc/pitch.md, archivo:doc/pitch-analytics.md):
  * - La cifra es el promedio de UN incidente. Sale una sola vez por pantalla, nunca multiplicada ni
  *   sumada, y nunca como «ahorro»: es riesgo que se mitiga.
  * - Queda un lugar, no cero: la dueña del dato lo sigue guardando.

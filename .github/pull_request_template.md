@@ -14,7 +14,7 @@
 ## Checklist
 
 - [ ] CI en verde
-- [ ] Si el cambio contradice algo de `doc/` o del README, lo actualicé en este PR
+- [ ] Si el cambio contradice algo de `documentation/` o del README, lo actualicé en este PR
 - [ ] PR chico (idealmente < 400 líneas); una sola cosa
 - [ ] Sin llaves privadas, `.env`, bases SQLite ni wheelhouse en el diff
 - [ ] Solo datos sintéticos (A.8.33): ningún CURP, nombre o domicilio real

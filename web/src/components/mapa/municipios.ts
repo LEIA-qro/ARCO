@@ -1,6 +1,6 @@
 /**
  * Los 18 municipios de Querétaro en la vista "estado" del mapa del acceso (mismas unidades que
- * queretaro.ts). Generado desde doc/design/mapa/datos/queretaro.paths.json; no editar a mano.
+ * queretaro.ts). Generado desde archivo:doc/design/mapa/datos/queretaro.paths.json; no editar a mano.
  * Fuente: INEGI, Marco Geoestadístico, diciembre de 2025. Límites simplificados.
  */
 
