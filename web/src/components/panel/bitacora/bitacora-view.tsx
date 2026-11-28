@@ -178,7 +178,8 @@ export function BitacoraView() {
       </section>
 
       <Sheet open={Boolean(sel)} onOpenChange={(v) => !v && setSel(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+        {/* con el prefijo data-[side=right] de la base: sin él la base (w-3/4, sm:max-w-sm) gana */}
+        <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
           {sel && (
             <>
               <SheetHeader className="border-b">

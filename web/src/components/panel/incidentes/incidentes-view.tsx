@@ -36,7 +36,7 @@ export function IncidentesView() {
       <AlertTable items={items} onOpen={tecnica ? undefined : setOpen} onAttend={setAttending} />
       <AttendDialog a={attending} onClose={() => setAttending(null)} />
       <Sheet open={Boolean(open)} onOpenChange={(x) => !x && setOpen(null)}>
-        <SheetContent className="w-full sm:max-w-lg">
+        <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
           {open && (
             <>
               <SheetHeader className="border-b">
