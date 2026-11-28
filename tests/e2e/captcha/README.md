@@ -34,7 +34,7 @@ Sale con `0` si todo pasa, `1` si algo falla, `2` si el backend no tiene el ganc
 |---|---|
 | `run_all.py` no enciende el gancho ni la exención | lectura del archivo |
 | Por omisión el login exige CAPTCHA (`CAPTCHA_REQUIRED`) y eso no cuenta como fallo de contraseña | API + tabla `attempts` |
-| Desafío de imagen: id opaco, `data:image/svg+xml`, sin `<text>`, sin recursos externos, sin la respuesta literal en el SVG | API |
+| Desafío de imagen: id opaco, `data:image/png` (firma, IHDR, dimensiones), sin la respuesta literal en los bytes | API |
 | Desafío de texto: pregunta, sin imagen, respuesta numérica | API |
 | Login correcto → 200; reutilizado → `CAPTCHA_USED`; incorrecto → `CAPTCHA_INVALID` y queda consumido; desconocido → `CAPTCHA_USED` | API |
 | Propósito cruzado (rastreador ↔ login) rechazado | API |
@@ -55,14 +55,15 @@ Sale con `0` si todo pasa, `1` si algo falla, `2` si el backend no tiene el ganc
 
 El cupo de emisión es por cliente y aquí todo sale de 127.0.0.1, así que el arnés espera cuando hace falta para no chocar con el límite (`ARCO_E2E_CUPO_IMAGEN`, 20 por minuto por omisión).
 
-## El gancho de prueba que necesita del backend
+## El gancho de prueba (vive aquí, no en el backend)
 
-Para "resolver" el CAPTCHA sin OCR, el arnés lee la respuesta que el propio nodo publica **solo en modo de prueba**:
+Para "resolver" el CAPTCHA sin OCR, el arnés lee la respuesta que el nodo publica **solo dentro del proceso que lanza el arnés**:
 
-- Si la variable de entorno `ARCO_CAPTCHA_TEST_ANSWERS` tiene una ruta, `node/captcha.py` agrega una línea JSON por cada desafío que emite: `{"challenge_id", "purpose", "kind", "answer"}`, en un archivo creado con permisos `0600`.
-- Sin la variable no escribe nada. `run_all.py` nunca la pone; el arnés la pone solo al proceso que lanza, con una ruta en su directorio temporal, y borra el archivo al terminar.
+- `gancho/sitecustomize.py` envuelve `node.captcha.Captcha.issue` y agrega una línea JSON por desafío (`{"challenge_id", "purpose", "kind", "answer"}`) a la ruta de `ARCO_CAPTCHA_TEST_ANSWERS`, en un archivo `0600`.
+- Python solo carga ese archivo si su carpeta está en `PYTHONPATH`. El arnés pone esa carpeta y la variable únicamente en el `run_all.py` que lanza (los nodos lo heredan) y borra el archivo al terminar.
+- `node/` no tiene ningún gancho: un `python run_all.py` normal no tiene nada que encender, aunque la variable esté puesta.
 
-Toda la lectura del gancho está en `lib/gancho.mjs`: si el backend ofrece otro mecanismo, solo cambia ese archivo. Sin gancho, las pruebas que necesitan resolver el CAPTCHA se marcan como omitidas y el arnés sale con `2`.
+Toda la lectura del gancho está en `lib/gancho.mjs`. Sin gancho, las pruebas que necesitan resolver el CAPTCHA se marcan como omitidas y el arnés sale con `2`.
 
 ## Archivos
 
@@ -70,4 +71,5 @@ Toda la lectura del gancho está en `lib/gancho.mjs`: si el backend ofrece otro 
 - `lib/cdp.mjs`: cliente CDP mínimo (lanzar Brave, clics y teclas reales).
 - `lib/totp.mjs`: TOTP RFC 6238 para las cuentas de prueba.
 - `lib/gancho.mjs`: de dónde sale la respuesta del CAPTCHA.
+- `gancho/sitecustomize.py`: el gancho que publica las respuestas, solo en el proceso del arnés.
 - `cuentas.py`: crea las cuentas de prueba y lee el contador de fallos.

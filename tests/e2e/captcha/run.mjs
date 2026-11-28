@@ -8,7 +8,7 @@
 // CDP, con clics y teclado reales. Falla si alguna petición del navegador sale del origen, si hay
 // violaciones de CSP o si una petición del CAPTCHA lleva CURP o folio.
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -170,7 +170,7 @@ function lanzarDemo({ checkout, python, tmp, archivoGancho }) {
   Object.assign(env, {
     ARCO_DATA_DIR: join(tmp, "data"),
     ARCO_PKI_DIR: join(tmp, "pki"),
-    [gancho.VARIABLE]: archivoGancho,
+    ...gancho.entorno(archivoGancho, env.PYTHONPATH),
     PYTHONUNBUFFERED: "1",
   });
   const log = openSync(join(tmp, "run_all.log"), "a");
@@ -321,7 +321,7 @@ const H = `
 const vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
 const nombre = (e) => [e.textContent, e.getAttribute("aria-label"), e.getAttribute("title")].filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
 const porTexto = (sel, t) => [...document.querySelectorAll(sel)].filter(vis).find((e) => nombre(e).includes(t));
-const imgCaptcha = () => [...document.querySelectorAll("img")].find((e) => vis(e) && (e.getAttribute("src") || "").startsWith("data:image/svg+xml"));
+const imgCaptcha = () => [...document.querySelectorAll("img")].find((e) => vis(e) && /^data:image\/(png|svg\+xml);base64,/.test(e.getAttribute("src") || ""));
 const CONOCIDOS = new Set(["acceso-usuario", "acceso-contrasena", "md-curp", "md-folio"]);
 const etiqueta = (e) => [...(e.labels || [])].map((l) => l.textContent).join(" ") + " " + (e.getAttribute("aria-label") || "");
 const campoCaptcha = () => {
@@ -414,6 +414,8 @@ async function main() {
     await prueba("run_all.py no enciende el gancho ni la exención", async () => {
       afirmar(!runAll.includes(gancho.VARIABLE), `run_all.py menciona ${gancho.VARIABLE}`);
       afirmar(!/ARCO_CAPTCHA_LOGIN/.test(runAll), "run_all.py toca ARCO_CAPTCHA_LOGIN");
+      const nodo = readdirSync(join(o.checkout, "node")).filter((f) => f.endsWith(".py"));
+      for (const f of nodo) afirmar(!readFileSync(join(o.checkout, "node", f), "utf8").includes(gancho.VARIABLE), `node/${f} menciona ${gancho.VARIABLE}`);
     }, { requiereGancho: false });
 
     console.log("\nAPI (por el proxy del hub)");
@@ -423,17 +425,19 @@ async function main() {
       afirmar(fallos(U.api) === 0, "sin CAPTCHA contó un fallo de contraseña");
     }, { requiereGancho: false });
 
-    await prueba("desafío de imagen: forma, SVG sin la respuesta en el marcado", async () => {
+    await prueba("desafío de imagen: forma, PNG sin estructura que leer", async () => {
       const d = await desafio(PROPOSITO_LOGIN, "imagen");
       afirmar(/^[A-Za-z0-9_-]{22,}$/.test(d.challenge_id), "challenge_id no es opaco urlsafe de ≥128 bits");
       afirmar(d.kind === "imagen" && typeof d.prompt === "string" && d.expires_in > 0, "faltan kind/prompt/expires_in");
-      afirmar(d.image?.startsWith("data:image/svg+xml;base64,"), "image no es data:image/svg+xml;base64");
-      const svg = Buffer.from(d.image.split(",")[1], "base64").toString("utf8");
-      afirmar(!/<text[\s>]/i.test(svg), "el SVG usa <text>");
-      afirmar(!/(href|src)\s*=\s*["']?(https?:|\/\/)|url\(\s*["']?https?:/i.test(svg), "el SVG referencia recursos externos");
+      afirmar(d.image?.startsWith("data:image/png;base64,"), "image no es data:image/png;base64");
+      const png = Buffer.from(d.image.split(",")[1], "base64");
+      afirmar(png.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), "no tiene la firma PNG");
+      afirmar(png.toString("latin1", 12, 16) === "IHDR", "falta IHDR");
+      const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+      afirmar(w >= 120 && h >= 40, `dimensiones raras: ${w}×${h}`);
       const r = await gancho.respuesta(archivoGancho, d.challenge_id);
-      afirmar(!svg.toUpperCase().includes(r.toUpperCase()), "la respuesta aparece literal en el SVG");
-      return `${svg.length} bytes, expira en ${d.expires_in} s`;
+      afirmar(!png.toString("latin1").toUpperCase().includes(r.toUpperCase()), "la respuesta aparece literal en el PNG");
+      return `${png.length} bytes, ${w}×${h}, expira en ${d.expires_in} s`;
     }, { requiereGancho: false });
 
     await prueba("desafío de texto: pregunta sin imagen", async () => {
