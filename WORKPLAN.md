@@ -111,9 +111,9 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 - [ ] *Should:* [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo + laptop de repuesto
 
 ### Felipe, UI
-- [ ] Página de inicio (✅ integrada en `/`) y **presentación del pitch dentro de la web** (`/pitch` en preparación). Las cifras y el análisis con que abre el pitch los entrega Diego Perea; ver `web/STACK.md`
-- [x] [#24](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/24) Visualizador de red (integrado en `/` y `/panel`)
-- [x] [#25](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/25) Pantalla del funcionario + Modo demo (`/acceso`, `/panel/*`, `/auditoria`)
+- [ ] Página de inicio (✅ integrada en `/`) y **presentación del pitch dentro de la web** (`/pitch` en integración). Las cifras y el análisis con que abre el pitch los entrega Diego Perea; ver `web/STACK.md`
+- [ ] [#24](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/24) Visualizador de red *(issue abierto; pantallas base integradas en `/` y `/panel`)*
+- [ ] [#25](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/25) Pantalla del funcionario + Modo demo *(issue abierto; pantallas base integradas en `/acceso`, `/panel/*`, `/auditoria`)*
 - [ ] *Should:* [#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26) Rastreador ciudadano (UI `/mis-datos` integrada con datos simulados; backend pendiente)
 
 ## Horario

@@ -61,7 +61,7 @@ Train every answer to fit in 20 seconds, using the pattern *"Correcto, en la dem
 | 4 | **"A corrupt SEJUVE officer looks up their ex."** (insider fishing) | "Purpose" is just a string | Layers: (a) purpose authorized in the signed policy for the requester→custodian→predicate tuple; (b) mandatory folio bound to one citizen (`expedientes_activos`, C15); (c) per-officer rate limit; (d) statistical anomaly flags; (e) officer identity logged on both sides; (f) citizen tracker *"¿Quién consultó mis datos?"* (Estonia does this). Deterrence through attribution. |
 | 5 | **"The Trust Registry is the new crown jewel."** | Compromise it and you can inject rogue keys or policies | Signed, versioned global config (X-Road model) covering node keys **and** policies. Any change needs **2-of-3 signatures** (STI + requester DPO + custodian DPO). Nodes verify and cache it, so they keep working while the registry is down, until the config expires. |
 | 6 | **"A hash chain is useless if root rewrites it."** | Correct, an unanchored chain is theater | (a) **Two-sided reconciliation**: requester and custodian log the same `tx_id` + `req_hash`, so a deletion on one side shows up. (b) Signed checkpoints to the registry, the peers and an **external witness that STI does not administer** (the agency's Órgano Interno de Control or the Contraloría). Reconciliation alone only helps when the two logs have different administrators; with STI running every node, the witness is what stops a single root from rewriting both sides (C21). The design is close to Certificate Transparency, without consensus or tokens. |
-| 7 | **"Where are your private keys?"** | In the demo, local key files on disk | Demo: unencrypted local key files (`0o600` on POSIX, gitignored) + 100% synthetic data (`registry/demo.py` supports passphrase-encrypted signer keys). Production: USB HSM / PKCS#11 (SoftHSM2 / Nitrokey-class) or OpenBao, with rotation and revocation through the registry. Say it before they ask. |
+| 7 | **"Where are your private keys?"** | In the demo, local key files on disk | Demo: unencrypted local key files (gitignored; `0o600` on POSIX for `audit_ed25519.key`, `hmac.key`, `auth.db` and `registry/demo.py` signer keys; node identity keys in `common/keys.py` and CA keys in `pki/out/` use default filesystem permissions in the local demo) + 100% synthetic data. Production: USB HSM / PKCS#11 (SoftHSM2 / Nitrokey-class) or OpenBao, with rotation and revocation through the registry. Say it before they ask. |
 | 8 | **"Post-quantum is buzzword padding."** | Pure-Python ML-KEM is not constant-time; Harvest Now, Decrypt Later only threatens confidentiality | *"The request carries a CURP plus a purpose; who applied for which social program is sensitive for decades. That's what the hybrid KEM protects. Signatures only need to be unforgeable today: Ed25519 with an `alg` field for agility toward ML-DSA. The pure-Python version is a demo; production uses liboqs / OpenSSL 3.5."* |
 | 9 | **"What's the legal basis? Do you need consent?"** | Both directions are transfers between responsables: SEJUVE sends the CURP, the custodian sends back a verdict | **Art. 64 fr. II** LPDPPSO Qro (same exception in Art. 16 fr. II): no consent needed when the data is used for powers "propias, compatibles o análogas" with the original purpose. **Art. 60**: formalize with a convenio (not needed when exercising expressly conferred powers). **Art. 63**: the transferring party communicates its aviso de privacidad to the receiver. **Art. 61**: the receiver may use the data only for the transferred purpose (the legal anti-hoarding duty). **Arts. 68–70**: any system with transfers is "tratamiento intensivo" (Art. 69 fr. III), so an EIPD goes to the Comisión **30 days** before go-live. The guarantor named in the law is the Comisión de Transparencia y Acceso a la Información Pública (Infoqro). Its post-2025 status is unconfirmed, so don't name a successor. |
 | 10 | **"CEA water contracts are in the parents' name."** | A young person living with their parents isn't the account holder | The applicant gives the **CEA account number** printed on the bill. CEA answers `cuenta_activa_en_municipio: true` when the account is active and its service address is in one of the municipalities fixed in the policy. Knowing the account number is roughly what holding the bill proves today, without uploading it. No address is typed or transferred: the program needs "lives in Querétaro", not the exact address (C22). `false` → manual review, never rejection. CEA's aviso de privacidad must list this transfer (Art. 63). |
@@ -89,7 +89,7 @@ Train every answer to fit in 20 seconds, using the pattern *"Correcto, en la dem
 | Transport | mTLS with a state internal CA; TLS 1.3 | ✅ mTLS with a local CA (`pki/make_ca.py`) |
 | Runtime | Rootless container, read-only filesystem, non-root user, seccomp | Local Python processes orchestrated by `run_all.py` (no Docker required offline). |
 | Data | Read-only DB user on a view | ✅ Each node has its own SQLite "legacy DB" + a separate audit DB |
-| Keys | HSM / PKCS#11 / OpenBao | Unencrypted local demo key files (`data/<node>/*.key`, `pki/out/*.key`, gitignored) + synthetic data |
+| Keys | HSM / PKCS#11 / OpenBao | Unencrypted local demo key files (`data/<node>/*.key`, `pki/out/*.key`, gitignored; `0o600` on POSIX for audit/HMAC/auth/signer keys) + synthetic data |
 | Abuse | Rate limiting per officer and per peer; anomaly alerts | ✅ Token bucket in memory |
 | Time | NTP from the State DC (A.8.17); optionally RFC 3161 TSA | Local clock; mention NTP |
 
@@ -367,14 +367,14 @@ Registry  :8000  (signed config; the signature gives integrity, so TLS is option
 ```
 hackaton-cripto-2026/
   arco_core/ Rust + PyO3 crypto core (X25519+ML-KEM-768, Ed25519, subject_commit)
-  common/    crypto.py  jws.py  audit.py  schemas.py  pseudonym.py  headers.py  events.py  config.py  keys.py
+  common/    crypto.py  jws.py  audit.py  schemas.py  pseudonym.py  headers.py  events.py  config.py  keys.py  internal.py  native.py  util.py
   config/    global_config.yaml  nodes.json  trust_roots.json
   registry/  app.py (:8000)  sign_config.py  trust.py  demo.py
   node/      app.py  main.py (dual listener)  auth.py  client.py  peers.py  policy.py  predicates.py  ratelimit.py  alerts.py  expedientes.py
   hub/       app.py (:8787: UI static + SSE + /internal/event + officer proxy)
   web/       Next.js 16 static export (web/out/) — /, /acceso, /panel/*, /mis-datos, /auditoria, /pitch
   pki/       make_ca.py → ca + 1 cert per node
-  data/      seed.py (synthetic, Faker es_MX)  keys.py
+  data/      seed.py (synthetic, Censo 2020)  curp.py  cuentas.py  keys.py
   attacks/   run.py  report.py  unauthorized_purpose.py  tamper_log.py  replay.py  rogue_node.py  enumerate.py
   evidence/  export.py → evidencia_<fecha>.zip
   verify.py
@@ -429,7 +429,7 @@ One generic node codebase launched via `python -m node.main <node_id>`, reading 
 | Records exposed | N full files | N verdicts + pseudonyms |
 | Fields per person | Official ID scan, CURP, address, photo, signature… (~20) | 1 boolean + 1 pseudonym that can't be linked |
 | Usable for identity theft | Yes | No |
-| Who must be notified | Unknown | Exact list by correlating `subject_pseudonym` with the node's local `hmac.key` and `expedientes.db` / source DB |
+| Who must be notified | Unknown | Exact list by recomputing `HMAC(k_node, CURP)` over the custodian's DB (or SEJUVE's `expedientes.db`) to match `subject_pseudonym` entries in `audit.db` |
 
 Label it: *"datos sintéticos, supuestos explícitos"*.
 
@@ -476,7 +476,7 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 | Responsabilidad; by design and by default | Arts. 23–24 (fr. VII–VIII) | Signed logs, evidence pack, access reviews; minimization is the default |
 | Security measures in a **sistema de gestión** | Arts. 25–28 | mTLS, E2EE, MFA, keys. Art. 28 requires the measures to be documented in a management system: the legal hook for an ISO 27001 ISMS |
 | Documento de seguridad | Arts. 29–30 | The evidence pack feeds its inventory, risk-analysis and monitoring sections |
-| Vulneraciones (breaches) | Arts. 31–35 (33 bitácora, 34 notice) | `incidentes.json` is the Art. 33 bitácora; correlating `subject_pseudonym` with each node's local `hmac.key` and `expedientes.db` / source DB identifies who to notify under Art. 34 |
+| Vulneraciones (breaches) | Arts. 31–35 (33 bitácora, 34 notice) | `incidentes.json` is the Art. 33 bitácora; recomputing `HMAC(k_node, CURP)` over the custodian's DB (or SEJUVE's `expedientes.db`, which exists only on SEJUVE) to match `subject_pseudonym` in `audit.db` identifies who to notify under Art. 34 (HMAC is not invertible) |
 | Derechos ARCO | Arts. 37–51 | Access → citizen tracker; Rectification → at the custodian |
 | Transferencias | Arts. 59–64 (60 convenio, 61 receiver duty, 63 notice, 64 fr. II) | Each query logged as a transfer with its legal basis |
 | EIPD | Arts. 68–72 (69 fr. III; 70: file 30 days before go-live) | The architecture and audit design are the EIPD input; the pilot plan includes the 30 days |
