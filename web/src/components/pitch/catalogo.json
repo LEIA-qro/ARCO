@@ -100,7 +100,7 @@
           "id": "solucion-a",
           "nombre": "Terminal que da el Sí",
           "tipo": "hibrida",
-          "se_ve": "Lockup ARCO; una tarjeta sin marca entra a una terminal que muestra «aprobado»; la pantalla de la terminal se vuelve el comprobante real con un «Sí» verde gigante.",
+          "se_ve": "El login real de ARCO (mapa con una consulta firmada y «Entrar a ARCO», sin CAPTCHA): el cursor escribe una cuenta de prueba de SEJUVE y da clic en «Continuar»; una tarjeta sin marca entra a una terminal que muestra «aprobado»; la pantalla de la terminal se vuelve el comprobante real con un «Sí» verde gigante.",
           "recomendada": true
         },
         {
