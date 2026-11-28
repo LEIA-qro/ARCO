@@ -44,24 +44,14 @@ export interface TextoError {
   tono: "error" | "neutro";
 }
 
-/** Clave de error tal como la muestra la pantalla (la variante de dos peticiones separa paso 1). */
-export type ErrorPantalla = AuthErrorCode | "CREDENCIALES_PASO1";
+/** Clave de error tal como la muestra la pantalla. */
+export type ErrorPantalla = AuthErrorCode;
 
 export const ERRORES: Record<ErrorPantalla, TextoError> = {
   CREDENCIALES: {
     titulo: "No pudimos verificar tu acceso.",
     cuerpo: "El usuario, la contraseña o el código no coinciden. Revisa el código o vuelve a escribir tu contraseña.",
     accion: { texto: "Volver a escribir la contraseña", tipo: "volver" },
-    tono: "error",
-  },
-  CREDENCIALES_PASO1: {
-    titulo: "No pudimos verificar tu acceso.",
-    cuerpo: "El usuario o la contraseña no coinciden.",
-    tono: "error",
-  },
-  CODIGO: {
-    titulo: "El código no coincide.",
-    cuerpo: "Espera a que tu aplicación muestre un código nuevo y escríbelo.",
     tono: "error",
   },
   BLOQUEADO: {

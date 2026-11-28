@@ -44,6 +44,14 @@ export const ROL_DEL_BACKEND: Record<RolBackend, RolId> = {
 
 export const FIRMANTE_IDS = ["sti", "dpo_sejuve", "dpo_registro_civil", "dpo_cea"] as const satisfies readonly FirmanteId[];
 
+/** Cómo se nombra cada firmante en pantalla. */
+export const FIRMANTE_LABELS: Record<FirmanteId, string> = {
+  sti: "STI",
+  dpo_sejuve: "DPO SEJUVE",
+  dpo_registro_civil: "DPO Registro Civil",
+  dpo_cea: "DPO CEA",
+};
+
 export const SESION_KEY = "arco.sesion";
 
 export function isRolId(v: unknown): v is RolId {
@@ -130,7 +138,7 @@ function valida(v: unknown): v is Sesion {
 let actual: Sesion | null = null;
 let cargada = false;
 /** por qué no hay sesión: la había y venció o se perdió el token al recargar */
-let perdida: "expirada" | null = null;
+let perdida: "expirada" | "salida" | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -172,7 +180,7 @@ export function guardarSesion(s: Sesion): void {
   emit();
 }
 
-function borrar(motivo: "expirada" | null) {
+function borrar(motivo: "expirada" | "salida" | null) {
   actual = null;
   perdida = motivo;
   actorOverride = null;
@@ -180,7 +188,10 @@ function borrar(motivo: "expirada" | null) {
   emit();
 }
 
-/** Cierra la sesión: revoca el bearer en el nodo si lo hay (sin esperar a que conteste bien) y la borra. */
+/**
+ * Cierra la sesión: revoca el bearer en el nodo si lo hay (sin esperar a que conteste bien) y la
+ * borra. La guarda ve `motivoSinSesion() === "salida"` y lleva a `/acceso?motivo=salida`.
+ */
 export async function cerrarSesion(): Promise<void> {
   const token = actual?.token;
   if (token) {
@@ -190,7 +201,7 @@ export async function cerrarSesion(): Promise<void> {
       /* el token vence solo a los 30 min; la pestaña lo olvida ya */
     }
   }
-  borrar(null);
+  borrar("salida");
 }
 
 /** La sesión actual, fuera de React. */
@@ -202,8 +213,8 @@ function vencida(s: Sesion) {
   return s.expira !== null && s.expira <= Date.now();
 }
 
-/** Por qué no hay sesión ("expirada") o null. Lo usa la guarda para el aviso del acceso. */
-export function motivoSinSesion(): "expirada" | null {
+/** Por qué no hay sesión, o null. Lo usa la guarda para el aviso del acceso (`?motivo=`). */
+export function motivoSinSesion(): "expirada" | "salida" | null {
   return perdida ?? (actual && vencida(actual) ? "expirada" : null);
 }
 
