@@ -67,6 +67,8 @@ export function useAlertWatcher() {
       const s = sesionActual();
       if (!s || !veAlertas(s.rol)) continue;
       if (s.rol === "admin" && a.type !== "incidente") continue; // el admin solo ve los técnicos
+      // DPO y admin ven los de su dependencia (como Incidentes y la insignia del menú)
+      if ((s.rol === "dpo" || s.rol === "admin") && s.dependencia && a.node !== s.dependencia && a.peer !== s.dependencia) continue;
       const ruta = rutaDeSuceso(s.rol, a.tx_id);
       toast.error(alertTitle(a), {
         // mismo texto, mismo aviso: una ráfaga deja uno solo en vez de apilar siete iguales
