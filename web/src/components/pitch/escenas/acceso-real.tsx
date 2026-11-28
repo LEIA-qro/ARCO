@@ -38,6 +38,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ATRIBUCION, MOMENTOS } from "@/components/mapa";
 import { ZONA } from "../lienzo";
 import { MapaPitch, PuertoUI } from "../piezas";
+import { alCargarFuentes } from "../piezas/fuentes";
 import type { Cuadro } from "../tipos";
 
 /** un servicio que nunca contesta y no ofrece CAPTCHA: el formulario no se envía en el pitch */
@@ -188,11 +189,7 @@ export function LoginReal({
       if (u && k && b) medir.current({ usuario: u, contrasena: k, continuar: b });
     };
     tomar();
-    let vivo = true;
-    document.fonts?.ready.then(() => vivo && tomar());
-    return () => {
-      vivo = false;
-    };
+    return alCargarFuentes(tomar);
   }, [fase, mapa, escala]);
 
   const formulario = (

@@ -31,7 +31,7 @@
  */
 import { useMemo, useState } from "react";
 import type { Field } from "@/components/panel/verificar/use-verify";
-import { useDiscreto, useEscena, useValor } from "../../motor/contexto";
+import { useDiscreto, useEscena, useSegundoMontaje, useValor } from "../../motor/contexto";
 import { clamp01 } from "../../motor/curvas";
 import { LIENZO, type Region } from "../../lienzo";
 import { Camara, CursorFantasma, Rotulo, entreRegiones, escrito, type Parada } from "../../piezas";
@@ -280,7 +280,9 @@ function ConsultaG() {
   const puntosCierre = usePuntos("mis-datos", SEL_MIS_DATOS, [conMisDatos, consultas.length, abierta, beat]);
   const paradasCierre = useMemo(() => rutaCierre(puntosCierre), [puntosCierre]);
   // el acceso (y su mapa en WebGL) se desmonta en cuanto el panel ya está a la vista
-  const conAcceso = beat <= B.dentro;
+  // pre-cargada, el acceso entra en una segunda tarea ociosa: el montaje no es un solo bloque largo
+  const segundo = useSegundoMontaje();
+  const conAcceso = beat <= B.dentro && segundo;
 
   return (
     <div className="absolute inset-0 bg-background">
