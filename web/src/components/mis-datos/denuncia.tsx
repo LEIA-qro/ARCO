@@ -300,7 +300,8 @@ export const RevisarDenuncia = forwardRef<HTMLHeadingElement, PropsRevision>(fun
       </div>
 
       <div className="flex flex-col gap-3">
-        <Button className={BOTON_PRINCIPAL} onClick={onEnviar} disabled={enviando} aria-busy={enviando}>
+        {/* sigue enfocable mientras envía: un botón disabled suelta el foco al body (teclado y lector) */}
+        <Button className={BOTON_PRINCIPAL} onClick={onEnviar} disabled={enviando} focusableWhenDisabled aria-busy={enviando}>
           {enviando ? (
             <>
               <Spinner aria-hidden="true" className="size-5" />
