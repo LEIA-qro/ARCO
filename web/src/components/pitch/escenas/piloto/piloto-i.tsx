@@ -2,8 +2,8 @@
 /**
  * piloto-i · Cifra y cuenta (datos). La tipográfica.
  *
- * Parte 1 · Probado: la cifra sola, enorme; sus signos suben uno por uno. Debajo, qué mide y dónde.
- * Parte 2 · Modular: la cifra se encoge a la esquina y deja el lugar a otra cuenta, la de aquí: una
+ * Parte 1: sin cifra (se quitó la de un caso extranjero el 28-nov; la escena está archivada).
+ * Parte 2 · Modular: la cuenta de aquí: una
  * lista de dependencias, cada una sobre su renglón (el sistema que ya tiene). El conector cae encima
  * del renglón de una, luego de otra, y la cuenta de «dependencias conectadas» sube con cada una. Las
  * que siguen esperan en gris, con su renglón intacto.
@@ -14,60 +14,12 @@ import { useCuadro, useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { Fuente, Rotulo, formatoCifra } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
-import { Conector, DEPENDENCIAS, ESTONIA, FUENTE_ESTONIA, SIGUIENTES, VOZ_1, VOZ_2 } from "./viabilidad";
+import { Conector, DEPENDENCIAS, SIGUIENTES, VOZ_1, VOZ_2 } from "./viabilidad";
 
 const BEATS = [
-  { dur: 1.6, hold: 4 }, // 0 · la cifra, signo por signo
+  { dur: 1.6, hold: 4 }, // 0 · (sin cifra: archivada)
   { dur: 4.6, hold: 5 }, // 1 · la cifra a la esquina; la lista se conecta una por una
 ] as const;
-
-/* ---------- la cifra ---------- */
-
-const SIGNOS = [">", ...formatoCifra(ESTONIA.valor)];
-const CIFRA = { x: 96, y: 150, px: 400, chica: 0.2, yChica: 62 };
-const encoge = (c: Cuadro) => c.rampa(1, 0, 0.9, "inOut");
-
-function Signo({ s, i }: { s: string; i: number }) {
-  const y = useValor((c) => mezcla(CIFRA.px * 1.2, 0, c.rampa(0, 0.1 + i * 0.12, 0.8 + i * 0.12)));
-  return (
-    <span className="inline-block overflow-hidden align-top" aria-hidden="true">
-      <motion.span className={i === 0 ? "mr-[0.06em] inline-block font-normal text-muted-foreground" : "inline-block"} style={{ y }}>
-        {s}
-      </motion.span>
-    </span>
-  );
-}
-
-function Cifra() {
-  const escala = useValor((c) => mezcla(1, CIFRA.chica, encoge(c)));
-  const y = useValor((c) => mezcla(0, CIFRA.yChica - CIFRA.y, encoge(c)));
-  const grande = useValor((c) => c.rampa(0, 0.9, 1.4) * (1 - c.rampa(1, 0, 0.3, "lineal")));
-  const grandeY = useValor((c) => mezcla(24, 0, c.rampa(0, 0.9, 1.4)));
-  const donde = useValor((c) => c.rampa(0, 1.1, 1.6) * (1 - c.rampa(1, 0, 0.3, "lineal")));
-  const chica = useValor((c) => c.rampa(1, 0.7, 1.2));
-  return (
-    <>
-      <motion.p
-        className="absolute origin-top-left leading-[1.12] font-semibold tracking-[-0.04em] whitespace-nowrap tabular-nums"
-        style={{ left: CIFRA.x, top: CIFRA.y, fontSize: CIFRA.px, scale: escala, y }}
-      >
-        <span className="sr-only">más de {formatoCifra(ESTONIA.valor)}</span>
-        {SIGNOS.map((s, i) => (
-          <Signo key={i} s={s} i={i} />
-        ))}
-      </motion.p>
-      <motion.p className="absolute text-[72px] leading-none font-medium tracking-tight whitespace-nowrap" style={{ left: 108, top: 640, opacity: grande, y: grandeY }}>
-        {ESTONIA.unidad}
-      </motion.p>
-      <motion.p className="absolute text-[40px] leading-none text-muted-foreground" style={{ left: 108, top: 760, opacity: donde }}>
-        {ESTONIA.donde}
-      </motion.p>
-      <motion.p className="absolute text-[30px] leading-none whitespace-nowrap text-muted-foreground" style={{ left: 392, top: 108, opacity: chica }}>
-        {ESTONIA.unidad} · {ESTONIA.donde}
-      </motion.p>
-    </>
-  );
-}
 
 /* ---------- la lista ---------- */
 
@@ -128,7 +80,6 @@ function PilotoI() {
   const lista = useValor((c) => c.rampa(1, 0.4, 0.6, "lineal"));
   return (
     <div className="absolute inset-0 bg-background">
-      <Cifra />
       <motion.div className="absolute inset-0" style={{ opacity: lista }}>
         <Cuenta />
         {NOMBRES.map((n, i) => (
@@ -136,7 +87,6 @@ function PilotoI() {
         ))}
         <Rotulo texto="Ejemplo" />
       </motion.div>
-      <Fuente esquina="abajo-derecha">{FUENTE_ESTONIA}</Fuente>
     </div>
   );
 }

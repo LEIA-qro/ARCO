@@ -3,27 +3,15 @@
  * Piezas de las opciones de «Viabilidad» con el guion del 28-nov (piloto-g … piloto-j). Las cuatro
  * tienen DOS partes:
  *
- * 1. Modelo probado: ya opera a escala nacional en países como Estonia. Es el momento de la cifra.
+ * 1. Viable: corre sobre los sistemas que el estado ya usa (la cifra de un caso extranjero se quitó el 28-nov).
  * 2. Modular: cada dependencia se suma una por una, sin detener a las demás. «No reemplaza los
  *    sistemas, se conecta encima» va dentro de este gesto: el conector se monta sobre el sistema que
  *    ya existe y nada se apaga.
  *
- * La única cifra es la de X-Road (doc/pitch-analytics.md, beat 6): «>1,345 años laborales ahorrados al
- * año», fuente e-Estonia, «X-Road Interoperability Services». El «2 % del PIB» de esa misma página es
- * de la firma digital, no de X-Road: no va aquí.
  */
 import { motion, type MotionValue } from "motion/react";
 import { cn } from "cn";
 import { ArcoGlyph } from "@/components/brand/logo";
-import { Cifra } from "../../piezas";
-import type { Cuadro } from "../../tipos";
-
-export const ESTONIA = {
-  valor: 1345,
-  unidad: "años laborales ahorrados al año",
-  donde: "X-Road · Estonia",
-} as const;
-export const FUENTE_ESTONIA = "e-Estonia, X-Road Interoperability Services";
 
 /** las cuatro dependencias de la demo, con el nombre que llevan en ella */
 export const DEPENDENCIAS = ["SEJUVE", "Registro Civil", "CEA", "Secretaría de Finanzas"] as const;
@@ -32,21 +20,8 @@ export const DEPENDENCIAS = ["SEJUVE", "Registro Civil", "CEA", "Secretaría de 
 export const SIGUIENTES = ["DIF", "AMEQ", "USEBEQ", "SEGOB", "SEDEQ", "SESEQ", "SSC"] as const;
 
 /** la voz del guion (doc/pitch.md, 2:35–3:00): parte 1 = la primera razón; parte 2 = la segunda y la tercera */
-export const VOZ_1 = "Y es completamente viable por tres razones: este modelo ya opera a escala nacional en países como Estonia;";
-export const VOZ_2 = "(clic) no reemplaza los sistemas que el estado ya usa, se conecta encima de ellos; y es modular, permitiendo que cualquier institución se sume. (clic: vuelve el contador)";
-
-/** «>1,345»: el signo en gris, la cifra cuenta hasta su valor */
-export function CifraEstonia({ progreso, className }: { progreso: (c: Cuadro) => number; className?: string }) {
-  return (
-    <span className={cn("inline-flex items-baseline whitespace-nowrap", className)}>
-      <span className="mr-[0.08em] font-normal text-muted-foreground" aria-hidden="true">
-        &gt;
-      </span>
-      <span className="sr-only">más de </span>
-      <Cifra valor={ESTONIA.valor} progreso={progreso} />
-    </span>
-  );
-}
+export const VOZ_1 = "Y es viable: corre sobre los sistemas que el estado ya usa…";
+export const VOZ_2 = "(clic) …se conecta encima de ellos, y es modular: cada institución se suma sin detener a las demás. (clic: vuelve el contador)";
 
 /** el conector de ARCO: la pieza azul con la marca (el mismo de «Qué es ARCO») */
 export function Conector({ ancho, alto, className }: { ancho: number; alto: number; className?: string }) {

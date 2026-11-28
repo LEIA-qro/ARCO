@@ -408,28 +408,28 @@
           "id": "piloto-g",
           "nombre": "Años y calle",
           "tipo": "hibrida",
-          "se_ve": "Dos partes. La cifra de X-Road con 1,345 marcas, una por año laboral; luego una calle a la que las dependencias se enganchan una por una, cada conector encima de su sistema.",
+          "se_ve": "Una calle a la que las dependencias se enganchan una por una, cada conector encima de su sistema (archivada; la cifra del inicio se quitó).",
           "recomendada": false
         },
         {
           "id": "piloto-h",
           "nombre": "El mismo plano",
           "tipo": "hibrida",
-          "se_ve": "Dos partes sobre un solo plano. De lejos, un país entero conectado y la cifra de X-Road; la cámara baja a un edificio, el conector se monta encima, y se aleja a la cuadra donde se suman una por una.",
+          "se_ve": "Un solo plano. Arranca sobre el plano sin conectar; la cámara baja a un edificio, el conector se monta encima, y se abre a la fila donde se suman una por una.",
           "recomendada": false
         },
         {
           "id": "piloto-i",
           "nombre": "Cifra y cuenta",
           "tipo": "datos",
-          "se_ve": "Dos partes, solo tipografía. La cifra de X-Road enorme; se encoge a la esquina y entra otra cuenta: dependencias conectadas, que sube mientras el conector cae sobre el renglón de cada una.",
+          "se_ve": "Solo tipografía. Una cuenta: dependencias conectadas, que sube mientras el conector cae sobre el renglón de cada una (archivada; la cifra del inicio se quitó).",
           "recomendada": false
         },
         {
           "id": "piloto-j",
           "nombre": "La retícula",
           "tipo": "hibrida",
-          "se_ve": "Dos partes sobre una retícula. Un país con todas las casillas encendidas y la cifra de X-Road; se apaga, se acerca a doce casillas con nombre y se encienden una por una, el conector encima de cada sistema.",
+          "se_ve": "Dos partes sobre una retícula. Un país con todas las casillas encendidas; se apaga, se acerca a doce casillas con nombre y se encienden una por una, el conector encima de cada sistema.",
           "recomendada": false
         }
       ]

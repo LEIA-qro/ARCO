@@ -2,7 +2,7 @@
 /**
  * piloto-j · La retícula (híbrida).
  *
- * Parte 1 · Probado: la cifra de X-Road y, al lado, una retícula de casillas: cada una es una
+ * Parte 1: una retícula de casillas (sin cifra: se quitó la de un caso extranjero el 28-nov): cada una es una
  * institución con su sistema y su conector puesto. Un país con todas encendidas.
  * Parte 2 · Modular: la misma retícula, aquí: los conectores se apagan y la vista se acerca a doce
  * casillas, que ahora llevan nombre. Los conectores caen sobre el borde de arriba de cada casilla, una
@@ -16,12 +16,12 @@ import { motion } from "motion/react";
 import { cn } from "cn";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
-import { Fuente, Rotulo } from "../../piezas";
+import { Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
-import { CifraEstonia, Conector, DEPENDENCIAS, ESTONIA, FUENTE_ESTONIA, Renglones, SIGUIENTES, VOZ_1, VOZ_2 } from "./viabilidad";
+import { Conector, DEPENDENCIAS, Renglones, SIGUIENTES, VOZ_1, VOZ_2 } from "./viabilidad";
 
 const BEATS = [
-  { dur: 1.8, hold: 4 }, // 0 · la cifra y el país encendido
+  { dur: 1.8, hold: 4 }, // 0 · el país encendido
   { dur: 5.0, hold: 5 }, // 1 · se apaga, se acerca a doce casillas y se encienden una por una
 ] as const;
 
@@ -117,26 +117,10 @@ function Reticula() {
 }
 
 function PilotoJ() {
-  const cifra = useValor((c) => c.rampa(0, 0, 0.5, "lineal") * (1 - c.rampa(1, 0, 0.35, "lineal")));
-  const pie = useValor((c) => c.rampa(0, 0.9, 1.5));
   const esquema = useValor((c) => c.rampa(1, 1.5, 2.0, "lineal"));
   return (
     <div className="absolute inset-0 bg-background">
       <Reticula />
-      <motion.div className="absolute inset-0" style={{ opacity: cifra }}>
-        <p className="absolute text-[220px] leading-none font-semibold tracking-[-0.04em]" style={{ left: 96, top: 300 }}>
-          <CifraEstonia progreso={cuenta} />
-        </p>
-        <p className="absolute text-[58px] leading-[1.08] font-medium tracking-tight" style={{ left: 102, top: 544 }}>
-          años laborales
-          <br />
-          ahorrados al año
-        </p>
-        <motion.p className="absolute text-[40px] leading-none text-muted-foreground" style={{ left: 102, top: 716, opacity: pie }}>
-          {ESTONIA.donde}
-        </motion.p>
-        <Fuente esquina="abajo-derecha">{FUENTE_ESTONIA}</Fuente>
-      </motion.div>
       <motion.div className="absolute inset-0" style={{ opacity: esquema }}>
         <Rotulo texto="Esquema" />
       </motion.div>
