@@ -15,6 +15,7 @@ import { useMotionValue, useReducedMotion, type MotionValue } from "motion/react
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Cuadro, Escena } from "../tipos";
 import { marcarOrigenPitch, origenPitch, type ParametrosPitch } from "./parametros";
+import { RelojPresentacion } from "./presentacion";
 import { crearReloj, type Reloj } from "./reloj";
 
 interface ContextoEscena {
@@ -32,10 +33,14 @@ export interface PropsEscenaViva {
   alCambiarBeat?: (beat: number) => void;
   /** recibe el reloj ya creado (teclas, mandos externos) */
   alListo?: (reloj: Reloj) => void;
+  /** montada pero quieta en su primer cuadro: el reloj no corre hasta que se quite (pre-carga de `/pitch/`) */
+  pausada?: boolean;
   children?: ReactNode;
 }
 
-export function EscenaViva({ escena, parametros, alCambiarBeat, alListo, children }: PropsEscenaViva) {
+export function EscenaViva({ escena, parametros, alCambiarBeat, alListo, pausada = false, children }: PropsEscenaViva) {
+  // dentro de `/pitch/` el contador global lo da el reloj compartido de la presentación, no el de la pestaña
+  const presentacion = useContext(RelojPresentacion);
   const sistema = useReducedMotion();
   const reducido = Boolean(sistema) || parametros.reducido;
   const aviso = useRef(alCambiarBeat);
@@ -58,11 +63,12 @@ export function EscenaViva({ escena, parametros, alCambiarBeat, alListo, childre
         beat: parametros.beat ?? 0,
         auto: parametros.auto,
         reducido,
-        origenPitch,
+        origenPitch: presentacion ? presentacion.origen : origenPitch,
         pitchCongelado: parametros.pitch,
-        alPrimerAvance: () => marcarOrigenPitch(Date.now()),
+        alPrimerAvance: presentacion ? undefined : () => marcarOrigenPitch(Date.now()),
+        presentacion: presentacion !== null,
       }),
-    [escena, parametros, reducido],
+    [escena, parametros, reducido, presentacion],
   );
 
   useLayoutEffect(() => {
@@ -74,6 +80,7 @@ export function EscenaViva({ escena, parametros, alCambiarBeat, alListo, childre
   }, [reloj]);
 
   useEffect(() => {
+    if (pausada) return;
     const visible = () => (document.hidden ? reloj.detener() : reloj.iniciar());
     reloj.iniciar();
     document.addEventListener("visibilitychange", visible);
@@ -81,7 +88,7 @@ export function EscenaViva({ escena, parametros, alCambiarBeat, alListo, childre
       reloj.detener();
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [reloj]);
+  }, [reloj, pausada]);
 
   const valor = useMemo(() => ({ escena, reloj, beat }), [escena, reloj, beat]);
   const Componente = escena.Componente;

@@ -63,6 +63,8 @@ export interface Cuadro {
   desde(i: number): number | null;
   /** segundos desde el primer avance de la presentación (contador global); null si no ha empezado */
   readonly pitch: number | null;
+  /** la escena corre dentro de la presentación encadenada (`/pitch/`): `pitch` es su reloj compartido */
+  readonly presentacion: boolean;
   /** hora de pared (ms epoch) para mostrar horas; fija cuando la escena está congelada */
   readonly ahora: number;
   readonly congelado: boolean;

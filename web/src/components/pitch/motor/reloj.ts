@@ -41,6 +41,8 @@ export interface OpcionesReloj {
   pitchCongelado?: number | null;
   /** primer avance de la escena (el presentador hizo el primer clic) */
   alPrimerAvance?: () => void;
+  /** la escena va dentro de la presentación encadenada: `origenPitch` es el reloj compartido de `/pitch/` */
+  presentacion?: boolean;
 }
 
 /** hora fija para las capturas: 28-nov-2026 10:42:00 local */
@@ -177,6 +179,9 @@ export function crearReloj(op: OpcionesReloj) {
       if (congelado) return op.pitchCongelado ?? t;
       const o = op.origenPitch?.() ?? null;
       return o === null ? null : (op.pared() - o) / 1000;
+    },
+    get presentacion() {
+      return Boolean(op.presentacion);
     },
     get ahora() {
       return congelado ? HORA_CONGELADA + t * 1000 : op.pared();

@@ -3,3 +3,4 @@ export { EscenaViva, useEscena, useCuadro, useValor, useDiscreto, type PropsEsce
 export { crearReloj, lineaDeTiempo, finDeBeat, HORA_CONGELADA, type Reloj, type OpcionesReloj } from "./reloj";
 export { leerParametros, type ParametrosPitch } from "./parametros";
 export { CURVAS, clamp01, mezcla, bezier } from "./curvas";
+export { RelojPresentacion, type RelojCompartido } from "./presentacion";

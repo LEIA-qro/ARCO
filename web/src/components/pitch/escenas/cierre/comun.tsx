@@ -32,7 +32,8 @@ const PITCH_REAL_MIN = 60;
 
 export function segundosPitch(c: Cuadro): number {
   const p = c.pitch;
-  if (p !== null && p >= PITCH_REAL_MIN) return p;
+  // en `/pitch/` el reloj compartido arrancó con el clic del gancho: es el transcurrido real, sin mínimo
+  if (p !== null && (c.presentacion || p >= PITCH_REAL_MIN)) return p;
   return INICIO_CIERRE + c.t;
 }
 
