@@ -165,6 +165,13 @@
           "tipo": "datos",
           "se_ve": "La analogía en dos renglones tipográficos con la misma geometría: arriba, en gris, Comercio y Banco (vuelve «aprobado», tu cuenta se queda); abajo, SEJUVE y Registro Civil (vuelve un sí firmado, tu acta se queda). Sin tarjetas ni terminales dibujadas.",
           "recomendada": false
+        },
+        {
+          "id": "solucion-k",
+          "nombre": "Qué es ARCO · Del expediente sale un sí",
+          "tipo": "hibrida",
+          "se_ve": "Acercamiento al dato: a la izquierda un acta de prueba completa en Registro Civil; llega la pregunta de SEJUVE, se ilumina un solo renglón (la fecha de nacimiento), el resto se apaga y lo único que cruza es un «Sí» enorme, firmado.",
+          "recomendada": false
         }
       ]
     },

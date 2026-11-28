@@ -477,6 +477,23 @@
           "equipos": [],
           "elegida_por": [],
           "recomendada": false
+        },
+        {
+          "id": "solucion-k",
+          "nombre": "Qué es ARCO · Del expediente sale un sí",
+          "tipo": "hibrida",
+          "se_ve": "Acercamiento al dato: a la izquierda un acta de prueba completa en Registro Civil; llega la pregunta de SEJUVE, se ilumina un solo renglón (la fecha de nacimiento), el resto se apaga y lo único que cruza es un «Sí» enorme, firmado.",
+          "pasa": [
+            "El expediente entero, en su dueño",
+            "Llega la pregunta; se lee un renglón y lo demás se apaga",
+            "Cruza una sola palabra: sí, firmado"
+          ],
+          "pieza_real": "nueva (CURP de DATOS_PRUEBA)",
+          "costo": "bajo",
+          "riesgo": "Muestra un acta de prueba en pantalla: lleva el rótulo de simulación y datos que empiezan con XX.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
         }
       ],
       "porque": "Cumple la acotación del guion y aterriza la analogía en una pieza real ya construida; el «Sí» de 7xl se lee desde el fondo.",
