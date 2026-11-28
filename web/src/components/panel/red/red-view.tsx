@@ -5,6 +5,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePanelEvents, useQueryParam } from "../lib/hooks";
+import { usePanelState } from "../lib/panel-state";
 import { Partitura } from "../partitura/partitura";
 import { KpiStrip } from "./kpi-strip";
 import { TxList } from "./tx-list";
@@ -47,6 +48,11 @@ export function RedView() {
   useEffect(() => {
     if (qw && WINDOWS.some((w) => w.v === qw)) setWin(qw);
   }, [qw]);
+  const ps = usePanelState();
+  const breaks = useMemo(
+    () => ps.chainChecks.filter((x) => !x.ok && x.breakTs && x.breakAt).map((x) => ({ ts: x.breakTs as number, seq: x.breakAt as number })).filter((x, i, a) => a.findIndex((y) => y.seq === x.seq) === i),
+    [ps.chainChecks],
+  );
   const selected = sel ? txs.find((t) => t.tx_id === sel || t.tx_id.startsWith(sel)) ?? null : null;
 
   return (
@@ -67,7 +73,7 @@ export function RedView() {
               ))}
             </ToggleGroup>
           </div>
-          <Partitura events={events} windowS={Number(win)} onSelect={setSel} focus={selected ? [selected.tx_id] : null} className="min-h-0 flex-1 px-2 pb-2 md:px-4" />
+          <Partitura events={events} windowS={Number(win)} onSelect={setSel} focus={selected ? [selected.tx_id] : null} breaks={breaks} className="min-h-0 flex-1 px-2 pb-2 md:px-4" />
         </section>
         <aside className="flex max-h-[40vh] min-h-0 flex-col border-t xl:max-h-none xl:w-[22rem] xl:border-t-0 xl:border-l" aria-label="Transacciones">
           <div className="flex items-baseline justify-between px-4 pt-3 pb-2">

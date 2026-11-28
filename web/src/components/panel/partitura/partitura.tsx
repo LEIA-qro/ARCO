@@ -49,6 +49,8 @@ export interface PartituraProps {
   label?: string;
   /** muestra los conteos por carril a la derecha del "ahora" */
   tallies?: boolean;
+  /** rupturas de cadena detectadas: se marcan en el carril de SEJUVE donde estaba la entrada */
+  breaks?: { ts: number; seq: number }[];
 }
 
 interface Layout {
@@ -126,7 +128,7 @@ const shortReason = (r: string | null) => (r && SHORT[r]) || reasonLabel(r);
 
 const fmtTime = (s: number) => new Date(s * 1000).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
-export function Partitura({ events, windowS = 60, onSelect, focus, className, label, tallies = true }: PartituraProps) {
+export function Partitura({ events, windowS = 60, onSelect, focus, className, label, tallies = true, breaks }: PartituraProps) {
   const { ref, size } = useSize<HTMLDivElement>();
   const reduce = useReducedMotion();
   const uid = useId().replace(/:/g, "");
@@ -282,6 +284,9 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
                 })}
                 {markers.map((m) => (
                   <MarkerMark key={m.key} m={m} x={xOf(m.ts)} L={L} />
+                ))}
+                {breaks?.map((b) => (
+                  <BreakMark key={`b${b.seq}`} x={xOf(b.ts) + 10} L={L} seq={b.seq} />
                 ))}
                 {bursts.map((b) => (
                   <BurstBand key={b.key} b={b} x0={xOf(b.from)} x1={xOf(b.to)} L={L} />
@@ -526,6 +531,21 @@ function BurstBand({ b, x0, x1, L }: { b: Burst; x0: number; x1: number; L: Layo
       <rect x={left} y={yC - 4} width={w} height={8} fill={b.blocked ? C.blocked : C.query} />
       <Tag x={left - 8} y={yS + (yC - yS) / 2} text={`Ráfaga ×${b.count}${b.blocked ? ` · ${b.blocked} detenidas` : ""}`} fs={L.fs.tag} tone={b.blocked ? "blocked" : "reply"} />
     </g>
+  );
+}
+
+/** Eslabón partido en el carril de SEJUVE: ahí faltaba la entrada borrada. */
+function BreakMark({ x, L, seq }: { x: number; L: Layout; seq: number }) {
+  const y = L.lane.sejuve.y1 - L.laneH * 0.22;
+  const w = 22;
+  return (
+    <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
+      <rect x={x - w - 3} y={y - 9} width={w} height={18} rx={5} fill={C.blocked} transform={`rotate(-12 ${x - 3} ${y})`} />
+      <rect x={x + 3} y={y - 9} width={w} height={18} rx={5} fill={C.blocked} transform={`rotate(12 ${x + 3} ${y})`} />
+      <text x={x + w + 12} y={y + 6} fontSize={L.fs.tag} fontWeight={700} fill={C.blocked}>
+        seq {seq} borrada
+      </text>
+    </motion.g>
   );
 }
 

@@ -134,6 +134,7 @@ function bump() {
 
 /** Entradas visibles de un nodo (lo que hay hoy en su base), en orden de seq. */
 export function ledgerEntries(node: LedgerNode): AuditEntry[] {
+  ensureSubscribed();
   if (getPanelStore().source === "hub") return node === "sejuve" ? hubEntries ?? [] : [];
   const L = ledgers[node];
   return L.entries.filter((e) => !L.deleted.has(e.seq));
@@ -169,6 +170,7 @@ export function useHubAudit() {
  * ningún evento (por eso el mapa no cambia). Devuelve el seq borrado.
  */
 export function tamperDelete(node: LedgerNode, tx_id: string): number | null {
+  ensureSubscribed();
   const L = ledgers[node];
   const hit = L.entries.filter((e) => "tx_id" in e && e.tx_id === tx_id && !L.deleted.has(e.seq));
   if (!hit.length) return null;
@@ -198,6 +200,13 @@ export interface ChainResult {
   recomputed: boolean;
   /** qué lo detectó: el encadenado de hashes o el punto atestiguado por el testigo */
   by: "cadena" | "testigo" | null;
+  /** hora (s) de la entrada que falta, para marcarla en la partitura */
+  breakTs: number | null;
+}
+
+function tsOf(node: LedgerNode, seq: number | undefined): number | null {
+  if (seq === undefined) return null;
+  return ledgers[node].entries.find((e) => e.seq === seq)?.ts ?? null;
 }
 
 export function verifyChain(node: LedgerNode): ChainResult {
@@ -211,7 +220,7 @@ export function verifyChain(node: LedgerNode): ChainResult {
     if (bad) {
       const missing: number[] = [];
       for (let s = prevSeq + 1; s < e.seq; s++) missing.push(s);
-      return { node, ok: false, checked: entries.length, first: entries[0]?.seq ?? 0, last: entries[entries.length - 1]?.seq ?? 0, breakAt: e.seq, missing, recomputed, by: "cadena" };
+      return { node, ok: false, checked: entries.length, first: entries[0]?.seq ?? 0, last: entries[entries.length - 1]?.seq ?? 0, breakAt: e.seq, missing, recomputed, by: "cadena", breakTs: tsOf(node, missing[0] ?? e.seq) };
     }
     prevHash = hash;
     prevSeq = e.seq;
@@ -220,9 +229,9 @@ export function verifyChain(node: LedgerNode): ChainResult {
   if (w && !entries.some((e) => e.seq === w.seq && e.hash === w.hash)) {
     const missing: number[] = [];
     for (let s = prevSeq + 1; s <= w.seq; s++) missing.push(s);
-    return { node, ok: false, checked: entries.length, first: entries[0]?.seq ?? 0, last: entries[entries.length - 1]?.seq ?? 0, breakAt: missing[0] ?? w.seq, missing, recomputed, by: "testigo" };
+    return { node, ok: false, checked: entries.length, first: entries[0]?.seq ?? 0, last: entries[entries.length - 1]?.seq ?? 0, breakAt: missing[0] ?? w.seq, missing, recomputed, by: "testigo", breakTs: tsOf(node, missing[0] ?? w.seq) };
   }
-  return { node, ok: true, checked: entries.length, first: entries[0]?.seq ?? 0, last: entries[entries.length - 1]?.seq ?? 0, breakAt: null, missing: [], recomputed, by: null };
+  return { node, ok: true, checked: entries.length, first: entries[0]?.seq ?? 0, last: entries[entries.length - 1]?.seq ?? 0, breakAt: null, missing: [], recomputed, by: null, breakTs: null };
 }
 
 export interface ReconRow {
@@ -256,6 +265,7 @@ export function reconcile(): ReconRow[] {
 
 /** Último punto de control "atestiguado" (testigo externo, C21) de un nodo. */
 export function checkpoint(node: LedgerNode) {
+  ensureSubscribed();
   const cp = witness[node];
   if (!cp) return null;
   const still = ledgerEntries(node).some((e) => e.seq === cp.seq && e.hash === cp.hash);

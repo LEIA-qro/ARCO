@@ -43,7 +43,7 @@ export function useIntegrity(node: LedgerNode = "sejuve"): IntegrityController {
       setResult(r);
       setRecon(reconcile());
       setRunning(false);
-      setPanelState((s) => ({ chainChecks: [...s.chainChecks, { at: Date.now(), ok: r.ok, checked: r.checked, breakAt: r.breakAt }] }));
+      setPanelState((s) => ({ chainChecks: [...s.chainChecks, { at: Date.now(), ok: r.ok, checked: r.checked, breakAt: r.breakAt, breakTs: r.breakTs }] }));
       return r;
     },
     [node],
@@ -111,7 +111,7 @@ export function ChainRibbon({ node = "sejuve", result, sweeping, max = 28 }: { n
             )}
             {!gone && !broken && <rect x={lx + w * 0.3} y={cy - 4} width={w * 0.4} height={8} rx={4} fill="var(--background)" />}
             {(i % 4 === 0 || broken || gone) && (
-              <text x={lx + w / 2} y={cy + 36} fontSize={13} textAnchor="middle" fill={broken || gone ? "var(--blocked)" : "var(--muted-foreground)"} className="font-mono" fontWeight={broken || gone ? 700 : 400}>
+              <text x={i === shown.length - 1 ? lx + w : lx + w / 2} y={cy + 36} fontSize={13} textAnchor={i === shown.length - 1 ? "end" : "middle"} fill={broken || gone ? "var(--blocked)" : "var(--muted-foreground)"} className="font-mono" fontWeight={broken || gone ? 700 : 400}>
                 {gone ? `${x.seq} borrada` : x.seq}
               </text>
             )}

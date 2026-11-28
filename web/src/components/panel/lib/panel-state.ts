@@ -53,6 +53,8 @@ export interface ChainCheck {
   ok: boolean;
   checked: number;
   breakAt: number | null;
+  /** hora (s) de la entrada que falta */
+  breakTs?: number | null;
 }
 
 export interface PanelState {

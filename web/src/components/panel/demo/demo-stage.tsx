@@ -71,6 +71,10 @@ export function DemoStage() {
   // el escenario muestra solo lo de esta sesión: antes de correr, la partitura está quieta
   const [mountedAt] = useState(() => Date.now());
   const since = (s.sessionStart ?? mountedAt) / 1000 - 1;
+  const breaks = useMemo(
+    () => s.chainChecks.filter((x) => !x.ok && x.breakTs && x.breakAt).map((x) => ({ ts: x.breakTs as number, seq: x.breakAt as number })).filter((x, i, a) => a.findIndex((y) => y.seq === x.seq) === i),
+    [s.chainChecks],
+  );
   const stageEvents = useMemo(() => events.filter((e) => e.ts >= since), [events, since]);
 
   // las acciones del guion siempre ven los controladores más recientes
@@ -257,7 +261,7 @@ export function DemoStage() {
           <div className="px-4 pt-3 pb-1">
             <MetaSign />
           </div>
-          <Partitura events={stageEvents} windowS={step === LAST ? 150 : 45} focus={focus} className="min-h-0 flex-1 px-2 pb-1" />
+          <Partitura events={stageEvents} windowS={step === LAST ? 150 : 45} focus={focus} breaks={breaks} className="min-h-0 flex-1 px-2 pb-1" />
         </section>
       </div>
       <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t bg-background px-5 py-3 md:px-8">
