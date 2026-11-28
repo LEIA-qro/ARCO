@@ -9,7 +9,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from . import config, crypto
-from .util import b64, ub64
+from .util import b64, private_dir, ub64, write_private
 
 FILES = {"ed25519": "ed25519.key", "x25519": "x25519.key", "mlkem768": "mlkem768.key"}
 LENGTHS = {"ed25519": 32, "x25519": 32, "mlkem768": crypto.DK_LEN}
@@ -39,9 +39,9 @@ def generate() -> NodeKeys:
 
 
 def save(directory: Path, keys: NodeKeys) -> None:
-    directory.mkdir(parents=True, exist_ok=True)
+    private_dir(directory)
     for field, name in FILES.items():
-        (directory / name).write_bytes(getattr(keys, field))
+        write_private(directory / name, getattr(keys, field))
 
 
 def exist(directory: Path) -> bool:

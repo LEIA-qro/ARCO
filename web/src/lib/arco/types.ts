@@ -128,9 +128,13 @@ export interface CustodianAllow {
   /** Llave = `predicates.result_key()`: p. ej. `edad_en_rango_18_29`, `cuenta_activa_en_municipio`. */
   result: Record<string, boolean>;
   tx_id: string;
-  /** JWS compacto del custodio (hoy `STUB-UNSIGNED.<payload>`). */
+  /** JWS compacto (EdDSA) del custodio, ya verificado por el nodo de SEJUVE con la llave del registro. */
   assertion: string;
-  subject_salt: string;
+  /** Claims de esa aserción: emisor y segundos epoch de firma y vencimiento (UNS-02, #113). */
+  iss: NodeId;
+  iat: number;
+  exp: number;
+  // Sin `subject_salt`: se queda en expedientes.db (#15, D6 de doc/qa/politica-legal-seudonimos.md).
 }
 
 /** `node/client.py` · query_custodian(), rama deny (la respuesta HTTP es 200). */
