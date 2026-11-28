@@ -3,7 +3,7 @@
  * Piezas propias del momento «piloto» (viabilidad). Solo las usan las escenas de esta carpeta.
  *
  * La cifra: 21.3 % de los queretanos tiene de 18 a 29 años (CIJ, diagnóstico sociodemográfico de
- * Querétaro sobre el Censo 2020 de INEGI; doc/pitch-analytics.md, beat 5). En pantalla se dice «más de
+ * Querétaro sobre el Censo 2020 de INEGI; archivo:doc/pitch-analytics.md, beat 5). En pantalla se dice «más de
  * 1 de cada 5»: cinco figuras con una encendida dirían 20 % exacto.
  */
 import { motion, useTransform, type MotionValue } from "motion/react";

@@ -9,7 +9,7 @@
 import type { ComponentType } from "react";
 
 /**
- * Los momentos del pitch, en orden (los mismos de doc/design/pitch/ideas/escenas.json). Los nueve
+ * Los momentos del pitch, en orden (los mismos de web/src/components/pitch/escenas.json). Los nueve
  * primeros son los 3:00; `ficha` (la ficha técnica para las preguntas) va después del cierre y fuera
  * del tiempo: no tiene elegida en `archivo.ts`, y la presentación la encadena como anexo
  * (`presentacion/secuencia.ts`, `ANEXO`).

@@ -146,8 +146,8 @@ describe("kinds y reasons", () => {
   });
 });
 
-describe("ISO 27001 (doc/cumplimiento.md)", () => {
-  const doc = read("doc/cumplimiento.md");
+describe("ISO 27001 (documentation/cumplimiento.md)", () => {
+  const doc = read("documentation/cumplimiento.md");
   const section = doc.slice(doc.indexOf("## Controles del Anexo A"), doc.indexOf("## Contenido de `evidencia.zip`"));
   const inTable = new Set([...section.matchAll(/^\| \*\*([^|]+?)\*\*/gm)].flatMap((m) => m[1].match(/A\.\d+\.\d+/g) ?? []));
   // todo literal "A.x.y" en node/: iso=[...] en emit(), y listas pasadas a incident()
@@ -159,7 +159,7 @@ describe("ISO 27001 (doc/cumplimiento.md)", () => {
   });
 
   it("cada control con texto está en la tabla (no se inventa ninguno)", () => {
-    for (const c of Object.keys(ISO_LABELS)) expect(inTable.has(c), `${c} no está en doc/cumplimiento.md`).toBe(true);
+    for (const c of Object.keys(ISO_LABELS)) expect(inTable.has(c), `${c} no está en documentation/cumplimiento.md`).toBe(true);
   });
 
   it("cada control de la tabla tiene texto", () => {

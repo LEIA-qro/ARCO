@@ -134,7 +134,7 @@ export interface CustodianAllow {
   iss: NodeId;
   iat: number;
   exp: number;
-  // Sin `subject_salt`: se queda en expedientes.db (#15, D6 de doc/qa/politica-legal-seudonimos.md).
+  // Sin `subject_salt`: se queda en expedientes.db (#15, D6 de archivo:doc/qa/politica-legal-seudonimos.md).
 }
 
 /** `node/client.py` · query_custodian(), rama deny (la respuesta HTTP es 200). */

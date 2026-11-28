@@ -81,7 +81,7 @@ describe("Neon Arc Flight", () => {
     }
   });
   it("conserva el color propio de cada sede en su pin y durante su activación", () => {
-    const catalogo = JSON.parse(readFileSync("../doc/design/mapa/dependencias.json", "utf8")) as { id: string }[];
+    const catalogo = JSON.parse(readFileSync("src/components/mapa/dependencias.json", "utf8")) as { id: string }[];
     expect(ids.map((id) => id.replace("_", "-")).sort()).toEqual(catalogo.map((s) => s.id).sort());
     expect(new Set(ids.map((id) => SEDES_VUELO[id].color)).size).toBe(ids.length);
     for (const id of ids) for (const v of vuelos) {

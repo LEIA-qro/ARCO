@@ -2,7 +2,7 @@ import type { Grupo } from "./tipos";
 
 /**
  * Preguntas técnicas: cómo está hecho ARCO. Fuentes: README, la ficha técnica del pitch
- * (`escenas/ficha/ficha-a.tsx`) y `doc/qa/preguntas-jurado-borrador.md` (secciones C y D).
+ * (`escenas/ficha/ficha-a.tsx`) y `archivo:doc/qa/preguntas-jurado-borrador.md` (secciones C y D).
  * Solo describe lo que corre hoy en `main`; lo que es diseño va en futuro.
  */
 export const FAQ_TECNICAS: readonly Grupo[] = [

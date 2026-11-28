@@ -20,7 +20,7 @@
  *   eventos de los nodos (solo metadatos: `HubEvent`, sin valores ni CURP). No decide ni consulta.
  * - Rust: `arco_core` (sobre y JWS; `common/native.py` cae a Python si no está instalado). TOTP con
  *   `pyotp` y contraseña Argon2 (`node/auth.py`); ALTCHA en el nodo (`node/captcha.py`).
- * - Despliegue: EC2 con Docker y Caddy (`common/relay.py`, `doc/qa/captcha-modelo-amenaza.md`).
+ * - Despliegue: EC2 con Docker y Caddy (`common/relay.py`, `documentation/captcha.md`).
  *
  * Logos: `./logos.ts` (de simple-icons, `scripts/pitch-logos.mjs`), en el color del texto. AWS no está en
  * simple-icons: va como palabra. El glifo de SEJUVE es el de `../piloto/dependencias`.

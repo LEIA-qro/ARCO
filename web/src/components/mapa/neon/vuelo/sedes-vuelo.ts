@@ -1,4 +1,4 @@
-// Catálogo de presentación de Acceso, contrastado con doc/design/mapa/dependencias.json.
+// Catálogo de presentación de Acceso, contrastado con web/src/components/mapa/dependencias.json.
 // Las posiciones separan los pines en la maqueta. No sustituyen las coordenadas oficiales.
 export const SEDES_VUELO = {
   sejuve: { rotulo: "SEJUVE", color: "#22ddca", x: 213, y: 676, alto: 47, ancho: 20, fondo: 17, rumbo: -39 },

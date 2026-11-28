@@ -19,7 +19,7 @@ import hero from "./hero.module.css";
  * Textos que flotan sobre el mapa del inicio. Cada momento es un bloque sin posición propia: la página
  * lo coloca sobre el mapa y el mapa ancla, para esa sección, un instante del guion (guion.ts, MOMENTOS).
  * La historia va del problema a lo que es ARCO y a lo que deja; no narra la consulta paso a paso (eso
- * lo hace el mapa). Cifras: solo las de doc/pitch-analytics.md, con su fuente. Datos sintéticos.
+ * lo hace el mapa). Cifras: solo las de archivo:doc/pitch-analytics.md, con su fuente. Datos sintéticos.
  */
 
 /** Botón principal: mismo peso que el de la pantalla de acceso (marino; claro en oscuro). */
@@ -135,7 +135,7 @@ function Copias({ reverse }: { reverse?: boolean }) {
   );
 }
 
-/** Hoy: el problema. Cifra de doc/pitch-analytics.md (beat 1), con su fuente. */
+/** Hoy: el problema. Cifra de archivo:doc/pitch-analytics.md (beat 1), con su fuente. */
 export function MomentoHoy() {
   return (
     <Lienzo className={DOS_COLUMNAS}>
@@ -232,7 +232,7 @@ export function MomentoDeja() {
   );
 }
 
-/** Cierre: por qué importa. Cifras de doc/pitch-analytics.md (beat 3), cada una con su fuente y cohorte. */
+/** Cierre: por qué importa. Cifras de archivo:doc/pitch-analytics.md (beat 3), cada una con su fuente y cohorte. */
 export function MomentoCierre() {
   return (
     <Lienzo className={DOS_COLUMNAS}>

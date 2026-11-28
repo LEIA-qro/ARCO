@@ -4,7 +4,7 @@
 - **Dónde va:** en el login de funcionarios (`/acceso`) y en la identificación ciudadana (`/mis-datos`).
 - **Cómo corre:** el nodo emite y verifica los desafíos (biblioteca `altcha` de PyPI, `node/captcha.py`). La web los resuelve con el widget oficial (`<altcha-widget>`, paquete npm `altcha`) en un Web Worker del mismo origen.
 - **Sin terceros:** no interviene ningún servicio externo. Funciona sin internet y cumple la CSP estricta del hub.
-- **Dónde encaja:** es una capa de [seguridad.md](../seguridad.md) (web y login), no el control principal.
+- **Dónde encaja:** es una capa de [seguridad.md](seguridad.md) (web y login), no el control principal.
 
 **Por qué no reCAPTCHA, hCaptcha o Turnstile:** los tres cargan scripts y verifican en servidores de Google o Cloudflare. Eso rompe la demo sin internet. También manda la IP, las cookies y el comportamiento de quien visita a un tercero, justo en la pantalla donde se teclea la CURP, y obliga a abrir la CSP a dominios externos. ALTCHA es un producto reconocido sin esas tres pegas.
 

@@ -1,7 +1,7 @@
 """Synthetic legacy databases for the custodian nodes (A.8.33: no real data).
 
 The people are made up, but their shape comes from public sources, so the demo behaves like
-Querétaro does (doc/datos-fuentes.md):
+Querétaro does (documentation/datos-fuentes.md):
 
 - Ages and sex: INEGI, Censo de Población y Vivienda 2020, Querétaro, presentación de
   resultados (0-17: 29.6 %, 18-29: 21.3 %, 30-59: 38.7 %, 60+: 10.1 %; 48.8 % men).
@@ -69,7 +69,7 @@ DEMO_ACTAS = [("XXAA050312HQTXXXA1", "2005-03-12"), ("XXAB900101MQTXXXA2", "1990
 DEMO_CUENTAS = [("100200300", "Querétaro", 1), ("100200301", "Corregidora", 1)]
 # XXAC060606HQTXXXA3 and cuenta 100200999 are deliberately absent ("no encontrado").
 
-# Demo people, one per outcome, with CURPs built by the rules (doc/demo-personas.md).
+# Demo people, one per outcome, with CURPs built by the rules (documentation/demo-personas.md).
 PERSONAS = [
     {"clave": "elegible", "nombres": "MARIANA", "ap1": "LÓPEZ", "ap2": "RAMÍREZ", "sexo": "M",
      "nacimiento": date(2003, 8, 14), "municipio": "Querétaro", "cuenta": "100200310", "activa": 1,

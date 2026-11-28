@@ -1,6 +1,6 @@
 # Cómo trabajamos (PRs)
 
-Esto es solo el flujo de Git. Cómo instalar y correr el proyecto está en [doc/operacion.md](doc/operacion.md).
+Esto es solo el flujo de Git. Cómo instalar y correr el proyecto está en [documentation/operacion.md](documentation/operacion.md).
 
 ## Setup (una vez por laptop)
 

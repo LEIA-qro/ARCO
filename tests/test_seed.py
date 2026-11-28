@@ -1,4 +1,4 @@
-"""The synthetic seed follows the public sources it cites (doc/datos-fuentes.md)."""
+"""The synthetic seed follows the public sources it cites (documentation/datos-fuentes.md)."""
 import random
 import sqlite3
 from datetime import date

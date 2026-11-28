@@ -496,7 +496,7 @@
             "Entra el lockup",
             "Corte a la demo hacia 1:00"
           ],
-          "pieza_real": "doc/brand/final/arco-lockup.svg",
+          "pieza_real": "web/public/brand/arco-lockup.svg",
           "costo": "bajo",
           "riesgo": "Pierde la metáfora que entiende Finanzas; solo sirve como recorte de emergencia (−8 a −10 s).",
           "equipos": [
@@ -1235,7 +1235,7 @@
             "Fundido al lockup «Verificar sin copiar»",
             "El contador sigue corriendo, chico, bajo el logo durante el Q&A"
           ],
-          "pieza_real": "el mismo contador del gancho; doc/brand/final/arco-lockup.svg",
+          "pieza_real": "el mismo contador del gancho; web/public/brand/arco-lockup.svg",
           "costo": "bajo",
           "riesgo": "«Casi 2 millones» no cuadra con el contador real; hay que cambiar la frase o mostrar la meta.",
           "equipos": [

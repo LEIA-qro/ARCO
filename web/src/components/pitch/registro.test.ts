@@ -9,7 +9,7 @@ import { MOMENTOS_PITCH } from "./tipos";
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", style: {}, variable: "" }) }));
 
 const RAIZ = resolve(__dirname, "../../../..");
-const ideas = JSON.parse(readFileSync(join(RAIZ, "doc/design/pitch/ideas/escenas.json"), "utf8"));
+const ideas = JSON.parse(readFileSync(join(RAIZ, "web/src/components/pitch/escenas.json"), "utf8"));
 
 describe("registro de escenas del pitch", () => {
   it("el catálogo de la web es el de escenas.json (regenera con node scripts/pitch-catalogo.mjs)", () => {

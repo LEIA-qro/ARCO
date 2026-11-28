@@ -6,7 +6,7 @@
  */
 import { cn } from "cn";
 
-/** INEGI, ENCIG 2025 (doc/pitch-analytics.md): Querétaro, 1.er lugar nacional */
+/** INEGI, ENCIG 2025 (archivo:doc/pitch-analytics.md): Querétaro, 1.er lugar nacional */
 export const CIFRA = { qro: 12.6, nacional: 9.5 } as const;
 export const FUENTE_ENCIG = "INEGI, ENCIG 2025 · población de 18 años y más en ciudades de 100 mil habitantes o más";
 

@@ -19,7 +19,7 @@ export const DEPENDENCIAS = ["SEJUVE", "Registro Civil", "CEA", "Secretaría de 
 /** otras dependencias estatales, con las siglas del mapa (`mapa/neon/vuelo/sedes-vuelo.ts`): las que siguen */
 export const SIGUIENTES = ["DIF", "AMEQ", "USEBEQ", "SEGOB", "SEDEQ", "SESEQ", "SSC"] as const;
 
-/** la voz del guion (doc/pitch.md, 2:35–3:00): parte 1 = la primera razón; parte 2 = la segunda y la tercera */
+/** la voz del guion (archivo:doc/pitch.md, 2:35–3:00): parte 1 = la primera razón; parte 2 = la segunda y la tercera */
 export const VOZ_1 = "Y es viable: corre sobre los sistemas que el estado ya usa…";
 export const VOZ_2 = "(clic) …se conecta encima de ellos, y es modular: cada institución se suma sin detener a las demás. (clic: vuelve el contador)";
 

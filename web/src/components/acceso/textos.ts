@@ -1,4 +1,4 @@
-/** Textos exactos de doc/design/login/DISENO.md §2.3–§2.5. Un solo lugar, para que no se desvíen. */
+/** Textos exactos de archivo:doc/design/login/DISENO.md §2.3–§2.5. Un solo lugar, para que no se desvíen. */
 import type { AuthErrorCode } from "./servicio";
 
 export const T = {

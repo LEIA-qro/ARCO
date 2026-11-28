@@ -82,7 +82,7 @@ El proxy del hub sí pasa el cuerpo entre la pantalla del funcionario y SEJUVE (
 | `/auditoria` | auditor | Carga un `evidencia.zip`, recalcula los SHA-256, el encadenado y el último punto de control |
 | `/pitch` | el equipo | La presentación de 3 minutos, hecha en la misma web |
 
-Los permisos por rol salen de una sola tabla (`web/src/lib/permisos/`, basada en `doc/qa/matriz-permisos-roles.md`). La web puede correr contra el hub (`?fuente=hub`, datos reales) o en simulación, sin backend, con un rótulo de demostración. El backend solo tiene cuatro roles (`operador_tramite`, `supervisor_area`, `dpo`, `admin_nodo`). Los demás roles de la web (ciudadano, firmante, auditor, ciberseguridad) existen solo en la simulación.
+Los permisos por rol salen de una sola tabla (`web/src/lib/permisos/matriz.ts`). La web puede correr contra el hub (`?fuente=hub`, datos reales) o en simulación, sin backend, con un rótulo de demostración. El backend solo tiene cuatro roles (`operador_tramite`, `supervisor_area`, `dpo`, `admin_nodo`). Los demás roles de la web (ciudadano, firmante, auditor, ciberseguridad) existen solo en la simulación.
 
 ## Estructura del código
 
@@ -102,4 +102,4 @@ Los permisos por rol salen de una sola tabla (`web/src/lib/permisos/`, basada en
 
 La demo corre como procesos de Python en una laptop. La versión pública en https://arco-mexico.site corre en un servidor EC2 con Docker y Caddy como único proxy (la configuración del servidor no está en este repo). En producción el diseño prevé una máquina virtual por dependencia en el Centro de Datos del estado, operada por la STI, con una vista de solo lectura sobre la base de cada dependencia, llaves en un HSM, NTP del Centro de Datos y el proveedor de identidad del estado en lugar de las cuentas locales.
 
-Las referencias a `BLUEPRINT` (secciones, filas, C1–C35) en los comentarios del código apuntan al documento de diseño original, que se conserva junto con las notas del equipo en la etiqueta [`archivo-2026-11-28`](https://github.com/LEIA-qro/hackaton-cripto-2026/tree/archivo-2026-11-28).
+Las referencias a `BLUEPRINT` (secciones, filas, C1–C35) y a rutas `archivo:doc/…` en los comentarios del código apuntan al documento de diseño original y a las notas del equipo, que se conservan en la rama [`archivo`](https://github.com/LEIA-qro/hackaton-cripto-2026/tree/archivo) (`git show archivo:doc/…`).

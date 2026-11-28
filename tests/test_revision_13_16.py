@@ -1,4 +1,4 @@
-"""Quality review of #13-#16: each test pins a finding from doc/team/santiago/2026-11-28-0205-*.md."""
+"""Quality review of #13-#16: each test pins a finding from archivo:doc/team/santiago/2026-11-28-0205-*.md."""
 import asyncio
 
 import httpx

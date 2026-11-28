@@ -117,7 +117,7 @@ export const CONTROL: Partial<Record<(typeof ARCHIVOS)[number], string>> = {
   "pentest_report.html": "A.8.29",
 };
 
-/** la única cifra externa del momento (doc/pitch-analytics.md) y su fuente */
+/** la única cifra externa del momento (archivo:doc/pitch-analytics.md) y su fuente */
 export const FUENTE_IBM = "IBM y Ponemon Institute, Cost of a Data Breach Report 2024";
 
 /** lo que la tabla de controles no cubre: incidentes.json es la bitácora de vulneraciones (BLUEPRINT §4) */

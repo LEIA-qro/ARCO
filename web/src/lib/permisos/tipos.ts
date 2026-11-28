@@ -1,5 +1,5 @@
 /**
- * Tipos del modelo de permisos (doc/qa/matriz-permisos-roles.md, "la matriz"). Sin React: solo el
+ * Tipos del modelo de permisos (archivo:doc/qa/matriz-permisos-roles.md, "la matriz"). Sin React: solo el
  * tipo del icono de una vista. Las tablas viven en `matriz.ts` y `vistas.ts`; las funciones en
  * `derivar.ts`.
  */
