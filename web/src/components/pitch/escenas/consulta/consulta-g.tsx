@@ -11,7 +11,8 @@
  *   3 · captura folio, CURP y cuenta
  *   4 · «Verificar»: salen las dos consultas y llegan los dos «sí» firmados
  *   5 · consulta a la Secretaría de Finanzas, fuera del trámite: bloqueada por política
- *   6 · corte a `/mis-datos/`: la persona ve las tres consultas (dos atendidas, una bloqueada)
+ *   6 · corte a `/mis-datos/`: así lo ve la persona. Una sola incidencia, grande: el intento bloqueado
+ *       (aquí la página va más grande que en el producto y sin lo que no es la incidencia)
  *
  * La página del panel es una captura de la app en una ventana de 1280×720 (escala 1.5), montada con
  * el arnés `panel-real`. Todo lo que se lee es del producto: del pitch solo es el cursor. No hay texto
@@ -34,7 +35,7 @@ import { LIENZO, type Region } from "../../lienzo";
 import { Camara, CursorFantasma, Rotulo, entreRegiones, escrito, type Parada } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
 import { CODIGO_PRUEBA, HALO_MAPA, LoginReal, USUARIO_PRUEBA, type FaseAcceso, type FocoAcceso, type PuntosAcceso } from "../acceso-real";
-import { ALTO_MIS_DATOS, ANILLO, CuerpoMisDatos, CuerpoVerificar, PaginaReal, SEL_VERIFICAR, SESION_FUNCIONARIA, TRAMITE, controladorGuion, useConsultasDeLaPersona, usePuntos, type CajaPunto } from "../panel-real";
+import { ALTO_MIS_DATOS, ANILLO, CuerpoMisDatos, ESCALA_INCIDENCIA, SOLO_INCIDENCIA, CuerpoVerificar, PaginaReal, SEL_VERIFICAR, SESION_FUNCIONARIA, TRAMITE, controladorGuion, useConsultasDeLaPersona, usePuntos, type CajaPunto } from "../panel-real";
 import { Capa } from "./comun";
 
 const BEATS = [
@@ -272,8 +273,8 @@ function ConsultaG() {
         <Capa o={(q) => q.rampa(B.misDatos, T.corte[0] + 0.15, T.corte[1], "inOut")}>
           {/* plano completo y quieto: se ve el encabezado real («Mis datos»), que dice de quién es la pantalla */}
           <Camara region={() => LIENZO}>
-            <PaginaReal nombre="mis-datos" ruta="/mis-datos" sesion={null} marco="libre" className={ALTO_MIS_DATOS}>
-              <CuerpoMisDatos consultas={consultas} />
+            <PaginaReal nombre="mis-datos" ruta="/mis-datos" sesion={null} marco="libre" escala={ESCALA_INCIDENCIA} className={`${ALTO_MIS_DATOS} ${SOLO_INCIDENCIA}`}>
+              <CuerpoMisDatos consultas={consultas} soloBloqueada />
             </PaginaReal>
           </Camara>
         </Capa>
