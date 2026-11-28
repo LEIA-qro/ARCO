@@ -167,10 +167,12 @@ async function mockVerify(req: VerifyRequest, onPartial: (c: CustodianId, o: Cus
 
 // ---------------------------------------------------------------- hub real
 
-function fromResult(r: CustodianResult | undefined): CustodianOutcome {
+/** Exportada para las pruebas. */
+export function fromResult(r: CustodianResult | undefined): CustodianOutcome {
   if (!r) return { status: "skipped" };
   if (r.status === "skipped") return { status: "skipped" };
   if (r.status === "deny") return { status: "deny", code: r.code, tx_id: r.tx_id };
+  if (r.status === "unavailable") return { status: "unavailable" }; // ese custodio no contestó; los demás sí
   const [key, value] = Object.entries(r.result)[0] ?? ["", false];
   // iat/exp vienen de la aserción que el nodo de SEJUVE ya verificó (node/client.py, rama allow)
   return { status: "allow", key, value: Boolean(value), tx_id: r.tx_id, assertion: r.assertion, signedAt: r.iat * 1000, expiresAt: r.exp * 1000 };
