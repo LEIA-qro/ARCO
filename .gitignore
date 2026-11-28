@@ -48,3 +48,6 @@ arco_core/target/
 
 # Everything generated per node/authority/witness under data/ (code in data/*.py stays tracked)
 data/*/
+
+# Despliegue a AWS: scripts locales, nunca al repo público
+infra/
