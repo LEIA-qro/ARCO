@@ -163,10 +163,14 @@ export function PantallaAcceso() {
                   <TabsTrigger value="acceso" className="h-10 flex-none px-0 text-sm">
                     {T.accesoTab}
                   </TabsTrigger>
-                  {/* Demo como botón: azul y con recuadro, para que se vea desde el primer vistazo */}
+                  {/* Demo como botón: azul relleno con un brillo en el borde, para que se vea al primer vistazo */}
                   <TabsTrigger
                     value="demo"
-                    className="h-8 flex-none self-center rounded-md border-signal! px-3.5 text-sm text-signal-ink! after:hidden hover:bg-signal/10 dark:text-signal! data-active:bg-signal/15!"
+                    className="h-8 flex-none self-center rounded-md border-transparent! px-3.5 text-sm font-semibold text-signal-foreground! after:hidden hover:brightness-110 data-active:shadow-[0_0_18px_-4px_var(--signal)]!"
+                    style={{
+                      background:
+                        "linear-gradient(var(--signal), var(--signal)) padding-box, linear-gradient(135deg, rgb(255 255 255 / 0.95), var(--signal) 32%, var(--signal) 68%, rgb(255 255 255 / 0.55)) border-box",
+                    }}
                   >
                     {T.demoTab}
                   </TabsTrigger>
