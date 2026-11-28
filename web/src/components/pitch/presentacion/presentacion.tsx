@@ -29,7 +29,6 @@ import { AVANZA, RETROCEDE, alternarPantallaCompleta } from "./teclas";
 import { useTemaPitch } from "./tema";
 
 export const RUTA_PRESENTADOR = "/pitch/presentador/";
-const RUTA_LABORATORIO = "/pitch/laboratorio/";
 
 /** el cursor, el indicador y los enlaces se esconden tras este tiempo sin mover el puntero */
 const QUIETO_MS = 2000;
@@ -282,9 +281,6 @@ function Escenario({ arranque }: { arranque: Arranque }) {
             >
               Vista de presentador
             </a>
-            <Link href={RUTA_LABORATORIO} className={ENLACE} prefetch={false}>
-              Laboratorio de escenas
-            </Link>
           </nav>
         )}
       </div>

@@ -7,7 +7,7 @@ Opciones de escena: `escenas.json` (de ahí sale `catalogo.json` con `node scrip
 
 `/pitch/` es la presentación: las escenas de `presentacion/secuencia.ts` encadenadas de principio a fin, para el
 proyector. `/pitch/presentador/` es la vista de quien habla (otra ventana del MISMO navegador, en la laptop).
-`/pitch/laboratorio/` sigue siendo la galería de opciones, una escena a la vez.
+El laboratorio de opciones (`/pitch/laboratorio/`) se quitó; las escenas no elegidas siguen en `escenas/` y en `archivo.ts`.
 
 1. Abre `/pitch/` y llévala al proyector; `F` la pone en pantalla completa. Queda en negro con la marca.
 2. `P` (o el enlace que sale al mover el puntero) abre la vista de presentador. Déjala en la laptop.
@@ -338,10 +338,9 @@ sostiene hasta 19.1 s; resumen 21.63 s (`MOMENTOS.resumen`, `T_QUIETO`); vuelta 
 
 Con la demo corriendo, el hub sirve la web compilada con su CSP exacta:
 - Presentación: http://127.0.0.1:8787/pitch/ (vista de presentador: `/pitch/presentador/`).
-- Galería del laboratorio: http://127.0.0.1:8787/pitch/laboratorio/
-- Una escena: `/pitch/laboratorio/?escena=gancho-a`, y congelada en un instante: `&t=8`.
+- Una escena: `/pitch/?escena=gancho-a`, y congelada en un instante: `&t=8`.
 
-Parámetros del laboratorio: `?t=<s>` congela · `?beat=N` arranca en N · `?auto=1` corre sola · `?pitch=<s>` segundos de presentación
+Parámetros: `?t=<s>` congela · `?beat=N` arranca en N · `?auto=1` corre sola · `?pitch=<s>` segundos de presentación
 para los contadores globales con `?t=` · `?tema=claro|oscuro` · `?zonas=1` · `?movimiento=reducido`.
 Teclas: → espacio AvPág Enter clic = siguiente · ← RePág Retroceso = anterior · ↑/↓ otra opción del momento ·
 A automático · F pantalla completa · Inicio/Fin · Esc galería. El hash (`#gancho-a-3`) guarda el beat.
