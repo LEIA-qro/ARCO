@@ -122,11 +122,11 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
         spellCheck={false}
         inputMode={f === "cuenta" ? "numeric" : "text"}
         aria-invalid={Boolean(err) || undefined}
-        aria-describedby={hint ? `${id}-d` : undefined}
+        aria-describedby={[hint && `${id}-d`, err && `${id}-e`].filter(Boolean).join(" ") || undefined}
         className={`h-11 font-mono text-base tracking-wide md:text-base ${masked ? "placeholder:text-foreground/70" : ""}`}
       />
       {hint && <FieldDescription id={`${id}-d`}>{hint}</FieldDescription>}
-      {err && <FieldError>{err}</FieldError>}
+      {err && <FieldError id={`${id}-e`}>{err}</FieldError>}
     </Field>
   );
 }
@@ -422,7 +422,7 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
             className={`rounded-lg ${compact ? "px-4 py-3" : "px-5 py-4"} ${sm.tone === "ok" ? "bg-ok/10" : sm.tone === "revision" ? "bg-signal/15" : sm.tone === "bloqueado" ? "bg-blocked/10" : "bg-muted"}`}
           >
             <p className="font-mono text-xs text-muted-foreground">
-              Trámite {c.folio || "—"} · {c.curpMasked}
+              Trámite {c.folioConsultado ?? "—"} · {c.curpMasked}
             </p>
             <p className={`mt-1 ${compact ? "text-xl" : "text-2xl"} leading-tight font-semibold tracking-tight ${sm.tone === "ok" ? "text-ok" : sm.tone === "revision" ? "text-signal-ink" : sm.tone === "bloqueado" ? "text-blocked" : ""}`}>{sm.title}</p>
             {!compact && sm.detail && <p className="mt-1 text-[15px]">{sm.detail}</p>}
