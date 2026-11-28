@@ -3,7 +3,8 @@
  * El mapa de Acceso (/acceso/): la maqueta neon de Querétaro contando el flujo real de ARCO en bucle
  * (vuelo/guion-acceso.ts): SEJUVE pregunta a Registro Civil y a CEA y vuelve una respuesta firmada (sí, o
  * en vueltas alternas un "no" firmado de Registro Civil); a la Secretaría de Finanzas la consulta llega y
- * se rechaza por política, sin vuelta, con marca en las dos bitácoras. Las otras 13 sedes, discretas.
+ * no entra: la cola se tiñe de rojo, la cámara se sacude apenas y el rojo regresa por la misma cola, sin
+ * respuesta ni palabras; destello en las dos sedes (sus bitácoras). Las otras 13 sedes, discretas.
  *
  * - `?t=<s>` congela ese segundo del reloj (mismo `t`, mismo cuadro).
  * - Quieto o `prefers-reduced-motion` (salvo `?movimiento=completo`): un cuadro fijo, el resumen.
@@ -50,7 +51,8 @@ export function EscenarioNeon({ zonaSegura, quieto, children, className }: Props
       anterior = "";
     const estatico = () => quieto || (media.matches && !reproducir);
     function pintar(t: number) {
-      const fase = pintor!.pintar(t);
+      // sin sacudida de cámara en quieto / movimiento reducido
+      const fase = pintor!.pintar(t, { vibrar: !estatico() });
       if (fase !== anterior) {
         anterior = fase;
         r!.dataset.fase = fase;

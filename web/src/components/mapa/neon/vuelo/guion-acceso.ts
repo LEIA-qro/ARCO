@@ -10,9 +10,11 @@
  *   1. SEJUVE pregunta a Registro Civil. En A responde un sí firmado (verde, ✓); en B un "no" firmado
  *      (trazo punteado, gris claro, ○ y la palabra NO). Nunca rojo: un "no" es una respuesta válida.
  *   2. SEJUVE pregunta a CEA: sí firmado.
- *   3. SEJUVE pregunta a la Secretaría de Finanzas: la consulta llega, Finanzas la rechaza por política
- *      (rojo, solo aquí), no hay vuelta y las dos sedes anotan el rechazo en su bitácora (un pulso breve
- *      en los dos pines y la leyenda "EN BITÁCORA").
+ *   3. SEJUVE pregunta a la Secretaría de Finanzas: la consulta llega y no entra. Sin una sola palabra:
+ *      al impacto la cola del arco se tiñe de rojo, la cámara se sacude apenas y el rojo corre de regreso
+ *      por la MISMA cola hasta SEJUVE, quebrándola, y se apaga (`retrocesoAcceso`). No hay respuesta.
+ *      Un destello rojo en Finanzas al impacto y otro en SEJUVE al final del retroceso: la marca en las
+ *      dos bitácoras. Finanzas queda en rojo (pin y edificio) hasta el resumen.
  *   4. Resumen en la zona; las marcas se borran despacio y empieza la siguiente vuelta.
  * - La cámara nunca salta: cada tramo se funde con el siguiente y una deriva lenta la mantiene en
  *   movimiento. La vuelta termina en el mismo encuadre en que empieza.
@@ -48,9 +50,17 @@ export const LEAD = 1.4;
 export const RESUMEN = 2.8;
 export const FUNDIDO = 1.0;
 /** cuánto dura en SEJUVE la marca del rechazo (la de Finanzas se queda hasta el resumen) */
-export const BREVE = 2.6;
+export const BREVE = 1.6;
 /** pulso de bitácora: duración de cada anillo y desfase entre los dos anillos */
-export const PULSO = { dur: 1.3, desfase: 0.4 } as const;
+export const PULSO = { dur: 1.1, desfase: 0.32 } as const;
+/**
+ * Retroceso de la cola al rechazo, en segundos desde que la pregunta llega a Finanzas:
+ * `impacto` la cola se tiñe de rojo en el sitio; `carrera` el rojo corre de regreso a SEJUVE acelerando;
+ * `apagar` lo que queda de la cola se apaga. Total ≈ 1.9 s (más el destello en SEJUVE).
+ */
+export const RETRO = { impacto: 0.18, carrera: 1.0, apagar: 0.7 } as const;
+/** sacudida de cámara al impacto: duración (s), frecuencia (Hz) y amplitud (px de pantalla) */
+export const VIBRA = { dur: 0.45, hz: 6, px: 3.5 } as const;
 
 /** entrada: el estado quieto y el descenso a la zona */
 export const T_GENERAL = 1.4;
@@ -78,7 +88,8 @@ function plan(respuestas: readonly [Custodio, Respuesta][]): ConsultaAcceso[] {
     const inicio = cursor;
     const dur = respuesta === "rechazo" ? DUR_RECHAZO : DUR_RESPUESTA;
     cursor += dur + RETIRO + LEAD;
-    const pregunta: Vuelo = { ...conexion("sejuve", destino), firma: false, inicio, duracion: FA.bajada, signo: respuesta === "rechazo" ? "bloqueo" : "" };
+    // la pregunta rechazada vuela como las otras (cian); al llegar la sustituye el retroceso
+    const pregunta: Vuelo = { ...conexion("sejuve", destino), firma: false, inicio, duracion: FA.bajada, signo: "" };
     const vuelta: Vuelo | null =
       respuesta === "rechazo" ? null : { ...conexion(destino, "sejuve"), firma: true, inicio: inicio + FA.subida, duracion: FA.fin - FA.subida, signo: "firma" };
     return { destino, respuesta, inicio, dur, pregunta, vuelta };
@@ -124,9 +135,11 @@ export function arcosAcceso(t: number): ArcoAcceso[] {
   if (m.entrada) return [];
   const out: ArcoAcceso[] = [];
   for (const c of m.consultas) {
-    const sostenerP = c.vuelta ? FA.subida - FA.bajada : c.dur - FA.bajada;
+    const sostenerP = FA.subida - FA.bajada;
     const edadP = m.u - c.inicio;
-    if (edadP >= 0 && edadP <= c.pregunta.duracion + sostenerP + VUELO.estela) {
+    // la rechazada se dibuja como arco solo hasta que llega; después es el retroceso
+    const hastaP = c.vuelta ? c.pregunta.duracion + sostenerP + VUELO.estela : c.pregunta.duracion;
+    if (edadP >= 0 && (c.vuelta ? edadP <= hastaP : edadP < hastaP)) {
       out.push({ vuelo: c.pregunta, edad: edadP, sostener: sostenerP, tono: "pulso", punteado: false, destino: c.destino });
     }
     if (c.vuelta) {
@@ -139,6 +152,52 @@ export function arcosAcceso(t: number): ArcoAcceso[] {
     }
   }
   return out;
+}
+
+/**
+ * El retroceso de la cola rechazada en `t` (null si no hay): `x` segundos desde el impacto, `frente`
+ * (0–1 sobre la curva, 1 = Finanzas, 0 = SEJUVE) hasta donde llegó el rojo de regreso (acelera:
+ * ease-in), `tinte` (0–1) cuánto se tiñó de rojo la cola en el impacto y `apagado` (1–0) lo que queda.
+ */
+export function retrocesoAcceso(t: number): { vuelo: Vuelo; x: number; frente: number; tinte: number; apagado: number } | null {
+  const m = instanteAcceso(t);
+  if (m.entrada) return null;
+  for (const c of m.consultas) {
+    if (c.vuelta) continue;
+    const x = m.u - c.inicio - c.pregunta.duracion;
+    const total = RETRO.impacto + RETRO.carrera + RETRO.apagar;
+    if (x < 0 || x >= total) continue;
+    const q = clamp01((x - RETRO.impacto) / RETRO.carrera);
+    return {
+      vuelo: c.pregunta,
+      x,
+      frente: 1 - q * q,
+      tinte: suave(x / RETRO.impacto),
+      apagado: 1 - suave((x - RETRO.impacto - RETRO.carrera) / RETRO.apagar),
+    };
+  }
+  return null;
+}
+
+/** instante (s desde la llegada) en que el rojo del retroceso llega de vuelta a SEJUVE */
+export const T_REGRESO = RETRO.impacto + RETRO.carrera;
+
+/**
+ * Sacudida de cámara en px de pantalla en `t`: amortiguada, ~2.7 oscilaciones en `VIBRA.dur` desde el
+ * impacto en Finanzas; exactamente 0 fuera de esa ventana (y en sus bordes). Determinista.
+ */
+export function vibracion(t: number): { x: number; y: number } {
+  const m = instanteAcceso(t);
+  if (m.entrada) return { x: 0, y: 0 };
+  for (const c of m.consultas) {
+    if (c.vuelta) continue;
+    const s = m.u - c.inicio - c.pregunta.duracion;
+    if (s <= 0 || s >= VIBRA.dur) continue;
+    const env = (1 - s / VIBRA.dur) ** 2;
+    const w = 2 * Math.PI * VIBRA.hz * s;
+    return { x: VIBRA.px * env * Math.sin(w), y: VIBRA.px * 0.55 * env * Math.sin(w * 1.3) };
+  }
+  return { x: 0, y: 0 };
 }
 
 /* ------------------------------------------------------------------ luces y marcas */
@@ -158,16 +217,17 @@ export interface LuzAcceso {
   sub: { texto: string; tono: Tono } | null;
   /** opacidad de la marca y la segunda línea (entran y salen sin salto) */
   realce: number;
+  /** 0–1: cuánto se tiñe de rojo la sede (pin y edificio); solo Finanzas tras rechazar */
+  alerta: number;
 }
 
 /** la palabra bajo el custodio con resultado y la forma del pin (no solo el color) */
-export const LEYENDA_ACCESO: Record<Respuesta, { marca: MarcaAcceso; texto: string }> = {
+export const LEYENDA_ACCESO: Record<Respuesta, { marca: MarcaAcceso; texto: string | null }> = {
   si: { marca: { forma: "visto", tono: "ok" }, texto: "SÍ · FIRMADO" },
   no: { marca: { forma: "anillo", tono: "no" }, texto: "NO · FIRMADO" },
-  rechazo: { marca: { forma: "raya", tono: "blocked" }, texto: "RECHAZÓ · EN BITÁCORA" },
+  // el rechazo no lleva palabra: se cuenta con la cola, el color y la sacudida
+  rechazo: { marca: { forma: "raya", tono: "blocked" }, texto: null },
 };
-/** lo que anota SEJUVE en su bitácora cuando la consulta se rechaza (breve) */
-export const LEYENDA_SEJUVE_RECHAZO = "RECHAZADA · EN BITÁCORA";
 
 const entra = (x: number, dur = 0.35) => suave(x / dur);
 
@@ -199,7 +259,7 @@ function foco(u: number, consultas: readonly ConsultaAcceso[]) {
 export function lucesAcceso(t: number): LuzAcceso[] {
   const m = instanteAcceso(t);
   const base = (id: SedeVuelo): LuzAcceso => ({
-    id, color: SEDES_VUELO[id].color, fuerza: 0, tenue: PROTAGONISTAS.includes(id) ? 1 : TENUE.otras, marca: null, sub: null, realce: 0,
+    id, color: SEDES_VUELO[id].color, fuerza: 0, tenue: PROTAGONISTAS.includes(id) ? 1 : TENUE.otras, marca: null, sub: null, realce: 0, alerta: 0,
   });
   const luces = ids.map(base);
   const de = (id: SedeVuelo) => luces[ids.indexOf(id)];
@@ -225,7 +285,9 @@ export function lucesAcceso(t: number): LuzAcceso[] {
     if (a >= 0) {
       let f = llegada(suave(clamp01(a / c.pregunta.duracion)));
       const fin = c.dur + RETIRO;
-      if (a > fin) f = Math.max(0.45, 1 - suave((a - fin) / 0.8) * 0.55);
+      // Finanzas queda más encendida (en rojo) para que el cuadro quieto distinga el rechazo sin texto
+      const piso = c.vuelta ? 0.45 : 0.62;
+      if (a > fin) f = Math.max(piso, 1 - suave((a - fin) / 0.8) * (1 - piso));
       cu.fuerza = f * borrado;
     }
     // el resultado en el custodio: al firmar (sale la respuesta) o al rechazar (llega la pregunta)
@@ -233,8 +295,9 @@ export function lucesAcceso(t: number): LuzAcceso[] {
     if (a >= decide) {
       const ley = LEYENDA_ACCESO[c.respuesta];
       cu.marca = ley.marca;
-      cu.sub = { texto: ley.texto, tono: ley.marca.tono };
+      cu.sub = ley.texto ? { texto: ley.texto, tono: ley.marca.tono } : null;
       cu.realce = Math.min(entra(a - decide), borrado);
+      if (!c.vuelta) cu.alerta = Math.min(entra(a - decide, RETRO.impacto), borrado);
     }
     if (c.vuelta) {
       // la respuesta llega a SEJUVE: su pin recibe la misma forma (✓ o ○), hasta la siguiente consulta
@@ -250,13 +313,14 @@ export function lucesAcceso(t: number): LuzAcceso[] {
         sejuve.realce = Math.min(entra(llego), 1 - suave((u - siguiente) / 0.6), borrado);
       }
     } else {
-      // rechazo: SEJUVE anota en su bitácora, sin respuesta de vuelta; la marca dura poco
-      const x = a - FA.bajada;
-      if (x >= 0 && x < BREVE + 0.7) {
+      // rechazo: cuando el rojo regresa a SEJUVE, su bitácora lo anota (marca breve, sin palabra)
+      const x = a - FA.bajada - T_REGRESO;
+      if (x >= 0 && x < BREVE + 0.6) {
+        const k = Math.min(entra(x, 0.2), 1 - suave((x - BREVE) / 0.6));
         sejuve.marca = LEYENDA_ACCESO.rechazo.marca;
-        sejuve.sub = { texto: LEYENDA_SEJUVE_RECHAZO, tono: "blocked" };
-        sejuve.realce = Math.min(entra(x), 1 - suave((x - BREVE) / 0.7));
-        fuerzaSejuve = Math.max(fuerzaSejuve, 0.7 * Math.min(entra(x), 1 - suave((x - BREVE) / 0.7)));
+        sejuve.sub = null;
+        sejuve.realce = k;
+        fuerzaSejuve = Math.max(fuerzaSejuve, 0.7 * k);
       }
     }
   });
@@ -273,7 +337,9 @@ export function pulsosAcceso(t: number): { id: SedeVuelo; edad: number }[] {
     if (c.vuelta) continue;
     for (const desfase of [0, PULSO.desfase]) {
       const x = m.u - c.inicio - FA.bajada - desfase;
-      if (x >= 0 && x < PULSO.dur) out.push({ id: c.destino, edad: x }, { id: "sejuve", edad: x });
+      // en Finanzas al impacto; en SEJUVE cuando el rojo regresa
+      if (x >= 0 && x < PULSO.dur) out.push({ id: c.destino, edad: x });
+      if (x >= T_REGRESO && x < T_REGRESO + PULSO.dur) out.push({ id: "sejuve", edad: x - T_REGRESO });
     }
   }
   return out;
@@ -372,10 +438,25 @@ export function tomaAcceso(tomas: ReturnType<typeof tomasAcceso>, t: number): To
   };
 }
 
+/** desplaza el foco para que la imagen se mueva (dx, dy) px en pantalla (aprox. en el foco) */
+export function sacudir(area: Area, k: TomaGuion, dx: number, dy: number): TomaGuion {
+  if (dx === 0 && dy === 0) return k;
+  const rad = Math.PI / 180;
+  const cs = Math.cos(k.giro * rad), sn = Math.sin(k.giro * rad), cv = Math.max(0.2, Math.cos(k.inclinacion * rad));
+  const unidad = k.distancia / (area.h * VUELO.camara.focal); // unidades del plano por px en el foco
+  const u = -dx * unidad, v = -dy * unidad / cv;
+  return { ...k, foco: { x: k.foco.x + cs * u + sn * v, y: k.foco.y - sn * u + cs * v, z: k.foco.z } };
+}
+
+/** la lente en `t`; `vibrar` = false (quieto, movimiento reducido) apaga la sacudida del rechazo */
 export function prepararCamaraAcceso(area: Area) {
   const tomas = tomasAcceso(area);
-  return (t: number) => {
-    const k = tomaAcceso(tomas, t);
+  return (t: number, vibrar = true) => {
+    let k = tomaAcceso(tomas, t);
+    if (vibrar) {
+      const v = vibracion(t);
+      k = sacudir(area, k, v.x, v.y);
+    }
     return lente(area, k.giro, k);
   };
 }
@@ -418,7 +499,10 @@ export const MOMENTOS_ACCESO = {
   /** vuelta B: Registro Civil firma un "no" */
   no: T_INTRO + VUELTA + RC.inicio + FA.fin + 0.35,
   llegadaFinanzas: T_INTRO + FIN.inicio + FA.bajada - 0.12,
-  rechazo: T_INTRO + FIN.inicio + FA.bajada + 0.55,
+  /** el rojo va a media cola de regreso */
+  rechazo: T_INTRO + FIN.inicio + FA.bajada + RETRO.impacto + RETRO.carrera * 0.6,
+  /** el impacto, con la cámara en su máxima sacudida */
+  impacto: T_INTRO + FIN.inicio + FA.bajada + 1 / (4 * VIBRA.hz),
   resumen: T_INTRO + T_RESUMEN_LOCAL + 0.6,
   /** el empalme de la vuelta A con la B */
   empalme: T_INTRO + VUELTA,
