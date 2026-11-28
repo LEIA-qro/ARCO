@@ -32,7 +32,6 @@ import {
 import { T, desenlaceTexto, fechaLegible } from "@/lib/rastreador/textos";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
 import { copiarTexto } from "./copiar";
-import { TX } from "./textos-extra";
 import { BOTON_PRINCIPAL, BOTON_TEXTO, ENTRADA, INVALIDO_NEUTRO, OPCION_INVALIDA, TITULO } from "./estilos";
 import { BarraSesion } from "./tus-consultas";
 
@@ -381,7 +380,7 @@ export const AcuseDenunciaVista = forwardRef<HTMLHeadingElement, PropsAcuse>(fun
           </span>
         )}
         <h1 ref={tituloRef} tabIndex={-1} className={TITULO}>
-          {a.simulada ? TX.acuseTituloPrueba : T.acuseTitulo}
+          {a.simulada ? T.acuseTituloPrueba : T.acuseTitulo}
         </h1>
       </div>
 
@@ -417,7 +416,7 @@ export const AcuseDenunciaVista = forwardRef<HTMLHeadingElement, PropsAcuse>(fun
           </Button>
         </div>
         <p role="status" className="min-h-5 text-center text-[15px] text-muted-foreground">
-          {estado === "fallo" ? TX.acuseFallo : ""}
+          {estado === "fallo" ? T.acuseFallo : ""}
         </p>
         <Button className={BOTON_PRINCIPAL} onClick={onVolver}>
           {T.volverConsultas}
