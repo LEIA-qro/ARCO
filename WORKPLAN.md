@@ -32,6 +32,8 @@ Abre http://127.0.0.1:8787. La interfaz (`web/out/`) la compila el CI en cada me
 
 **Antes de cada demo y de cada ensayo:** `.venv\Scripts\python run_all.py --reset`. Borra lo generado (llaves, bitácoras, testigo, registro firmado, CA, datos sintéticos) y arranca limpio. Las bitácoras de versiones anteriores no verifican (`MISSING_SIGNATURE`) y el verificador mostraría BREAK frente a los jueces.
 
+**CAPTCHA (#91):** el login de `/acceso` y la identificación de `/mis-datos` piden un CAPTCHA del propio nodo, sin internet. Los scripts que inician sesión solos (`python -m attacks.run --user …`) no lo resuelven: para correrlos, arranca la demo con la exención local, `$env:ARCO_CAPTCHA_AUTOMATION=1; .venv\Scripts\python run_all.py` (en macOS/Linux, `ARCO_CAPTCHA_AUTOMATION=1 python run_all.py`). En PowerShell la variable se queda en esa terminal hasta cerrarla. La web sigue pidiendo CAPTCHA aunque la exención esté prendida. Prueba de punta a punta: `node tests/e2e/captcha/run.mjs` (ver su README).
+
 Tests:
 ```powershell
 .venv\Scripts\python -m pytest -q
