@@ -28,6 +28,9 @@ Se ajustó la comprobación de privacidad para leer bytes: el ZIP contiene llave
 `../hackaton-cripto-2026/.venv/bin/ruff check --select E9,F63,F7,F82,F401,F811 .`
 All checks passed. `git diff --check`: sin errores.
 
+Verificación conjunta en copia temporal (sin merge): `python -m pytest -q -p no:cacheprovider`
+con los archivos de ambos fixes: 192 passed, 1 skipped; Ruff también limpio.
+
 ## Evidencia ISO / ley
 A.8.5 y A.8.15: los fallos de autenticación quedan en bitácora firmada y evidencia.
 
