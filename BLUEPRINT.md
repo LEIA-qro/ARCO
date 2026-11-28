@@ -429,13 +429,13 @@ One generic node codebase launched via `python -m node.main <node_id>`, reading 
 | Records exposed | N full files | N verdicts + pseudonyms |
 | Fields per person | Official ID scan, CURP, address, photo, signature… (~20) | 1 boolean + 1 pseudonym that can't be linked |
 | Usable for identity theft | Yes | No |
-| Who must be notified | Unknown | Exact list from the audit log |
+| Who must be notified | Unknown | Exact list by correlating `subject_pseudonym` with the node's local `hmac.key` and `expedientes.db` / source DB |
 
 Label it: *"datos sintéticos, supuestos explícitos"*.
 
 ---
 
-## 4. ISO/IEC 27001:2022 + LGPDPPSO Qro mapping
+## 4. ISO/IEC 27001:2022 + LPDPPSO Qro mapping
 
 ### Annex A controls with live evidence
 
@@ -462,7 +462,7 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 | **A.8.29** Security testing in development and acceptance | Scripted attacks run against the demo, results recorded | `pentest_report.html` / `.json` |
 | **A.5.28** Collection of evidence | Signed evidence pack | The zip |
 
-### LGPDPPSO principles → code
+### LPDPPSO principles → code
 
 | Principle / duty | LPDPPSO Qro | In code |
 |---|---|---|
@@ -476,7 +476,7 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 | Responsabilidad; by design and by default | Arts. 23–24 (fr. VII–VIII) | Signed logs, evidence pack, access reviews; minimization is the default |
 | Security measures in a **sistema de gestión** | Arts. 25–28 | mTLS, E2EE, MFA, keys. Art. 28 requires the measures to be documented in a management system: the legal hook for an ISO 27001 ISMS |
 | Documento de seguridad | Arts. 29–30 | The evidence pack feeds its inventory, risk-analysis and monitoring sections |
-| Vulneraciones (breaches) | Arts. 31–35 (33 bitácora, 34 notice) | `incidentes.json` is the Art. 33 bitácora; the audit log gives the exact list of people to notify under Art. 34 |
+| Vulneraciones (breaches) | Arts. 31–35 (33 bitácora, 34 notice) | `incidentes.json` is the Art. 33 bitácora; correlating `subject_pseudonym` with each node's local `hmac.key` and `expedientes.db` / source DB identifies who to notify under Art. 34 |
 | Derechos ARCO | Arts. 37–51 | Access → citizen tracker; Rectification → at the custodian |
 | Transferencias | Arts. 59–64 (60 convenio, 61 receiver duty, 63 notice, 64 fr. II) | Each query logged as a transfer with its legal basis |
 | EIPD | Arts. 68–72 (69 fr. III; 70: file 30 days before go-live) | The architecture and audit design are the EIPD input; the pilot plan includes the 30 days |

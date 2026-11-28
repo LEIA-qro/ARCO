@@ -10,6 +10,8 @@ def node_key(node_id: str) -> bytes:
     path = config.node_dir(node_id) / "hmac.key"  # *.key is gitignored
     if not path.exists():
         path.write_bytes(os.urandom(32))
+        if os.name != "nt":
+            os.chmod(path, 0o600)
     return path.read_bytes()
 
 

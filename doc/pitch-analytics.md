@@ -53,7 +53,7 @@ Cada bloque corresponde a **un beat** en el motor de escenas (`{ id, stat, label
 - **Fuentes oficiales:**
   - IBM Security & Ponemon Institute — *Cost of a Data Breach Report 2024*. URL: `https://www.ibm.com/reports/data-breach` · Resumen 2024: `https://www.ibm.com/think/insights/whats-new-2024-cost-of-a-data-breach-report`
   - Verizon — *2025 Data Breach Investigations Report (DBIR)*. URL: `https://www.verizon.com/business/resources/reports/dbir/`
-- **Gancho hacia ARCO:** Ante Finanzas y jueces ejecutivos, la justificación #1 no es solo ahorrar tiempo: es **protección de datos desde los cimientos** (mentor STI). Si cae un nodo solicitante por error humano o credenciales comprometidas, hoy se exponen expedientes completos; con ARCO solo existen veredictos booleanos y seudónimos no vinculables.
+- **Gancho hacia ARCO:** Ante Finanzas y jueces ejecutivos, la justificación #1 no es solo ahorrar tiempo: es **protección de datos desde los cimientos** (mentor STI). Si cae un nodo solicitante por error humano o credenciales comprometidas, hoy se exponen copias cruzadas de expedientes de otras dependencias; con ARCO el conector no crea copias nuevas y sus bitácoras solo guardan metadatos y seudónimos no vinculables (C23).
 
 ### Beat 4 — El bloqueador legal real (Por qué hoy nadie comparte)
 - **Cifra exacta:** **`Arts. 19, 61 y 64 fr. II`** *(+ **`Arts. 33–34`** bitácora y notificación sin dilación de vulneraciones significativas, y **`Arts. 68–70`** Evaluación de Impacto en la Protección de Datos Personales — EIPD — presentada ante la Comisión al menos **30 días naturales** antes de operar o modificar el sistema)*.
@@ -62,7 +62,7 @@ Cada bloque corresponde a **un beat** en el motor de escenas (`{ id, stat, label
   - **Art. 64 fr. II (Transferencias entre responsables):** Permite transferencias sin consentimiento entre sujetos obligados para facultades propias, compatibles o análogas con la finalidad original.
 - **Etiqueta ejecutiva:** `LPDPPSO Querétaro: proporcionalidad, finalidad y respaldo legal`
 - **Fuente oficial:** *Ley de Protección de Datos Personales en Posesión de Sujetos Obligados del Estado de Querétaro* (Periódico Oficial *La Sombra de Arteaga*, publicada el 26/01/2018, en vigor 27/01/2018; última reforma relevante 30/09/2021, fe de erratas 08/10/2021). URL: `https://legislaturaqueretaro.gob.mx/`
-- **Gancho hacia ARCO:** Hoy las dependencias estatales son herméticas por miedo legal: *"si hay una fuga, culpan a quien compartió"* (Ing. Lemus / mentor STI). ARCO convierte compartir en un acto defendible: la dependencia custodia nunca entrega el expediente completo, co-firma la política (2-de-3) y conserva prueba firmada de qué respondió, a quién y bajo qué artículo.
+- **Gancho hacia ARCO:** Hoy las dependencias estatales son herméticas por miedo legal: *"si hay una fuga, culpan a quien compartió"* (mentor STI). ARCO convierte compartir en un acto defendible: la dependencia custodia nunca entrega el expediente completo, participa como firmante elegible en el esquema 2-de-3, valida autoritativamente cada consulta y conserva registro firmado (`assertion_hash`) de qué respondió, a quién y bajo qué artículo.
 
 ### Beat 5 — Piloto Querétaro (SEJUVE + Registro Civil + CEA)
 - **Cifra exacta:** **`21.3%`** de la población estatal tiene entre 18 y 29 años (**`~504 mil`** jóvenes — **más de 1 de cada 5 queretanos**), sobre un total de **`2,368,467`** habitantes en Querétaro *(48.8% hombres, 51.2% mujeres; edad mediana: **`29 años`**)*.
@@ -115,7 +115,7 @@ export const PITCH_STATS: PitchStat[] = [
     displayValue: "12.6",
     unit: "trámites/año",
     label: "Querétaro: 1.er lugar nacional en trámites por persona (12.6 al año)",
-    sublabel: "Promedio nacional: 9.5 (+32.6%) · $17,707.4M MXN costo de corrupción en trámites (ENCIG 2025)",
+    sublabel: "Promedio nacional: 9.5 (+32.6%) — INEGI ENCIG 2025",
     source: "INEGI — ENCIG 2025 (Querétaro)",
     sourceDate: "2026",
     sourceUrl: "https://www.inegi.org.mx/programas/encig/2025/",
@@ -144,7 +144,7 @@ export const PITCH_STATS: PitchStat[] = [
     source: "IBM/Ponemon (2024) & Verizon DBIR (2025)",
     sourceDate: "2024–2025",
     sourceUrl: "https://www.ibm.com/reports/data-breach",
-    arcoHook: "Si cae un nodo solicitante, con ARCO no hay expedientes que robar: solo veredictos booleanos.",
+    arcoHook: "Si cae un nodo solicitante, con ARCO no hay copias cruzadas de otras dependencias que robar: solo veredictos booleanos y seudónimos en bitácora (C23).",
   },
   {
     id: "qro-jovenes",

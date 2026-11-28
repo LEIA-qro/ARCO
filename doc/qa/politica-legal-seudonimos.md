@@ -2,8 +2,7 @@
 
 Para leer en 10 minutos antes del pitch. Felipe contesta este tema (BLUEPRINT §5 "Q&A owners").
 
-- **Estado revisado:** `main` en el commit `26984f5`, 27-nov-2026 17:40 (corregida tras dos revisiones contra el código). El código cambia rápido: si ya entraron #15, #16, #17 o #26, revisa la sección de discrepancias.
-  - **Actualización (`main`):** `#17` (bitácora firmada con Ed25519 + `verify.py` con conciliación bilateral, PR `#47`) y `#18` (`evidence/export.py` + `incidentes.json` + `evidencia.zip`, PR `#48`) **ya están mergeados en `main`**. Las menciones de abajo que los marcan como pendientes reflejan el corte `26984f5`.
+- **Estado revisado:** Actualizado tras la auditoría legal pre-entrega sobre `main` (`2b3f2f6`, 27-nov-2026). Ya están mergeados en `main`: `#15` (`node/expedientes.py`, folio ligado a ciudadano y archivo de aserciones/`subject_salt`), `#16` (`node/auth.py`, login Argon2 + TOTP MFA + 4 roles + bloqueo 5 min), `#17` (bitácora firmada Ed25519 + `verify.py` con conciliación bilateral + `testigo/checkpoints.jsonl`), `#18` (`evidence/export.py` + `incidentes.json` + `evidencia.zip`), `#20` (mTLS), `#21` (cabeceras HTTP) y `#22` (`attacks/` + `pentest_report`). **Pendientes reales:** backend de `#26` (rastreador ciudadano; la UI `/mis-datos` está integrada en modo simulado) y testigo externo en servidor independiente (hoy es un archivo local `data/testigo/checkpoints.jsonl`).
 - **Regla de esta guía:** todo sale del repo y trae su referencia. Lo que no está en el repo va al final, en "Sin respuesta en el repo". Ahí no se improvisa.
 - **Patrón de respuesta** (BLUEPRINT §1, intro): *"Correcto, en la demo… en producción…"*, en 20 segundos.
 - **Cómo nombrar la ley:** "la ley estatal de protección de datos" (LPDPPSO Qro). Ver discrepancia D10.
@@ -12,11 +11,10 @@ Para leer en 10 minutos antes del pitch. Felipe contesta este tema (BLUEPRINT §
 ## Lo que NO debes decir (léelo primero)
 
 - **"La CEA firmó la política."** En la demo firmaron la STI y SEJUVE. Di: "la CEA es una de las firmantes posibles de su política, y su nodo revisa y puede negar cada consulta" (pregunta 5, D1).
-- **"No se pueden cruzar las bitácoras."** Las consultas sí se unen por su identificador. Di: "el seudónimo no sirve para cruzar personas ni para sacar la CURP sin la llave" (pregunta 13).
-- **"Si borran en una, se nota en la otra."** El verificador es el issue #17 y no está en `main`. Di: "la misma consulta queda en las dos dependencias; el verificador que las compara todavía no está" (pregunta 17).
-- **"El ciudadano puede ver quién consultó sus datos."** El rastreador (#26) no existe. Di: "el diseño incluye un rastreador ciudadano" (D8).
-- **"El funcionario entra con su usuario, su rol y MFA."** No hay login (#16). Di: "en la demo hay un solo funcionario fijo; el login con roles está diseñado" (D4).
-- **"Un folio es un ciudadano."** No está implementado (#15). Di: "hoy el folio solo se valida por formato; amarrarlo a una persona está diseñado" (D3).
+- **"No se pueden cruzar las bitácoras."** Las consultas sí se unen por su identificador (`tx_id` / `req_hash` para conciliación). Di: "el seudónimo no sirve para cruzar personas ni para sacar la CURP sin la llave" (pregunta 13).
+- **"El ciudadano ya puede consultar en vivo sus datos reales."** El backend del rastreador (#26) sigue abierto; la vista `/mis-datos` corre hoy con datos simulados. Di: "la interfaz del rastreador ciudadano ya está construida en demo simulada y el diseño prevé conectarla en producción".
+- **"El testigo externo corre en otro servidor."** Hoy `data/testigo/checkpoints.jsonl` corre como archivo local stand-in en la misma máquina. Di: "en la demo el testigo externo es un archivo local verificado por `verify.py`; en producción vive en la Contraloría / Órgano Interno de Control fuera de STI".
+- ***(Ya implementados en `main` — SÍ puedes decirlos):*** `verify.py` con conciliación bilateral y firmas Ed25519 (`#17`), login con contraseña + TOTP + roles + bloqueo (`#16`), un folio = un ciudadano (`#15`, `FOLIO_SUBJECT_MISMATCH`), archivo de aserciones + `subject_salt` en SEJUVE (`node/client.py:83-88`, ya no regresa `subject_salt` por HTTP), `evidencia.zip` + `incidentes.json` (`#18`) y suite `attacks/` (`#22`).
 
 ---
 
