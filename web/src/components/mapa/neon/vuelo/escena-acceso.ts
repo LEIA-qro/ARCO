@@ -229,7 +229,6 @@ export function crearAccesoNeon(capas: Capas, font: string, tintas: Tintas = TIN
           color: estados[ids.indexOf(id)].color, fuerza: luz.fuerza, signo: "", id, pin, techo,
           tenue: luz.tenue,
           marca: conMarca ? { forma: luz.marca!.forma, color: colorDe(luz.marca!.tono, tintas) } : undefined,
-          sub: conMarca && luz.sub ? { texto: luz.sub.texto, color: colorDe(luz.sub.tono, tintas) } : undefined,
           realce: luz.realce,
           prioridad: (esProtagonista(id) ? 10 : 0) + luz.fuerza + (conMarca ? 1 : 0),
         });
