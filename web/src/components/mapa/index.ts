@@ -5,6 +5,7 @@
  * - `Diorama`: mapa del inicio y del pitch. Opciones en `PropsDiorama`.
  * - `EscenarioNeon`: recorrido por las instituciones en Acceso.
  * - `crearConductor` + `usarScroll`: reloj guiado por el scroll, un ancla del guion por sección.
+ *   `usarScroll` también suaviza las muescas de la rueda de mouse en la página (scroll.ts).
  * - `MOMENTOS`: instantes del guion que se pueden anclar (estado, pregunta, firmado, bloqueo, resumen).
  * - `ATRIBUCION`: la fuente del mapa (INEGI), que debe quedar visible donde se muestre.
  */

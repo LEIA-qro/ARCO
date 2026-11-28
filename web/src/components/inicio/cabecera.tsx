@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArcoLockup } from "@/components/brand/logo";
+import hero from "./hero.module.css";
 
 const ENLACE =
   "inline-flex h-11 items-center rounded-md px-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:text-base";
@@ -12,7 +13,7 @@ export function Cabecera() {
   return (
     <header className="w-full bg-linear-to-b from-background from-40% to-transparent">
       <div className="mx-auto flex h-16 max-w-[120rem] items-center justify-between gap-4 px-4 md:h-20 md:px-8">
-        <Link href="/" aria-label="ARCO, inicio" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+        <Link href="/" aria-label="ARCO, inicio" className={`${hero.logoCabecera} rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring`}>
           <ArcoLockup aria-hidden className="h-9 w-auto text-brand dark:text-foreground md:h-11" />
         </Link>
         <nav aria-label="Principal" className="flex items-center gap-1 md:gap-4">
