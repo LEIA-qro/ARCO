@@ -334,7 +334,7 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
                       {t.firmadas}
                     </text>
                     <text x={x} y={g.cy + L.fs.big * 0.12 + L.fs.sub * 1.5} fontSize={L.fs.sub} fill={C.muted}>
-                      sí/no firmados · 0 datos
+                      sí/no firmados
                     </text>
                   </g>
                 );

@@ -371,9 +371,7 @@ function AttackPane({ a, onFire }: { a: Attack; onFire: () => void }) {
             Consulta rechazada
           </p>
           <p className="mt-2 text-[17px] font-medium">Finanzas no la contestó: no hay fundamento legal.</p>
-          <p className="mt-1 text-[15px] text-muted-foreground">
-            <span className="font-mono text-sm text-blocked">{a.code}</span> · en las bitácoras de SEJUVE y Finanzas
-          </p>
+          <p className="mt-1 text-[15px] text-muted-foreground">Quedó en las bitácoras de SEJUVE y Finanzas.</p>
         </motion.div>
       )}
       {a.status === "error" && <p className="text-blocked">No se pudo enviar: {a.message}</p>}

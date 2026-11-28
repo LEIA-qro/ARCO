@@ -275,7 +275,7 @@ export function PoliticasView() {
     <div className="px-5 py-6 md:px-8 md:py-8">
       <ul className="space-y-4">
         {POLICIES.map((p) => (
-          <li key={p.id} className="grid gap-x-8 gap-y-4 rounded-xl border p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(16rem,auto)]">
+          <li key={p.id} className="grid gap-x-8 gap-y-4 rounded-xl border p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_21rem]">
             <div className="space-y-1">
               <p className="font-mono text-xs text-muted-foreground">{p.id}</p>
               <p className="text-xl font-semibold">SEJUVE → {nodeLabel(p.custodian)}</p>
