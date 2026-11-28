@@ -120,9 +120,12 @@ export function SelectorRol({
                     </span>
                   )}
                 </span>
-                <span className="mt-0.5 text-sm leading-snug text-muted-foreground">
-                  {r.nuncaVe}
-                </span>
+                {/* solo la fila elegida dice su alcance: 8 roles caben sin bajar */}
+                {activo && (
+                  <span className="mt-0.5 text-sm leading-snug text-muted-foreground">
+                    {r.nuncaVe}
+                  </span>
+                )}
               </span>
               <span
                 className="mt-0.5 flex size-6 items-center justify-center text-muted-foreground"

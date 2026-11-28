@@ -168,7 +168,11 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 function MenuNav({ children }: { children: React.ReactNode }) {
   const { isMobile, setOpenMobile } = useSidebar();
   const pathname = usePathname();
+  // el cajón monta este contenido al abrirse: solo se cierra si la ruta cambia después
+  const ruta = useRef(pathname);
   useEffect(() => {
+    if (ruta.current === pathname) return;
+    ruta.current = pathname;
     if (isMobile) setOpenMobile(false);
   }, [pathname, isMobile, setOpenMobile]);
   return (
