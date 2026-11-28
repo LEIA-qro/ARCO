@@ -31,7 +31,7 @@ function enBitacora(node: LedgerNode, q: string, texto: string): Registro {
 const A_INTEGRIDAD: Registro = { href: "/panel/integridad", donde: `Integridad de ${nodeLabel("sejuve")}` };
 
 const ATAQUES: { id: AtaqueId; titulo: string; esperado: string; soloSimulacion: boolean }[] = [
-  { id: "predial", titulo: "Propósito no autorizado", esperado: "SEJUVE pregunta a Finanzas sin política: Finanzas la rechaza y las dos bitácoras lo registran.", soloSimulacion: false },
+  { id: "predial", titulo: "Propósito no autorizado", esperado: "SEJUVE pregunta a la Secretaría de Finanzas sin política: la Secretaría la rechaza y las dos bitácoras lo registran.", soloSimulacion: false },
   { id: "rafaga", titulo: "Ráfaga de consultas", esperado: "24 consultas en un segundo: las que pasan del límite se detienen en SEJUVE.", soloSimulacion: true },
   { id: "firma", titulo: "Firma inválida en Registro Civil", esperado: "Registro Civil rechaza la consulta y registra un incidente.", soloSimulacion: true },
   { id: "borrado", titulo: "Borrar una entrada de la bitácora", esperado: "Se borra una entrada directo en la base de SEJUVE: la revisión de la cadena lo detecta.", soloSimulacion: true },
@@ -93,7 +93,7 @@ export function AtaquesView() {
       const tx = `tx ${r.tx_id.slice(0, 12)}…`;
       // con el hub, la web solo lee la bitácora de SEJUVE
       const registros = [enBitacora("sejuve", r.tx_id, tx), ...(hub ? [] : [enBitacora("finanzas", r.tx_id, tx)])];
-      return { ok, texto: ok ? `Rechazada: ${reasonLabel(r.code)}.` : "Finanzas contestó: el ataque no se bloqueó.", registros };
+      return { ok, texto: ok ? `Rechazada: ${reasonLabel(r.code)}.` : "La Secretaría de Finanzas contestó: el ataque no se bloqueó.", registros };
     }
     if (id === "rafaga") {
       const t0 = nowS();

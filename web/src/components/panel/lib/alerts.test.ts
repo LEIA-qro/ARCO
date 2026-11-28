@@ -55,7 +55,7 @@ describe("foco tras atender", () => {
 
 describe("un solo nombre para el bloqueo sin política", () => {
   it("custodio y local dicen 'sin política'", () => {
-    expect(alertTitle({ code: "POLICY_NO_PURPOSE", node: "finanzas", peer: "sejuve", type: "alerta" })).toBe("Finanzas bloqueó una consulta sin política");
+    expect(alertTitle({ code: "POLICY_NO_PURPOSE", node: "finanzas", peer: "sejuve", type: "alerta" })).toBe("Secretaría de Finanzas bloqueó una consulta sin política");
     expect(alertTitle({ code: "POLICY_NO_PURPOSE", node: "sejuve", peer: null, type: "alerta" })).toMatch(/sin política$/);
   });
 });

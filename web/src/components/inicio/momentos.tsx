@@ -82,7 +82,7 @@ export function MomentoBloqueo() {
   return (
     <Bloque>
       <h2 className="text-[clamp(3rem,1rem+5vw,6rem)] font-semibold leading-none tracking-[-0.04em] text-blocked">Bloqueada.</h2>
-      <p className={APOYO}>SEJUVE le pregunta a Finanzas por adeudos con el estado, sin una finalidad autorizada. La consulta llega y Finanzas la rechaza.</p>
+      <p className={APOYO}>SEJUVE le pregunta a la Secretaría de Finanzas por adeudos con el estado, sin una finalidad autorizada. La consulta llega y la Secretaría la rechaza.</p>
       <p className={DATO}>decision: deny</p>
     </Bloque>
   );
