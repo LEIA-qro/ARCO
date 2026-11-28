@@ -6,7 +6,7 @@ Proyecto **ARCO**, Hackathon Querétaro Digital 2026. Lee primero el [README](RE
 
 Cada PR explica en su descripción qué cambió, por qué y cómo se probó (el comando exacto y su resultado), con la plantilla de `.github/pull_request_template.md`. Si el cambio contradice algo de `documentation/` o del README, actualiza ese documento en el mismo PR. Nunca escribas llaves, tokens, contraseñas, semillas TOTP, `.env`, CURPs ni datos reales en el código, los documentos, los issues o los PRs.
 
-Las notas por persona del hackathon, el plan de trabajo, el documento de diseño original, la investigación del pitch y los borradores ya no están en `main`. Se conservan en la rama [`archivo`](https://github.com/LEIA-qro/hackaton-cripto-2026/tree/archivo), y ahí apuntan las referencias a `BLUEPRINT` y las rutas `archivo:doc/…` de los comentarios del código (`git show archivo:doc/…`). No vuelvas a crear `doc/`: la documentación vive en `documentation/` y el registro de cada cambio es la descripción de su PR.
+Las notas por persona del hackathon, el plan de trabajo, el documento de diseño original, la investigación del pitch y los borradores ya no están en `main`. Se conservan en la rama [`archivo`](https://github.com/LEIA-qro/ARCO/tree/archivo), y ahí apuntan las referencias a `BLUEPRINT` y las rutas `archivo:doc/…` de los comentarios del código (`git show archivo:doc/…`). No vuelvas a crear `doc/`: la documentación vive en `documentation/` y el registro de cada cambio es la descripción de su PR.
 
 ## 2. Reglas del repo
 

@@ -3,7 +3,7 @@
  * Los SVG van en línea: sin red ni CDN. El glifo de LEIA es la estrella del favicon de su sitio.
  */
 
-const REPO = "https://github.com/LEIA-qro/hackaton-cripto-2026";
+const REPO = "https://github.com/LEIA-qro/ARCO";
 const LEIA = "https://overfitters.space/";
 
 const ENLACE =

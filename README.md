@@ -53,7 +53,7 @@ Lo que corre en `main` es real: el cifrado y las firmas, mTLS, el registro firma
 
 - **Datos:** todos son sintéticos (las CURPs empiezan con `XX`), generados con la distribución de edades, sexo y población por municipio del Censo 2020 ([documentation/datos-fuentes.md](documentation/datos-fuentes.md)).
 - **Custodios:** cada uno lee una base SQLite local en lugar de una vista de solo lectura sobre su sistema real.
-- **Rastreador ciudadano:** `/mis-datos` corre con datos de ejemplo, ya que su backend sigue pendiente ([#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26)).
+- **Rastreador ciudadano:** `/mis-datos` corre con datos de ejemplo, ya que su backend sigue pendiente ([#26](https://github.com/LEIA-qro/ARCO/issues/26)).
 - **Testigo externo:** es un archivo local (`data/testigo/checkpoints.jsonl`). En producción lo tendría un órgano fuera de la STI, como la Contraloría.
 - **Llaves:** están en archivos locales. En producción irían en un HSM, con rotación y revocación desde el registro.
 
@@ -62,7 +62,7 @@ Lo que corre en `main` es real: el cifrado y las firmas, mTLS, el registro firma
 Se necesita Python 3.12 (con 3.10 o 3.11 falla, y `run_all.py` lo revisa al arrancar). Todo funciona sin internet, salvo la instalación y la primera vez que se baja la web compilada.
 
 ```powershell
-git clone https://github.com/LEIA-qro/hackaton-cripto-2026.git; cd hackaton-cripto-2026
+git clone https://github.com/LEIA-qro/ARCO.git; cd ARCO
 ```
 ```powershell
 git config core.hooksPath .githooks
@@ -121,7 +121,7 @@ El núcleo criptográfico también existe en Rust (`arco_core`, con PyO3). Es op
 - [CONTRIBUTING.md](CONTRIBUTING.md) y [AGENTS.md](AGENTS.md): flujo de ramas y PRs, y reglas para agentes.
 - [web/STACK.md](web/STACK.md): stack de la interfaz.
 
-El historial de trabajo (notas del equipo, plan de trabajo, documento de diseño original, investigación del pitch y borradores) se conserva en la rama [`archivo`](https://github.com/LEIA-qro/hackaton-cripto-2026/tree/archivo).
+El historial de trabajo (notas del equipo, plan de trabajo, documento de diseño original, investigación del pitch y borradores) se conserva en la rama [`archivo`](https://github.com/LEIA-qro/ARCO/tree/archivo).
 
 ## Equipo
 
