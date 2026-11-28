@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO, origen intacto (depurado) (isotipo)">
-<title>ARCO, origen intacto (depurado) (isotipo)</title>
-<g transform="translate(-3.03 -24.06) scale(1.05)">
-<rect x="28" y="128" width="74" height="72" fill="none" stroke="currentColor" stroke-width="16"/>
-<rect x="51" y="150" width="28" height="28" fill="currentColor"/>
-<path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter" d="M102 128A52 52 0 0 1 206 128V208"/>
-<circle cx="156" cy="192" r="16" fill="var(--accent, currentColor)"/>
-</g>
-</svg>

@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO">
-<title>ARCO</title>
-<g transform="translate(24 8.76) scale(0.93)">
-<g fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M5 180 V95 A35 35 0 0 1 75 95 V180 M5 136 H75"/><path transform="translate(104 0)" d="M5 180 V60 H35 A32 32 0 0 1 35 124 H5 M30 124 L62 180"/><path transform="translate(200 0)" d="M109.59 79.85 A60 60 0 1 0 109.59 160.15"/><path transform="translate(336 0)" d="M65 60 A60 60 0 1 1 65 180 A60 60 0 1 1 65 60"/><path d="M40 60 H401"/></g>
-</g>
-</svg>

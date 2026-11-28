@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO - umbral cuerda (isotipo)">
-<title>ARCO - umbral cuerda (isotipo)</title>
-<path fill="none" stroke="currentColor" stroke-width="18" d="M38 172V132A82 82 0 0 1 202 132V172"/>
-<path fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round" d="M38 172L120 206L202 172"/>
-<g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M120 206V70"/><path d="M105 82L120 66L135 82"/></g>
-<circle fill="currentColor" cx="120" cy="206" r="9"/>
-</svg>

@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO — Cuadrantes que guardan el dato (isotipo)">
-  <title>ARCO — Cuadrantes que guardan el dato (isotipo)</title>
-  <g transform="translate(34 -2)"><path fill="currentColor" fill-rule="evenodd" d="M0 100A12 12 0 0 1 12 88H50V125.97A19 19 0 0 0 37.97 138H0ZM112 100A12 12 0 0 0 100 88H62V125.97A19 19 0 0 1 74.03 138H112ZM0 188A12 12 0 0 0 12 200H50V162.03A19 19 0 0 1 37.97 150H0ZM112 188A12 12 0 0 1 100 200H62V162.03A19 19 0 0 0 74.03 150H112Z"/><circle cx="56" cy="144" r="9" fill="currentColor"/><path d="M56 52A100 100 0 0 1 156 152" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round"/><circle cx="156" cy="184" r="16" fill="var(--accent, currentColor)"/></g>
-</svg>
