@@ -123,9 +123,9 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
                   <TableHead>Contraparte</TableHead>
                   <TableHead>Decisión</TableHead>
                   <TableHead>Motivo</TableHead>
-                  <TableHead className="hidden xl:table-cell">Funcionario</TableHead>
+                  <TableHead className="hidden lg:table-cell">Funcionario</TableHead>
                   <TableHead className="hidden 2xl:table-cell">Seudónimo</TableHead>
-                  <TableHead className="hidden lg:table-cell">Controles</TableHead>
+                  <TableHead className="hidden xl:table-cell">Controles</TableHead>
                   <TableHead>Hash</TableHead>
                 </TableRow>
               </TableHeader>
@@ -165,9 +165,9 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="hidden font-mono xl:table-cell">{"officer_ref" in e && e.officer_ref ? e.officer_ref : "—"}</TableCell>
+                      <TableCell className="hidden font-mono lg:table-cell">{"officer_ref" in e && e.officer_ref ? e.officer_ref : "—"}</TableCell>
                       <TableCell className="hidden font-mono 2xl:table-cell">{"subject_pseudonym" in e ? `${e.subject_pseudonym.slice(0, 10)}…` : "—"}</TableCell>
-                      <TableCell className="hidden lg:table-cell">
+                      <TableCell className="hidden xl:table-cell">
                         <span className="flex gap-1">
                           {(t ? isoByTx.get(t) ?? [] : []).slice(0, 3).map((c) => (
                             <Tooltip key={c}>

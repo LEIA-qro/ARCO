@@ -167,7 +167,7 @@ function UserMenu({ role, demo }: { role: RoleId; demo: boolean }) {
             <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary font-mono text-xs font-semibold text-primary-foreground">{r.corto.slice(0, 2).toUpperCase()}</span>
             <span className="grid min-w-0 flex-1 text-left leading-tight">
               <span className="truncate text-sm font-medium">{r.nombre}</span>
-              <span className="truncate font-mono text-[11px] text-muted-foreground">sejuve:op:demo</span>
+              <span className="truncate font-mono text-[11px] text-muted-foreground">{{ operador: "sejuve:op:demo", supervisor: "sejuve:sup:demo", dpo: "sejuve:dpo:demo", admin: "sejuve:adm:demo" }[role]}</span>
             </span>
             <ChevronsUpDown className="ml-auto size-4" />
           </DropdownMenuTrigger>
@@ -211,7 +211,7 @@ function DemoBanner() {
     <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-0.5 bg-brand px-3 py-1 font-mono text-[12px] text-white md:px-5 dark:bg-secondary dark:text-foreground">
       <span className="font-semibold tracking-wide uppercase">Modo demo</span>
       <span className="opacity-80">datos sintéticos (CURP XX…) · sesiones preautenticadas</span>
-      <span className="ml-auto opacity-80">{src === "hub" ? "fuente: hub en vivo" : "fuente: simulación local · ?fuente=hub para el hub"}</span>
+      <span className="ml-auto hidden opacity-80 md:inline">{src === "hub" ? "fuente: hub en vivo" : "fuente: simulación local · ?fuente=hub para el hub"}</span>
     </div>
   );
 }

@@ -76,7 +76,8 @@ export function useEvidence(): EvidenceController {
   const [files, setFiles] = useState<Built[] | null>(null);
   const [zip, setZip] = useState<Uint8Array | null>(null);
   const [pressing, setPressing] = useState(false);
-  const zipName = `evidencia_${new Date().toISOString().slice(0, 10)}.zip`;
+  const d = new Date();
+  const zipName = `evidencia_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.zip`;
   const generate = useCallback(
     async (fast = false) => {
       setFiles(null);

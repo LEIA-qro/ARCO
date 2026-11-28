@@ -65,11 +65,14 @@ interface Layout {
   laneH: number;
   sw: number;
   fs: { name: number; sub: number; tag: number; big: number; axis: number };
+  /** pantalla angosta: sin conteos a la derecha ni leyendas dentro del carril */
+  narrow: boolean;
 }
 
 function computeLayout(W: number, H: number, tallies: boolean): Layout {
-  const nameW = Math.round(Math.min(280, Math.max(150, W * 0.15)));
-  const tallyW = tallies ? Math.round(Math.min(250, Math.max(130, W * 0.14))) : 24;
+  const narrow = W < 640;
+  const nameW = narrow ? 104 : Math.round(Math.min(280, Math.max(150, W * 0.15)));
+  const tallyW = tallies && !narrow ? Math.round(Math.min(250, Math.max(130, W * 0.14))) : 24;
   const axisH = 34;
   const top = 6;
   const weights: Record<LaneId, number> = { directorio: 0.5, sejuve: 1, registro_civil: 1, cea: 1, finanzas: 1 };
@@ -95,7 +98,8 @@ function computeLayout(W: number, H: number, tallies: boolean): Layout {
     lane,
     laneH: unit,
     sw: Math.round(6 * s),
-    fs: { name: Math.round(26 * s), sub: Math.round(13 * s), tag: Math.round(17 * s), big: Math.round(40 * s), axis: Math.round(13 * s) },
+    fs: narrow ? { name: 16, sub: 11, tag: 13, big: 28, axis: 11 } : { name: Math.round(26 * s), sub: Math.round(13 * s), tag: Math.round(17 * s), big: Math.round(40 * s), axis: Math.round(13 * s) },
+    narrow,
   };
 }
 
@@ -245,12 +249,12 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
                     {info.role}
                   </text>
                 )}
-                {!isDir && l !== "sejuve" && (
+                {!isDir && l !== "sejuve" && !L.narrow && (
                   <text x={L.plotX0 + 14} y={g.y1 - 10} fontSize={L.fs.sub + 1} fill={C.muted} className="font-mono" stroke={C.band} strokeWidth={5} paintOrder="stroke" strokeLinejoin="round">
                     {info.holds} · se quedan en este carril
                   </text>
                 )}
-                {isDir && (
+                {isDir && !L.narrow && (
                   <text x={L.plotX0 + 14} y={g.cy - 8} fontSize={L.fs.sub} fill={C.muted} className="font-mono">
                     {info.role} · {info.holds}
                   </text>
@@ -312,6 +316,7 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
 
           {/* conteos por carril, a la derecha del ahora */}
           {tallies &&
+            !L.narrow &&
             LANES.map((l) => {
               const g = L.lane[l];
               const x = L.nowX + 22;
@@ -347,7 +352,7 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
                 </g>
               );
             })}
-          {tallies && <line x1={L.nowX + 10} x2={L.nowX + 10} y1={L.lane.sejuve.y0 + 6} y2={L.axisY - 6} stroke={C.border} strokeWidth={1} />}
+          {tallies && !L.narrow && <line x1={L.nowX + 10} x2={L.nowX + 10} y1={L.lane.sejuve.y0 + 6} y2={L.axisY - 6} stroke={C.border} strokeWidth={1} />}
         </svg>
       )}
     </div>
