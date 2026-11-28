@@ -7,9 +7,9 @@
       "opciones": [
         {
           "id": "gancho-a",
-          "nombre": "Contador y PDF clonado",
+          "nombre": "Contador",
           "tipo": "datos",
-          "se_ve": "Negro con un número gigante que corre desde 0 y su fuente debajo; después un PDF con tres pestañas que se copia en cuatro carpetas y deja un «¿?».",
+          "se_ve": "Negro con un número gigante que corre desde 0 a 10,274 por segundo y su fuente; a los 5 s se fija debajo «51,370 cada 5 segundos», en azul, y el número sigue.",
           "recomendada": true
         },
         {
