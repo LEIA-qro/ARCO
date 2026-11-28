@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmtHora } from "../lib/hooks";
-import { markReview, usePanelState, type TramiteSummary } from "../lib/panel-state";
+import { markReview, usePanelState, type Tramite, type TramiteSummary } from "../lib/panel-state";
 import { Desfase } from "../shell/desfase";
 
 const SUM: Record<TramiteSummary, { label: string; cls: string }> = {
@@ -15,6 +15,27 @@ const SUM: Record<TramiteSummary, { label: string; cls: string }> = {
   bloqueado: { label: "Bloqueado", cls: "text-blocked" },
   pendiente: { label: "Pendiente", cls: "text-muted-foreground" },
 };
+
+/**
+ * Qué se puede hacer con un trámite: los confirmados no necesitan revisión y los bloqueados no se
+ * marcan (Verificar tampoco lo ofrece para un bloqueo); el resto se marca para revisión documental.
+ */
+function Accion({ t }: { t: Tramite }) {
+  if (t.summary === "confirmado") return <span className="text-muted-foreground">No hace falta</span>;
+  if (t.summary === "bloqueado")
+    return (
+      <span className="text-muted-foreground">
+        <span aria-hidden>—</span>
+        <span className="sr-only">No aplica</span>
+      </span>
+    );
+  if (t.review) return <span className="font-medium text-signal-ink">Marcado</span>;
+  return (
+    <Button size="sm" variant="outline" onClick={() => markReview(t.id)}>
+      Marcar
+    </Button>
+  );
+}
 
 /** Trámites verificados en esta pestaña. `?folio=` (lo usa ⌘K) deja solo ese folio. */
 export function TramitesView() {
@@ -56,7 +77,26 @@ function Tramites() {
         </Empty>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border">
+          {/* en teléfono, tarjetas apiladas: resultado y acción a la vista sin desplazar de lado */}
+          <ul className="space-y-3 md:hidden">
+            {items.map((t) => (
+              <li key={t.id} className="space-y-2 rounded-lg border bg-card p-4 text-[15px]">
+                <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-mono text-sm">
+                  <span className="min-w-0 break-all">{t.folio}</span>
+                  <span className="text-muted-foreground tabular">{fmtHora(t.at)}</span>
+                </p>
+                <p className="font-mono text-sm text-muted-foreground">{t.curpMasked}</p>
+                <div>
+                  <span className={`font-medium ${SUM[t.summary].cls}`}>{SUM[t.summary].label}</span>
+                  <span className="block text-sm text-muted-foreground">{t.text}</span>
+                </div>
+                <div className="pt-1">
+                  <Accion t={t} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-lg border md:block">
             <Table className="text-[15px]">
               <TableHeader>
                 <TableRow className="bg-muted/50">
@@ -64,7 +104,7 @@ function Tramites() {
                   <TableHead>Folio</TableHead>
                   <TableHead>Solicitante</TableHead>
                   <TableHead>Resultado</TableHead>
-                  <TableHead>Revisión documental</TableHead>
+                  <TableHead>Acción</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -78,15 +118,7 @@ function Tramites() {
                       <span className="block text-sm text-muted-foreground">{t.text}</span>
                     </TableCell>
                     <TableCell>
-                      {t.summary === "confirmado" ? (
-                        <span className="text-muted-foreground">No hace falta</span>
-                      ) : t.review ? (
-                        <span className="font-medium text-signal-ink">Marcado</span>
-                      ) : (
-                        <Button size="sm" variant="outline" onClick={() => markReview(t.id)}>
-                          Marcar
-                        </Button>
-                      )}
+                      <Accion t={t} />
                     </TableCell>
                   </TableRow>
                 ))}

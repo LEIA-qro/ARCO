@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { crearCliente } from "./cliente";
-import { CONTACTOS, CONTACTO_PENDIENTE } from "./contactos";
+import { CONTACTOS } from "./contactos";
 import { EJEMPLOS, PREGUNTAS, PREGUNTA_GENERICA, preguntaDe, proyectar } from "./simulado";
 import { ErrorRastreador } from "./tipos";
 import { T, curpVisible, curpValida, desenlaceTexto, fechaLegible, fraseTexto, ordenarConsultas, referenciaLegible } from "./textos";
@@ -110,8 +110,10 @@ describe("formato para la persona", () => {
   });
 
   it("no inventa contactos", () => {
-    for (const c of Object.values(CONTACTOS)) expect(c.contacto).toBeNull();
-    expect(CONTACTO_PENDIENTE).toMatch(/pendiente/);
+    for (const c of Object.values(CONTACTOS)) {
+      expect(c.contacto).toBeNull();
+      expect(c.plazo).toBeNull();
+    }
   });
 });
 

@@ -1,13 +1,12 @@
 "use client";
 /**
  * Auditoría (R8): una sola tarea. Cargar el paquete de evidencia y revisarlo aquí, en el navegador,
- * sin red: SHA-256 del zip y de cada archivo, encadenado de cada bitácora y el último punto de
- * control contra la bitácora. De las filas solo se leen `seq`, `prev` y `hash`.
+ * sin red: SHA-256 del zip y de cada archivo, el hash recalculado y el encadenado de cada entrada,
+ * y el último punto de control contra la bitácora. Del contenido de las filas solo queda si su hash cuadró.
  */
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useId, useRef, useState } from "react";
-import { ArrowLeft, Check, Copy, FileArchive, LogOut, X } from "lucide-react";
+import { Check, Copy, FileArchive, LogOut, X } from "lucide-react";
 import { ArcoGlyph } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -20,13 +19,12 @@ import { IdentidadChip } from "@/components/panel/shell/identidad";
 import { nodeLabel } from "@/lib/arco/labels";
 import { PaqueteInvalido, bitacorasDe, compararPunto, puntosDe, ultimoPunto, veredicto, verificarEncadenado, type Bitacora, type ResultadoCadena, type ResultadoPunto, type Veredicto } from "@/lib/auditoria/cadena";
 import { ZipInvalido, leerZip } from "@/lib/auditoria/unzip";
-import { rutaCambioRol } from "@/lib/sesion/navegacion";
 import { cerrarSesion, useSesion } from "@/lib/sesion/sesion";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------- marco
 
-/** Encabezado propio, sin el shell del funcionario: marca, volver al acceso (demo), identidad y Salir. La guarda decide quién entra. */
+/** Encabezado propio, sin el shell del funcionario: marca, identidad (su menú lleva al selector de roles en demo) y Salir. La guarda decide quién entra. */
 export function AuditoriaMarco({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const sesion = useSesion();
@@ -38,12 +36,7 @@ export function AuditoriaMarco({ children }: { children: React.ReactNode }) {
           <span className="text-[17px] font-semibold tracking-[-0.01em]">Auditoría</span>
           {sesion && (
             <div className="ml-auto flex min-w-0 items-center gap-0 sm:gap-1.5">
-              {rutaCambioRol(sesion) && (
-                <Button variant="ghost" size="sm" className="h-8 gap-1.5" nativeButton={false} render={<Link href={rutaCambioRol(sesion)!} />}>
-                  <ArrowLeft className="size-4" aria-hidden />
-                  <span className="max-sm:sr-only">Cambiar de rol (demo)</span>
-                </Button>
-              )}
+              {/* cambiar de rol (demo) está en el menú del chip: "Ir al selector de roles" */}
               <IdentidadChip />
               <Button
                 variant="ghost"
@@ -152,7 +145,7 @@ export function AuditoriaView() {
     <div className="flex flex-col gap-7">
       <div className="space-y-3">
         <h1 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.022em] sm:text-[2rem]">Verifica un paquete de evidencia</h1>
-        <p className="border-l-2 border-border pl-3 text-sm leading-snug text-muted-foreground">El verificador oficial es verify.py; aquí se revisa el encadenado, no las firmas.</p>
+        <p className="border-l-2 border-border pl-3 text-sm leading-snug text-pretty text-muted-foreground">Aquí se recalculan hashes y encadenado, no firmas. verify.py lee los datos de los nodos, no el .zip.</p>
       </div>
 
       <div
@@ -189,6 +182,8 @@ export function AuditoriaView() {
         </p>
       </div>
 
+      {!rev && <p className="-mt-3 text-[15px] text-muted-foreground">El DPO lo descarga en Evidencia.</p>}
+
       {estado === "error" && error && (
         <p role="alert" className="border-l-4 border-blocked py-1 pl-4 text-[15px]">
           <span className="font-semibold text-blocked">
@@ -203,12 +198,39 @@ export function AuditoriaView() {
   );
 }
 
+/** Con varias bitácoras, las rotas primero; luego las que no tienen punto de control y al final las íntegras. */
+const ORDEN: Record<Veredicto["estado"], number> = { ruptura: 0, encadenada: 1, integra: 2 };
+
+/** "1 con ruptura · 3 íntegras", con el vocabulario de los titulares. */
+function Resumen({ bitacoras }: { bitacoras: RevisionBitacora[] }) {
+  const cuantas = (e: Veredicto["estado"]) => bitacoras.filter((x) => x.v.estado === e).length;
+  const partes = [
+    { n: cuantas("ruptura"), una: "con ruptura", varias: "con ruptura", color: "text-blocked" },
+    { n: cuantas("encadenada"), una: "encadenada", varias: "encadenadas", color: "" },
+    { n: cuantas("integra"), una: "íntegra", varias: "íntegras", color: "text-ok" },
+  ].filter((p) => p.n);
+  return (
+    <h2 className="text-[17px] font-semibold">
+      {partes.map((p, i) => (
+        <Fragment key={p.una}>
+          {i > 0 && <span className="font-normal text-muted-foreground"> · </span>}
+          <span className={p.color}>
+            {p.n} {p.n === 1 ? p.una : p.varias}
+          </span>
+        </Fragment>
+      ))}
+    </h2>
+  );
+}
+
 function Resultado({ rev }: { rev: Revision }) {
   const varias = rev.bitacoras.length > 1;
+  const bitacoras = varias ? [...rev.bitacoras].sort((a, b) => ORDEN[a.v.estado] - ORDEN[b.v.estado]) : rev.bitacoras;
   return (
     <div className="flex flex-col gap-8">
       <section aria-label="Cadena" className="flex flex-col gap-4">
-        {rev.bitacoras.map((x) => (
+        {varias && <Resumen bitacoras={rev.bitacoras} />}
+        {bitacoras.map((x) => (
           <VeredictoBitacora key={x.b.archivo} x={x} titulo={varias ? (x.b.nodo ? nodeLabel(x.b.nodo) : x.b.archivo) : null} />
         ))}
       </section>
@@ -251,12 +273,13 @@ function faltanEntradas(desde: number, hasta: number): string {
 
 /** En las frases se dice "entrada N"; "seq" queda para los rótulos (titular y punto de control), como en el archivo. */
 function porQue({ v, cadena, punto }: RevisionBitacora): string {
-  if (v.ok) return cadena.revisadas ? "Cada entrada apunta al hash de la anterior." : "La bitácora no tiene entradas.";
+  if (v.estado !== "ruptura") return cadena.revisadas ? "Cada entrada corresponde a su hash y apunta al de la anterior." : "La bitácora no tiene entradas.";
   if (!cadena.ok) {
     const { ruptura: r, faltan, motivo } = cadena;
     const hueco = faltan.length ? faltanEntradas(faltan[0], faltan[faltan.length - 1]) : null;
     if (motivo === "orden") return `La entrada ${r} está repetida o fuera de orden.`;
     if (motivo === "hueco") return `${hueco} en la numeración.`;
+    if (motivo === "contenido") return `El hash de la entrada ${r} no corresponde a su contenido.`;
     return hueco ? `${hueco}, y la entrada ${r} no apunta al hash de la anterior.` : `La entrada ${r} no apunta al hash de la anterior.`;
   }
   if (!punto || punto.estado === "coincide") return "";
@@ -267,17 +290,24 @@ function porQue({ v, cadena, punto }: RevisionBitacora): string {
   return `El punto de control registró la entrada ${seq} y la bitácora ya no la tiene.`;
 }
 
+function titular(v: Veredicto, revisadas: number): string {
+  if (v.estado === "ruptura") return `Ruptura en seq ${v.ruptura}`;
+  if (v.estado === "integra") return `Íntegra: seq ${v.primero}–${v.ultimo}`;
+  return revisadas ? `Encadenada: seq ${v.primero}–${v.ultimo}` : "Bitácora vacía";
+}
+
+/** Verde solo si encadena, cada hash cuadra y el punto de control coincide; sin punto de control, color normal. */
 function VeredictoBitacora({ x, titulo }: { x: RevisionBitacora; titulo: string | null }) {
   const { v, cadena, punto } = x;
   const porque = porQue(x);
   return (
-    <div role="status" className={cn("border-l-4 py-1 pl-5", v.ok ? "border-ok" : "border-blocked")}>
+    <div role="status" className={cn("border-l-4 py-1 pl-5", v.estado === "integra" ? "border-ok" : v.estado === "ruptura" ? "border-blocked" : "border-muted-foreground")}>
       {titulo && <p className="text-sm font-medium text-muted-foreground">{titulo}</p>}
-      <p className={cn("text-2xl font-semibold tracking-tight", v.ok ? "text-ok" : "text-blocked")}>{v.ok ? (cadena.revisadas ? `Íntegra: seq ${v.primero}–${v.ultimo}` : "Íntegra: vacía") : `Ruptura en seq ${v.ruptura}`}</p>
+      <p className={cn("text-2xl font-semibold tracking-tight", v.estado === "integra" ? "text-ok" : v.estado === "ruptura" ? "text-blocked" : "text-foreground")}>{titular(v, cadena.revisadas)}</p>
       <p className="mt-1 text-[15px]">{porque}</p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className={cn("mt-1 text-sm", punto ? "text-muted-foreground" : "text-foreground")}>
         {!punto
-          ? "El paquete no trae punto de control."
+          ? "Sin punto de control: no se puede saber si cortaron el final."
           : punto.estado === "coincide"
             ? `Último punto de control: seq ${punto.punto.seq}, coincide${punto.posteriores ? ` (${punto.posteriores} ${punto.posteriores === 1 ? "entrada posterior" : "entradas posteriores"})` : " con la última entrada"}.`
             : `Último punto de control: seq ${punto.punto.seq}, ${punto.estado === "falta" ? "falta en la bitácora" : "con otro hash"}.`}

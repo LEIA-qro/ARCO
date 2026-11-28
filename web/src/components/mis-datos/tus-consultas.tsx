@@ -9,7 +9,6 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { T, cuantas, desenlaceTexto, fechaLegible, frase, fraseTexto, desenlaceLinea } from "@/lib/rastreador/textos";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
 import { BOTON_TEXTO, TITULO } from "./estilos";
-import { RotuloDemo } from "./rotulo-demo";
 
 /** Fila superior de las pantallas 2 y 3: CURP enmascarada y Salir (y, opcional, Atrás). */
 export function BarraSesion({ curpMascara, onSalir, children }: { curpMascara: string; onSalir: () => void; children?: React.ReactNode }) {
@@ -71,8 +70,6 @@ export const TusConsultas = forwardRef<HTMLHeadingElement, Props>(function TusCo
         )}
       </div>
 
-      <RotuloDemo />
-
       {consultas.length === 0 ? (
         <Empty className="rounded-xl border border-solid border-border bg-card px-6 py-12">
           <EmptyHeader>
@@ -97,7 +94,7 @@ export const TusConsultas = forwardRef<HTMLHeadingElement, Props>(function TusCo
                     onClick={() => onAbrir(c.clave)}
                     aria-label={`${fechaLegible(c.fecha)}. ${fraseTexto(c)} ${desenlaceLinea(c)}${denunciada ? ` ${T.denunciada}` : ""}`}
                     className={cn(
-                      "group flex w-full items-center gap-3 px-4 py-4 text-left outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-5",
+                      "group flex w-full items-center gap-3 px-4 py-4 text-left outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5",
                       bloqueada && "bg-blocked/[0.045] hover:bg-blocked/[0.08] dark:bg-blocked/[0.07]",
                     )}
                   >

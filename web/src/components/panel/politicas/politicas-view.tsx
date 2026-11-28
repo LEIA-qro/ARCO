@@ -2,8 +2,10 @@
 /**
  * Políticas firmadas, todo de `CONFIG_FIRMADA` y `QUORUM` (nada escrito a mano). Dos variantes:
  * - DPO: las políticas donde su dependencia pregunta o responde; las firmas solo como estado;
- * - Firmante: todas, con su firma resaltada en cada grupo de quórum y "Firmar" deshabilitado (se
- *   firma fuera de línea).
+ * - Firmante: todas, con su firma resaltada en cada grupo de quórum y, si falta su firma, el comando
+ *   para firmar (la web no tiene llaves: se firma fuera de ella).
+ * Vencida la versión, el nodo rechaza toda consulta (`CONFIG_EXPIRED` en `node/app.py`) hasta que se
+ * firme otra; entonces nada de lo firmado se pinta en verde.
  */
 import { useEffect, useRef, useState } from "react";
 import { Check, CircleDashed, Copy } from "lucide-react";
@@ -32,22 +34,23 @@ function pregunta(p: PoliticaFirmada): string {
     .join(" · ");
 }
 
-function Vigencia() {
-  const vence = CONFIG_FIRMADA.expires_at * 1000;
-  const vencida = vence <= Date.now();
+function Vigencia({ vencida }: { vencida: boolean }) {
   return (
-    <p className="text-[15px]">
-      <span className="font-semibold">Configuración v{CONFIG_FIRMADA.version}</span>
-      <span className="text-muted-foreground">
-        {" "}
-        · emitida el {fecha(CONFIG_FIRMADA.issued_at)} ·{" "}
-      </span>
-      {vencida ? <span className="font-medium text-blocked">venció el {fecha(CONFIG_FIRMADA.expires_at)}</span> : <span className="text-muted-foreground">vence el {fecha(CONFIG_FIRMADA.expires_at)}</span>}
-    </p>
+    <div className="space-y-1">
+      <p className="text-[15px]">
+        <span className="font-semibold">Configuración v{CONFIG_FIRMADA.version}</span>
+        <span className="text-muted-foreground">
+          {" "}
+          · emitida el {fecha(CONFIG_FIRMADA.issued_at)} ·{" "}
+        </span>
+        {vencida ? <span className="font-medium text-blocked">venció el {fecha(CONFIG_FIRMADA.expires_at)}</span> : <span className="text-muted-foreground">vence el {fecha(CONFIG_FIRMADA.expires_at)}</span>}
+      </p>
+      {vencida && <p className="text-[15px] font-medium text-blocked">Venció: las consultas se bloquean hasta firmar una nueva versión.</p>}
+    </div>
   );
 }
 
-function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
+function Quorum({ p, yo, vencida }: { p: PoliticaFirmada; yo: FirmanteId | null; vencida: boolean }) {
   const grupo = QUORUM[p.custodian];
   const firmaron = firmantesDeConfig();
   if (!grupo) return <p className="text-[15px] font-medium text-blocked">{nodeLabel(p.custodian)} no tiene grupo de firmantes: la política se rechaza.</p>;
@@ -57,8 +60,15 @@ function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
   return (
     <div className="space-y-2">
       <p className="text-[15px] font-semibold">
-        {n} de {grupo.length} <span className="font-normal text-muted-foreground">(mínimo {QUORUM_MINIMO})</span> ·{" "}
-        {n >= QUORUM_MINIMO ? <span className="text-ok">quórum completo</span> : <span className="text-blocked">sin quórum</span>}
+        {n >= QUORUM_MINIMO ? (
+          <span className={vencida ? undefined : "text-ok"}>
+            Quórum alcanzado ({n} de {grupo.length})
+          </span>
+        ) : (
+          <span className="text-blocked">
+            Sin quórum ({n} de {grupo.length}; mínimo {QUORUM_MINIMO})
+          </span>
+        )}
       </p>
       <ul className="flex flex-wrap gap-1.5">
         {grupo.map((f) => {
@@ -68,7 +78,7 @@ function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
               key={f}
               className={cn(
                 "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-sm",
-                ok ? "border-ok/40 text-ok" : "border-dashed text-muted-foreground",
+                ok ? (vencida ? "text-foreground" : "border-ok/40 text-ok") : "border-dashed text-muted-foreground",
                 // La propia se marca con peso y borde del mismo color de su estado (verde = firmada), sin
                 // anillo: el anillo se confundía con el foco y tapaba el verde.
                 f === yo && "border-current font-semibold",
@@ -81,13 +91,13 @@ function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
           );
         })}
       </ul>
-      {mia !== null && <p className={cn("text-sm font-medium", mia ? "text-ok" : "text-signal-ink")}>Tú: {mia ? "firmada" : "pendiente"}</p>}
+      {mia !== null && <p className={cn("text-sm font-medium", mia ? !vencida && "text-ok" : "text-signal-ink")}>Tú: {mia ? "firmada" : "pendiente"}</p>}
       {yo && !enGrupo && <p className="text-sm text-muted-foreground">Tú: no eres de este grupo</p>}
     </div>
   );
 }
 
-function Politica({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
+function Politica({ p, yo, vencida }: { p: PoliticaFirmada; yo: FirmanteId | null; vencida: boolean }) {
   return (
     // Columnas según el ancho de la lista (container query), no de la ventana: la barra lateral se come
     // 16rem y a 1024 px las tres columnas se encimaban. 2 columnas desde 40rem, 3 desde 64rem.
@@ -108,7 +118,7 @@ function Politica({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
         <dd className="text-sm text-muted-foreground">{p.legal_basis}</dd>
       </dl>
       <div className="@min-[40rem]:col-start-2 @min-[40rem]:row-span-2 @min-[40rem]:row-start-1 @min-[64rem]:col-start-3 @min-[64rem]:row-span-1">
-        <Quorum p={p} yo={yo} />
+        <Quorum p={p} yo={yo} vencida={vencida} />
       </div>
     </li>
   );
@@ -119,12 +129,12 @@ function comandoFirma(yo: FirmanteId) {
 }
 
 /** Firma de la configuración completa: la firma cubre todas las políticas de la versión. */
-function TuFirma({ yo }: { yo: FirmanteId }) {
+function TuFirma({ yo, vencida }: { yo: FirmanteId; vencida: boolean }) {
   const [copia, setCopia] = useState<"lista" | "copiado" | "fallo">("lista");
   const reloj = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(reloj.current), []);
   const firmada = firmantesDeConfig().includes(yo);
-  if (firmada) return <p className="text-[15px] font-medium text-ok">Firmaste la versión {CONFIG_FIRMADA.version}.</p>;
+  if (firmada) return <p className={cn("text-[15px] font-medium", !vencida && "text-ok")}>Firmaste la versión {CONFIG_FIRMADA.version}.</p>;
   const cmd = comandoFirma(yo);
   const avisar = (e: "copiado" | "fallo") => {
     setCopia(e);
@@ -142,15 +152,8 @@ function TuFirma({ yo }: { yo: FirmanteId }) {
   };
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        {/* Deshabilitado pero enfocable, para que el teclado y el lector lleguen y oigan el porqué. Base UI
-            no pone `disabled` nativo en ese modo, así que el aspecto apagado va por `data-disabled`. */}
-        <Button disabled focusableWhenDisabled aria-describedby="firma-offline-nota" className="data-disabled:pointer-events-none data-disabled:opacity-50">
-          Firmar
-        </Button>
-        <span className="text-[15px] text-signal-ink">Tu firma está pendiente.</span>
-      </div>
-      <div id="firma-offline-nota">
+      <div className="space-y-1">
+        <p className="text-[15px] font-medium text-signal-ink">Tu firma está pendiente.</p>
         <Desfase id="firma-offline" />
       </div>
       <div className="flex max-w-3xl items-start gap-2 rounded-lg border bg-muted/40 py-1.5 pr-1.5 pl-3">
@@ -186,22 +189,23 @@ export function PoliticasView() {
   // Quién no ha firmado: todo el que está en algún grupo de quórum y no aparece en las firmas.
   const sinFirmar = [...new Set(Object.values(QUORUM).flat())].filter((f) => !firmaron.includes(f));
   const nombres = (fs: FirmanteId[]) => Y.format(fs.map((f) => FIRMANTE_LABELS[f]));
+  const vencida = CONFIG_FIRMADA.expires_at * 1000 <= Date.now();
   return (
     <div className="space-y-6 px-5 py-6 md:px-8 md:py-8">
       <section className="space-y-3">
-        <Vigencia />
+        <Vigencia vencida={vencida} />
         {yo && (
           <p className="text-[15px] text-muted-foreground">
             Firmada por {nombres(firmaron)}.{sinFirmar.length > 0 && ` Sin firmar: ${nombres(sinFirmar)}.`}
           </p>
         )}
-        {yo && <TuFirma yo={yo} />}
+        {yo && <TuFirma yo={yo} vencida={vencida} />}
         <Desfase id="config-estatica" />
       </section>
       {lista.length ? (
         <ul className="@container max-w-6xl space-y-4">
           {lista.map((p) => (
-            <Politica key={p.policy_id} p={p} yo={yo} />
+            <Politica key={p.policy_id} p={p} yo={yo} vencida={vencida} />
           ))}
         </ul>
       ) : (
