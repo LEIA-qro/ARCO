@@ -176,7 +176,7 @@ export function AtaquesView() {
                     <span className="font-medium">No se pudo lanzar:</span> {e.texto}
                   </p>
                 )}
-                {a.id === "predial" && <Desfase id="ataque-rol" className="mt-2" />}
+                {a.id === "predial" && hub && <Desfase id="ataque-rol" className="mt-2" />}
                 {bloqueado && <p className="text-sm text-muted-foreground">Solo existe en la simulación.</p>}
               </div>
               <div className="flex flex-col gap-2 md:pt-0.5">
