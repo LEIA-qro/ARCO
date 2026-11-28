@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Rust (arco_core)
 arco_core/target/
+
+# Everything generated per node/authority/witness under data/ (code in data/*.py stays tracked)
+data/*/
