@@ -17,7 +17,9 @@ export interface AlertItem {
   code: string;
   tx_id: string | null;
   iso: string[];
-  /** alerta de una consulta bloqueada (deny + incident) o incidente de seguridad sin tx_id */
+  /** propósito de la consulta (`purpose_code` del evento); null en los incidentes técnicos */
+  purpose?: string | null;
+  /** alerta = consulta bloqueada que alguien debe revisar (deny + incident, con tx_id); incidente = falla técnica (sin tx_id) */
   type: "alerta" | "incidente";
   attended: boolean;
   note?: string;
@@ -151,7 +153,13 @@ export function addAlert(a: AlertItem) {
 }
 
 export function attendAlert(id: string, note: string) {
-  setPanelState((s) => ({ alerts: s.alerts.map((a) => (a.id === id ? { ...a, attended: true, note } : a)) }));
+  attendAlerts([id], note);
+}
+
+/** Cierra varias de una vez con la misma nota (una ráfaga agrupada se atiende junta). */
+export function attendAlerts(ids: string[], note: string) {
+  const set = new Set(ids);
+  setPanelState((s) => ({ alerts: s.alerts.map((a) => (set.has(a.id) ? { ...a, attended: true, note } : a)) }));
 }
 
 export function addTramite(t: Tramite) {
