@@ -2,8 +2,9 @@
 /**
  * Página de inicio, enfoque "territorio": toda la página ocurre sobre el mapa de Querétaro, fijo
  * detrás. Es la MISMA maqueta neon del acceso (`@/components/mapa`): ciudad, pines, rótulos y arcos,
- * con dos opciones del motor encendidas: el reloj lo gobierna el scroll (cada sección ancla un momento
- * del guion; al soltar el scroll el momento se resuelve) y el plano general limpio (arriba solo se ve
+ * con dos opciones del motor encendidas: el reloj lo gobierna el scroll por checkpoints (cada sección
+ * ancla un momento del guion; al entrar la sección, la animación corre sola hasta ese momento, sin
+ * importar cuánto se desplace) y el plano general limpio (arriba solo se ve
  * el mapa; pines y rótulos salen cuando la cámara baja a la capital).
  *
  * Arriba, el estado completo respirando (inicio y "hoy"); al llegar a "qué es ARCO" la cámara entra
@@ -62,6 +63,9 @@ function zonaSegura(_: HTMLElement, w: number, h: number): Caja2 {
   return { x0: lado, x1: w - lado, y0: 76, y1: Math.round(h * 0.5) };
 }
 
+/** En escritorio la página se queda en cada sección (imán de checkpoints); en celular el scroll es libre. */
+const CHECKPOINTS = { checkpoints: true } as const;
+
 /** En escritorio el estado llena el alto libre arriba (plano general más cerca); en celular, el de siempre. */
 const planoGeneral = (w: number) => (w >= 1024 ? 1.22 : 1);
 
@@ -97,7 +101,7 @@ export function Inicio() {
   useTemaInicio();
   const secciones = useRef<(HTMLElement | null)[]>([]);
   const conductor = useMemo(() => crearConductor(ANCLAS), []);
-  usarScroll(conductor, secciones);
+  usarScroll(conductor, secciones, CHECKPOINTS);
   const zona = useCallback(zonaSegura, []);
 
   return (

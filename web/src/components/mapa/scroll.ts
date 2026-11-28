@@ -12,11 +12,16 @@
  */
 import { useEffect, type RefObject } from "react";
 import type { ConductorScroll } from "./conductor";
+import { imantar, type Tramo } from "./iman";
 
-export function progresoDe(anclas: readonly number[], y: number): number {
+/**
+ * Progreso continuo entre secciones para un scroll `y`. `anclas[i]` es donde la sección i queda en su
+ * sitio; si una sección tiene tramo (`fines[i] > anclas[i]`), dentro de él el progreso se queda en i.
+ */
+export function progresoDe(anclas: readonly number[], y: number, fines: readonly number[] = anclas): number {
   let p = 0;
   for (let i = 0; i < anclas.length - 1; i++) {
-    if (y >= anclas[i]) p = i + Math.min(1, (y - anclas[i]) / Math.max(1, anclas[i + 1] - anclas[i]));
+    if (y >= anclas[i]) p = i + Math.min(1, Math.max(0, y - fines[i]) / Math.max(1, anclas[i + 1] - fines[i]));
   }
   return p;
 }
@@ -133,17 +138,52 @@ export function suavizarRueda(): () => void {
   };
 }
 
-export function usarScroll(conductor: ConductorScroll, secciones: RefObject<(HTMLElement | null)[]>) {
+/** aire (px) que el contenido de una sección deja arriba (cabecera) y abajo al quedar en su sitio */
+const AIRE = { arriba: 96, abajo: 48 } as const;
+/** ancho mínimo (px) para el imán de checkpoints: en celular el texto va abajo del mapa y el scroll es libre */
+const ANCHO_IMAN = 1024;
+
+export interface OpcionesScroll {
+  /**
+   * Imán de checkpoints (iman.ts), en ventanas anchas: al detenerse, el scroll de la página regresa al
+   * checkpoint actual o baja suave al siguiente si ya se desplazó claramente. Cada sección queda en su
+   * sitio con su contenido (el primer hijo) centrado en la ventana.
+   */
+  checkpoints?: boolean;
+}
+
+export function usarScroll(conductor: ConductorScroll, secciones: RefObject<(HTMLElement | null)[]>, { checkpoints = false }: OpcionesScroll = {}) {
   useEffect(() => {
-    let anclas: number[] = [];
-    const leer = () => conductor.progreso(progresoDe(anclas, window.scrollY), performance.now());
+    let tramos: Tramo[] = [];
+    let iman = false;
+    const leer = () =>
+      conductor.progreso(
+        progresoDe(
+          tramos.map((t) => t.a),
+          window.scrollY,
+          tramos.map((t) => t.b),
+        ),
+        performance.now(),
+      );
     const medir = () => {
       const vh = window.innerHeight;
       const tope = Math.max(0, document.documentElement.scrollHeight - vh);
-      anclas = (secciones.current ?? []).map((el, i) => {
-        if (!el || i === 0) return 0;
+      const dentro = (y: number) => Math.min(tope, Math.max(0, y));
+      iman = checkpoints && window.innerWidth >= ANCHO_IMAN && !movimientoReducido();
+      tramos = (secciones.current ?? []).map((el, i) => {
+        if (!el || i === 0) return { a: 0, b: 0 };
         const r = el.getBoundingClientRect();
-        return Math.min(tope, Math.max(0, r.top + window.scrollY + r.height / 2 - vh / 2));
+        const centro = dentro(r.top + window.scrollY + r.height / 2 - vh / 2);
+        const contenido = iman ? el.firstElementChild?.getBoundingClientRect() : null;
+        if (!contenido) return { a: centro, b: centro };
+        const arriba = contenido.top + window.scrollY;
+        // cabe: el contenido centrado; no cabe: del principio al final del contenido, libre en medio
+        if (contenido.height <= vh - AIRE.arriba - AIRE.abajo) {
+          const y = dentro(arriba + contenido.height / 2 - vh / 2);
+          return { a: y, b: y };
+        }
+        const a = dentro(arriba - AIRE.arriba);
+        return { a, b: Math.max(a, dentro(arriba + contenido.height - vh + AIRE.abajo)) };
       });
       leer();
     };
@@ -152,10 +192,12 @@ export function usarScroll(conductor: ConductorScroll, secciones: RefObject<(HTM
     ro.observe(document.body);
     window.addEventListener("scroll", leer, { passive: true });
     const quitarRueda = suavizarRueda();
+    const quitarIman = checkpoints ? imantar(() => (iman ? tramos : [])) : undefined;
     return () => {
       ro.disconnect();
       window.removeEventListener("scroll", leer);
       quitarRueda();
+      quitarIman?.();
     };
-  }, [conductor, secciones]);
+  }, [conductor, secciones, checkpoints]);
 }
