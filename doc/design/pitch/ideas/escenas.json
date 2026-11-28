@@ -315,12 +315,13 @@
           "id": "que-es-c",
           "nombre": "El conector",
           "tipo": "hibrida",
-          "se_ve": "Un plano: Registro Civil es un recinto con su sistema y sus expedientes dentro; el conector de ARCO se monta sobre la frontera y lee el sistema (solo lectura). Entra una pregunta de SEJUVE, sale un sí firmado; los expedientes no cruzan.",
+          "se_ve": "Un plano: Registro Civil es un recinto con su sistema y sus expedientes dentro; el conector de ARCO se monta sobre la frontera y lee el sistema (solo lectura). Entra una pregunta de SEJUVE, sale un sí firmado; los expedientes no cruzan. Dos vueltas: la edad con Registro Civil y la residencia con CEA.",
           "pasa": [
             "El recinto de Registro Civil con sus expedientes",
             "El conector cae sobre la frontera y se conecta al sistema: solo lectura",
             "SEJUVE pregunta; el conector lee un renglón",
-            "Sale el sí firmado"
+            "Sale el sí firmado",
+            "Lo mismo con CEA: «¿Vive en Querétaro?» y su sí. Pie: «Documentos copiados 0»"
           ],
           "pieza_real": "nueva",
           "costo": "medio",
@@ -516,8 +517,8 @@
     },
     {
       "id": "consulta",
-      "titulo": "Demo 1: consulta legítima",
-      "ventana_guion": "1:10–1:32",
+      "titulo": "Demo",
+      "ventana_guion": "1:10–2:10",
       "voz": "La funcionaria de SEJUVE captura el folio… la consulta viaja cifrada a Registro Civil y a la CEA… cumple en segundos. Documentos copiados: cero.",
       "opciones": [
         {
@@ -651,17 +652,17 @@
         },
         {
           "id": "consulta-g",
-          "nombre": "Demo única · Verificar completo",
+          "nombre": "Demo · Entrar y verificar",
           "tipo": "ui",
-          "se_ve": "La página real /panel/verificar/ a pantalla completa, con el shell del panel y la sesión de la operadora de SEJUVE; la cámara se acerca a donde pasa algo. Sin mapa.",
+          "se_ve": "Una sola escena con las pantallas reales: el login (breve), /panel/verificar/ a pantalla completa con su shell y la sesión de la operadora de SEJUVE, y al final /mis-datos/. La cámara se acerca a donde pasa algo.",
           "pasa": [
+            "Login real, rápido: usuario, contraseña, código, y se disuelve en el panel",
             "Ya dentro: colapsa la barra lateral y captura folio, CURP y cuenta",
             "Clic en «Verificar»: llegan los dos sí firmados (Registro Civil y CEA)",
-            "Abre un momento el comprobante firmado de Registro Civil",
             "Consulta a la Secretaría de Finanzas fuera del trámite: bloqueada por política",
             "Corte a /mis-datos/: la persona ve las tres consultas, dos atendidas y una bloqueada"
           ],
-          "pieza_real": "PanelShell de panel/shell/panel-shell.tsx, VerifyWorkbench y ReceiptSheet de panel/verificar/verify-view.tsx, layout de app/mis-datos y TusConsultas de mis-datos/tus-consultas.tsx, montados con el arnés de pitch/escenas/panel-real/",
+          "pieza_real": "LoginReal de pitch/escenas/acceso-real.tsx (FormularioAcceso y el mapa del acceso); PanelShell de panel/shell/panel-shell.tsx y VerifyWorkbench de panel/verificar/verify-view.tsx; marco de /mis-datos y TusConsultas de mis-datos/tus-consultas.tsx, montados con el arnés de pitch/escenas/panel-real/",
           "costo": "medio",
           "riesgo": "La página real no pregunta a Finanzas: el intento es una tercera fila del resultado real, puesta por el guion. Necesita una ventana de 1280 px o más de ancho.",
           "equipos": [],

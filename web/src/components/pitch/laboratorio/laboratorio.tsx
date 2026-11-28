@@ -88,7 +88,8 @@ function Galeria({ noEncontrada }: { noEncontrada: string | null }) {
           </p>
         )}
         <ol className="mt-4">
-          {CATALOGO.map((m, i) => (
+          {/* un momento sin opciones vigentes (todas en archivo) no se pinta: ya no es parte del pitch */}
+          {CATALOGO.filter((m) => m.opciones.some((o) => !archivada(o.id))).map((m, i) => (
             <li key={m.id} className="border-b py-8">
               <h2 className="flex items-baseline gap-4">
                 <span className="font-mono text-sm text-muted-foreground tabular-nums">{String(i + 1).padStart(2, "0")}</span>

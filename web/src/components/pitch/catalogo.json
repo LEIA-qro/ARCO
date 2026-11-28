@@ -184,8 +184,8 @@
     },
     {
       "id": "consulta",
-      "titulo": "Demo 1: consulta legítima",
-      "ventana": "1:10–1:32",
+      "titulo": "Demo",
+      "ventana": "1:10–2:10",
       "opciones": [
         {
           "id": "consulta-a",
@@ -231,9 +231,9 @@
         },
         {
           "id": "consulta-g",
-          "nombre": "Demo única · Verificar completo",
+          "nombre": "Demo · Entrar y verificar",
           "tipo": "ui",
-          "se_ve": "La página real /panel/verificar/ a pantalla completa, con el shell del panel y la sesión de la operadora de SEJUVE; la cámara se acerca a donde pasa algo. Sin mapa.",
+          "se_ve": "Una sola escena con las pantallas reales: el login (breve), /panel/verificar/ a pantalla completa con su shell y la sesión de la operadora de SEJUVE, y al final /mis-datos/. La cámara se acerca a donde pasa algo.",
           "recomendada": false
         }
       ]

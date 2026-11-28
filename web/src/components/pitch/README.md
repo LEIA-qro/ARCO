@@ -140,7 +140,8 @@ Ejemplos completos (la vara de calidad): `escenas/gancho/gancho-a.tsx` (datos), 
 
 `PuertoUI` monta piezas sueltas. Para ver LA PANTALLA del producto entera (shell del panel, sesión, encabezado y la
 vista) está el arnés `PaginaReal`. No es un momento: lo importan las escenas de cualquier carpeta desde
-`../panel-real`. Ejemplo completo: `escenas/consulta/consulta-g.tsx` (Verificar y `/mis-datos/`).
+`../panel-real`. Ejemplo completo: `escenas/consulta/consulta-g.tsx`, la demo del pitch en una sola escena: el login
+real (`LoginReal`, breve), que se disuelve en `/panel/verificar/`, y al final `/mis-datos/`.
 
 ```tsx
 <Camara region={encuadre}>
@@ -247,6 +248,12 @@ bash <scratchpad>/pitch/lote.sh 3361 29110 1920 1080 fotos gancho-a:3 gancho-a:8
 
 `foto-escena.mjs` imprime errores de consola, excepciones y violaciones de CSP y sale con 2 si hubo alguno.
 `<scratchpad>` = `/private/tmp/claude-502/-Volumes-Nuevo-vol-Trabajo-Proyectos-hackaton-cripto-2026/e3b2f566-f31f-4fab-9cf1-76a3354da615/scratchpad`.
+
+## Qué está vigente (`archivo.ts`)
+
+`ELEGIDAS` y `ARCHIVADAS` guardan las decisiones de Felipe. Archivar no borra: la escena sigue en el registro y se abre
+con `?escena=<id>` o desde «Archivo» en la galería. Un momento con todas sus opciones archivadas no se pinta en la
+galería (hoy `solucion` y `bloqueo`: el login y el bloqueo de Finanzas van dentro de `consulta-g`, momento «Demo»).
 
 ## Catálogo
 

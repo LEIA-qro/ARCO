@@ -4,17 +4,23 @@
  * Archivar NO borra nada: la escena sigue en el registro, se abre con `?escena=<id>` y aparece en la
  * sección «Archivo» de la galería. Para devolver una a la lista, quita su id de `ARCHIVADAS`.
  */
-export const ELEGIDAS: ReadonlySet<string> = new Set(["gancho-a", "problema-b", "solucion-a"]);
+export const ELEGIDAS: ReadonlySet<string> = new Set(["gancho-a", "problema-b", "que-es-c", "consulta-g"]);
 
 export const ARCHIVADAS: ReadonlySet<string> = new Set([
   // gancho: se queda el contador (gancho-a)
   "gancho-c", "gancho-d", "gancho-e", "gancho-f",
   // problema: se queda «Barras y columna» (problema-b)
   "problema-a", "problema-c", "problema-d", "problema-e",
-  // solución: se queda el login real (solucion-a); la explicación «Qué es ARCO» entra como opciones nuevas
-  "solucion-b", "solucion-c", "solucion-d", "solucion-e", "solucion-f",
+  // qué es ARCO: se queda «El conector» (que-es-c)
+  "que-es-a", "que-es-b", "que-es-d", "que-es-e",
+  // solución: el login real (solucion-a) ahora es el arranque de la demo (consulta-g); el momento queda sin vigentes
+  "solucion-a", "solucion-b", "solucion-c", "solucion-d", "solucion-e", "solucion-f",
+  // demo: una sola escena continua (consulta-g): entrar, verificar, bloqueo de Finanzas y Mis datos
+  "consulta-a", "consulta-b", "consulta-c", "consulta-d", "consulta-e", "consulta-f",
+  // demo 2 ya no es un momento aparte: el bloqueo va dentro de consulta-g
+  "bloqueo-a", "bloqueo-b", "bloqueo-c", "bloqueo-d", "bloqueo-e", "bloqueo-f",
   // el mapa solo va en el login y en el piloto: fuera de la lista las demás escenas con mapa
-  "gancho-b", "consulta-a", "consulta-b", "consulta-d", "bloqueo-b", "bloqueo-f", "valor-c", "cierre-c",
+  "gancho-b", "valor-c", "cierre-c",
 ]);
 
 export const archivada = (id: string) => ARCHIVADAS.has(id);
