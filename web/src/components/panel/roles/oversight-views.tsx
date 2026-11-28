@@ -1,0 +1,304 @@
+"use client";
+import { useMemo, useState } from "react";
+import { Check, CircleDashed } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
+import { alertTitle } from "../lib/alerts";
+import { fmtHora, useNow } from "../lib/hooks";
+import { ledgerEntries, useLedgerVersion } from "../lib/ledger";
+import { attendAlert, usePanelState, type AlertItem } from "../lib/panel-state";
+
+// ---------------------------------------------------------------- supervisor: equipo
+
+export function EquipoView() {
+  useLedgerVersion();
+  const s = usePanelState();
+  const now = useNow(5000);
+  const entries = ledgerEntries("sejuve");
+  const people = useMemo(() => {
+    const m = new Map<string, { sent: number; hour: number; denied: number; alerts: number; last: number }>();
+    for (const e of entries) {
+      const o = "officer_ref" in e ? e.officer_ref : null;
+      if (!o) continue;
+      const x = m.get(o) ?? { sent: 0, hour: 0, denied: 0, alerts: 0, last: 0 };
+      if (e.decision === "sent" || e.direction === "local") {
+        x.sent++;
+        if (now / 1000 - e.ts < 3600) x.hour++;
+      }
+      if (e.decision === "deny") x.denied++;
+      if ("alert" in e && e.alert) x.alerts++;
+      x.last = Math.max(x.last, e.ts);
+      m.set(o, x);
+    }
+    return [...m.entries()].sort((a, b) => b[1].sent - a[1].sent);
+  }, [entries, now]);
+  const max = Math.max(30, ...people.map(([, x]) => x.hour));
+  const review = s.tramites.filter((t) => t.review).length;
+  const open = s.alerts.filter((a) => !a.attended).length;
+  return (
+    <div className="px-5 py-6 md:px-8 md:py-8">
+      <dl className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
+        {[
+          ["Personas activas", people.length],
+          ["Consultas de hoy", people.reduce((a, [, x]) => a + x.sent, 0)],
+          ["Alertas sin atender", open],
+          ["En revisión documental", review],
+        ].map(([l, v]) => (
+          <div key={l as string}>
+            <dt className="text-[13px] text-muted-foreground">{l}</dt>
+            <dd className={`text-4xl font-semibold tracking-tight tabular ${l === "Alertas sin atender" && Number(v) > 0 ? "text-signal-ink" : ""}`}>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="overflow-x-auto rounded-lg border">
+        <Table className="text-[15px]">
+          <TableHeader>
+            <TableRow className="bg-muted/50">
+              <TableHead>Funcionario</TableHead>
+              <TableHead className="w-[40%]">Cuota de esta hora</TableHead>
+              <TableHead>Consultas</TableHead>
+              <TableHead>Bloqueadas</TableHead>
+              <TableHead>Alertas</TableHead>
+              <TableHead>Última</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {people.map(([o, x]) => (
+              <TableRow key={o} className="h-12">
+                <TableCell className="font-mono">{o}</TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <div className="relative h-2.5 flex-1 rounded-full bg-muted">
+                      <div className={`absolute inset-y-0 left-0 rounded-full ${x.hour >= 25 ? "bg-signal" : "bg-foreground"}`} style={{ width: `${Math.min(100, (x.hour / max) * 100)}%` }} />
+                    </div>
+                    <span className="w-14 text-right font-mono text-sm tabular">{x.hour}/30</span>
+                  </div>
+                </TableCell>
+                <TableCell className="font-mono tabular">{x.sent}</TableCell>
+                <TableCell className={`font-mono tabular ${x.denied ? "text-blocked" : ""}`}>{x.denied}</TableCell>
+                <TableCell className={`font-mono tabular ${x.alerts ? "text-signal-ink" : ""}`}>{x.alerts}</TableCell>
+                <TableCell className="font-mono text-sm tabular">{fmtHora(x.last)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- alertas e incidentes
+
+function AttendDialog({ a, onClose }: { a: AlertItem | null; onClose: () => void }) {
+  const [note, setNote] = useState("");
+  return (
+    <Dialog open={Boolean(a)} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Cerrar la alerta con una nota</DialogTitle>
+          <DialogDescription>{a ? alertTitle(a) : ""}</DialogDescription>
+        </DialogHeader>
+        <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Qué se revisó y qué se decidió" rows={4} />
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            disabled={!note.trim()}
+            onClick={() => {
+              if (a) attendAlert(a.id, note.trim());
+              setNote("");
+              onClose();
+            }}
+          >
+            Marcar atendida
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AlertTable({ items, onOpen, onAttend }: { items: AlertItem[]; onOpen?: (a: AlertItem) => void; onAttend: (a: AlertItem) => void }) {
+  if (!items.length)
+    return (
+      <Empty className="border border-dashed">
+        <EmptyHeader>
+          <EmptyTitle>Nada pendiente</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
+    );
+  return (
+    <div className="overflow-x-auto rounded-lg border">
+      <Table className="text-[15px]">
+        <TableHeader>
+          <TableRow className="bg-muted/50">
+            <TableHead>Hora</TableHead>
+            <TableHead>Qué pasó</TableHead>
+            <TableHead>Estado</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map((a) => (
+            <TableRow key={a.id} className={`h-14 ${onOpen ? "cursor-pointer" : ""}`} onClick={() => onOpen?.(a)}>
+              <TableCell className="font-mono tabular">{fmtHora(a.at)}</TableCell>
+              <TableCell>
+                <span className="font-medium">{alertTitle(a)}</span>
+                {a.note && <span className="block text-sm text-muted-foreground">Nota: {a.note}</span>}
+              </TableCell>
+              <TableCell onClick={(e) => e.stopPropagation()}>
+                {a.attended ? (
+                  <span className="text-muted-foreground">Atendida</span>
+                ) : (
+                  <Button size="sm" className="bg-signal text-signal-foreground hover:brightness-110" onClick={() => onAttend(a)}>
+                    Atender
+                  </Button>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+export function AlertasView() {
+  const s = usePanelState();
+  const [tab, setTab] = useState("abiertas");
+  const [attending, setAttending] = useState<AlertItem | null>(null);
+  const items = s.alerts.filter((a) => a.type === "alerta" && (tab === "todas" || !a.attended));
+  return (
+    <div className="px-5 py-6 md:px-8 md:py-8">
+      <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="mb-3">
+        <TabsList>
+          <TabsTrigger value="abiertas">Sin atender</TabsTrigger>
+          <TabsTrigger value="todas">Todas</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <AlertTable items={items} onAttend={setAttending} />
+      <AttendDialog a={attending} onClose={() => setAttending(null)} />
+    </div>
+  );
+}
+
+export function IncidentesView({ technical = false }: { technical?: boolean }) {
+  const s = usePanelState();
+  const [open, setOpen] = useState<AlertItem | null>(null);
+  const [attending, setAttending] = useState<AlertItem | null>(null);
+  const items = technical ? s.alerts.filter((a) => a.type === "incidente") : s.alerts;
+  return (
+    <div className="px-5 py-6 md:px-8 md:py-8">
+      <AlertTable items={items} onOpen={technical ? undefined : setOpen} onAttend={setAttending} />
+      <AttendDialog a={attending} onClose={() => setAttending(null)} />
+      <Sheet open={Boolean(open)} onOpenChange={(v) => !v && setOpen(null)}>
+        <SheetContent className="w-full sm:max-w-lg">
+          {open && (
+            <>
+              <SheetHeader className="border-b">
+                <SheetTitle className="text-xl">{alertTitle(open)}</SheetTitle>
+                <SheetDescription>{reasonLabel(open.code)}</SheetDescription>
+              </SheetHeader>
+              <div className="space-y-4 px-4 text-[15px]">
+                <p>
+                  <strong>{nodeLabel(open.node)}</strong> lo registró{open.peer ? ` y también ${nodeLabel(open.peer)}` : ""}
+                  {open.tx_id ? ", con el mismo tx_id." : "."}
+                </p>
+                {open.tx_id && <p className="font-mono text-xs break-all text-muted-foreground">tx_id {open.tx_id}</p>}
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- políticas
+
+/** config/global_config.yaml v1. Quórum por custodio: lo firman STI y DPO SEJUVE; falta el DPO del custodio. */
+const POLICIES = [
+  {
+    id: "POL-SEJUVE-RC-001",
+    custodian: "registro_civil",
+    pregunta: "¿Tiene entre 18 y 29 años?",
+    campos: "CURP",
+    fundamento: "LPDPPSO-Qro arts. 16 fr. II, 63, 64 fr. II; Convenio SEJUVE-RC (art. 60)",
+    firmas: [
+      { quien: "STI", ok: true },
+      { quien: "DPO SEJUVE", ok: true },
+      { quien: "DPO Registro Civil", ok: false },
+    ],
+  },
+  {
+    id: "POL-SEJUVE-CEA-001",
+    custodian: "cea",
+    pregunta: "¿Su cuenta está activa en un municipio de Querétaro?",
+    campos: "Cuenta CEA",
+    fundamento: "LPDPPSO-Qro arts. 16 fr. II, 63, 64 fr. II; Convenio SEJUVE-CEA (art. 60)",
+    firmas: [
+      { quien: "STI", ok: true },
+      { quien: "DPO SEJUVE", ok: true },
+      { quien: "DPO CEA", ok: false },
+    ],
+  },
+];
+
+function Firmas({ firmas }: { firmas: { quien: string; ok: boolean }[] }) {
+  const n = firmas.filter((f) => f.ok).length;
+  return (
+    <div className="space-y-2">
+      <p className="text-[15px] font-semibold">
+        {n} de {firmas.length} · {n >= 2 ? <span className="text-ok">válida</span> : <span className="text-blocked">sin quórum</span>}
+      </p>
+      <ul className="flex flex-wrap gap-1.5">
+        {firmas.map((f) => (
+          <li key={f.quien} className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-sm ${f.ok ? "border-ok/40 text-ok" : "border-dashed text-muted-foreground"}`}>
+            {f.ok ? <Check className="size-3.5" /> : <CircleDashed className="size-3.5" />}
+            {f.quien}
+            {!f.ok && " · falta"}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function PoliticasView() {
+  return (
+    <div className="px-5 py-6 md:px-8 md:py-8">
+      <ul className="space-y-4">
+        {POLICIES.map((p) => (
+          <li key={p.id} className="grid gap-x-8 gap-y-4 rounded-xl border p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_21rem]">
+            <div className="space-y-1">
+              <p className="font-mono text-xs text-muted-foreground">{p.id}</p>
+              <p className="text-xl font-semibold">SEJUVE → {nodeLabel(p.custodian)}</p>
+              <p className="text-[15px] font-medium">{p.pregunta}</p>
+            </div>
+            <dl className="grid grid-cols-[7rem_1fr] content-start gap-x-3 gap-y-1.5 text-[15px]">
+              <dt className="text-muted-foreground">Recibe</dt>
+              <dd>Solo {p.campos}</dd>
+              <dt className="text-muted-foreground">Cuota</dt>
+              <dd>30/h por persona</dd>
+              <dt className="text-muted-foreground">Fundamento</dt>
+              <dd className="text-sm text-muted-foreground">{p.fundamento}</dd>
+            </dl>
+            <Firmas firmas={p.firmas} />
+          </li>
+        ))}
+        <li className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-dashed p-5 text-[15px]">
+          <span className="font-medium">¿Debe predial?</span>
+          <span>Finanzas</span>
+          <span className="font-medium text-blocked">Sin política: se bloquea y queda registrada.</span>
+        </li>
+      </ul>
+      <p className="mt-3 text-sm text-muted-foreground">Vigencia: 27-nov-2026 → 4-dic-2026</p>
+    </div>
+  );
+}
