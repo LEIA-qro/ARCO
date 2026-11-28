@@ -151,6 +151,13 @@
           "tipo": "datos",
           "se_ve": "Una sola consulta despiezada sobre un hilo vertical: la pregunta de sí o no con su finalidad, la política firmada que la autoriza, el sí firmado y el registro en las dos bitácoras. Solo tipografía.",
           "recomendada": false
+        },
+        {
+          "id": "solucion-i",
+          "nombre": "Qué es ARCO · El conector",
+          "tipo": "hibrida",
+          "se_ve": "Un plano: Registro Civil es un recinto con su sistema y sus expedientes dentro; el conector de ARCO se monta sobre la frontera y lee el sistema (solo lectura). Entra una pregunta de SEJUVE, sale un sí firmado; los expedientes no cruzan.",
+          "recomendada": false
         }
       ]
     },

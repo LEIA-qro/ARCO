@@ -442,6 +442,24 @@
           "equipos": [],
           "elegida_por": [],
           "recomendada": false
+        },
+        {
+          "id": "solucion-i",
+          "nombre": "Qué es ARCO · El conector",
+          "tipo": "hibrida",
+          "se_ve": "Un plano: Registro Civil es un recinto con su sistema y sus expedientes dentro; el conector de ARCO se monta sobre la frontera y lee el sistema (solo lectura). Entra una pregunta de SEJUVE, sale un sí firmado; los expedientes no cruzan.",
+          "pasa": [
+            "El recinto de Registro Civil con sus expedientes",
+            "El conector cae sobre la frontera y se conecta al sistema: solo lectura",
+            "SEJUVE pregunta; el conector lee un renglón",
+            "Sale el sí firmado"
+          ],
+          "pieza_real": "nueva",
+          "costo": "medio",
+          "riesgo": "Es la más técnica: explica dónde vive ARCO, no por qué importa.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
         }
       ],
       "porque": "Cumple la acotación del guion y aterriza la analogía en una pieza real ya construida; el «Sí» de 7xl se lee desde el fondo.",

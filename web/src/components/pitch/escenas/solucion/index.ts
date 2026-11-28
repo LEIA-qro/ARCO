@@ -11,5 +11,6 @@ import { solucionE } from "./solucion-e";
 import { solucionF } from "./solucion-f";
 import { solucionG } from "./solucion-g";
 import { solucionH } from "./solucion-h";
+import { solucionI } from "./solucion-i";
 
-export const escenas: Escena[] = [solucionA, solucionB, solucionC, solucionD, solucionE, solucionF, solucionG, solucionH];
+export const escenas: Escena[] = [solucionA, solucionB, solucionC, solucionD, solucionE, solucionF, solucionG, solucionH, solucionI];
