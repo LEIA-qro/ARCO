@@ -66,6 +66,13 @@ function OutboundPreview({ hasCuenta }: { hasCuenta: boolean }) {
 
 function Quota() {
   const s = usePanelState();
+  // con el hub solo se cuentan las de esta pestaña: el nodo aún no expone su cuenta de la hora
+  if (getPanelStore().source === "hub")
+    return (
+      <p className="text-sm text-muted-foreground">
+        Consultas en esta sesión: <span className="font-mono tabular">{s.quotaUsed}</span>
+      </p>
+    );
   const pct = Math.min(100, (s.quotaUsed / s.quotaLimit) * 100);
   const warn = s.quotaUsed >= 25;
   return (

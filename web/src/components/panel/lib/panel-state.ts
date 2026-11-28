@@ -84,7 +84,7 @@ const initial: PanelState = {
   demo: true,
   alerts: [],
   tramites: [],
-  quotaUsed: 3,
+  quotaUsed: 0,
   quotaLimit: 30,
   limitUntil: null,
   mock: { offline: [], policyDeny: [], configExpired: false, nodeDown: false },

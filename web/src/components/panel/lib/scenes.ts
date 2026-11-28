@@ -81,10 +81,10 @@ export const SCENES: Scene[] = [
   {
     id: "restablecer",
     label: "Restablecer escenas",
-    hint: "Todo contesta normal; cuota en 3 de 30",
+    hint: "Todo contesta normal; cuota en 0",
     run: () => {
       setMock({ offline: [], policyDeny: [], configExpired: false, nodeDown: false });
-      setPanelState({ quotaUsed: 3, limitUntil: null });
+      setPanelState({ quotaUsed: 0, limitUntil: null });
     },
   },
 ];

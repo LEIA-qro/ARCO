@@ -195,7 +195,6 @@ export async function unauthorizedPredial(req: VerifyRequest): Promise<{ code: D
     }
   }
   const tx_id = hex32();
-  setPanelState((x) => ({ quotaUsed: x.quotaUsed + 1 }));
   await store.inject([ev({ node: "sejuve", kind: "attack", peer: "finanzas", purpose_code: null, reason: "unauthorized_purpose", iso: ["A.5.15"] })], 0);
   await store.inject(denyEvents("finanzas", tx_id, "POLICY_NO_PURPOSE"), 260);
   return { code: "POLICY_NO_PURPOSE", tx_id };
@@ -203,8 +202,4 @@ export async function unauthorizedPredial(req: VerifyRequest): Promise<{ code: D
 
 export { ArcoApiError };
 
-/** CURP enmascarada para mostrar después del resultado: `XXAA05····A1`. */
-export function maskCurp(curp: string): string {
-  if (curp.length < 8) return "····";
-  return `${curp.slice(0, 6)}····${curp.slice(-2)}`;
-}
+export { maskCurp } from "./curp";
