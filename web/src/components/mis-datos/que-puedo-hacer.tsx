@@ -4,7 +4,7 @@ import { Check, ChevronDown, ChevronRight, Copy, Flag } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import { CONTACTO_PENDIENTE, contactoDe } from "@/lib/rastreador/contactos";
+import { contactoDe } from "@/lib/rastreador/contactos";
 import { T, referenciaLegible } from "@/lib/rastreador/textos";
 import type { AcuseDenuncia } from "@/lib/rastreador/denuncia";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
@@ -22,8 +22,9 @@ function Linea({ etiqueta, children }: { etiqueta: string; children: React.React
   );
 }
 
-function Contacto({ contacto }: { contacto: string | null }) {
-  return contacto ? <>{contacto}</> : <span className="text-muted-foreground italic">{CONTACTO_PENDIENTE}</span>;
+/** "Cómo": solo con un contacto confirmado en contactos.ts; mientras sea null, la fila no aparece. */
+function Como({ contacto }: { contacto: string | null }) {
+  return contacto ? <Linea etiqueta="Cómo">{contacto}</Linea> : null;
 }
 
 interface Props {
@@ -75,9 +76,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
           <p className="pt-1 text-[15px] font-medium text-foreground">{T.enPersona}</p>
           <dl className="flex flex-col gap-3">
             <Linea etiqueta="A quién">{quien.unidad}</Linea>
-            <Linea etiqueta="Cómo">
-              <Contacto contacto={quien.contacto} />
-            </Linea>
+            <Como contacto={quien.contacto} />
             <Linea etiqueta="Qué llevar">
               Tu folio y este número: <span className="font-mono font-semibold tracking-[0.06em] whitespace-nowrap">{ref}</span>
             </Linea>
@@ -108,9 +107,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
           <Linea etiqueta="A quién">
             {custodio.unidad}. Se pide ahí, no en este portal.
           </Linea>
-          <Linea etiqueta="Cómo">
-            <Contacto contacto={custodio.contacto} />
-          </Linea>
+          <Como contacto={custodio.contacto} />
           <Linea etiqueta="Qué llevar">Tu CURP y el documento con el dato correcto.</Linea>
         </dl>
       ),
@@ -121,9 +118,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
       cuerpo: (
         <dl className="flex flex-col gap-3">
           <Linea etiqueta="A quién">{quien.unidad}</Linea>
-          <Linea etiqueta="Cómo">
-            <Contacto contacto={quien.contacto} />
-          </Linea>
+          <Como contacto={quien.contacto} />
           <Linea etiqueta="Qué llevar">
             Tu folio y el número <span className="font-mono font-semibold tracking-[0.06em] whitespace-nowrap">{ref}</span>
           </Linea>

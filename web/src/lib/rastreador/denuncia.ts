@@ -7,7 +7,7 @@
  * referencia (8 caracteres, el mismo que se lleva a ventanilla).
  */
 import { nodeLabel } from "../arco/labels";
-import { CONTACTO_PENDIENTE, contactoDe } from "./contactos";
+import { contactoDe } from "./contactos";
 import { fechaLegible, referenciaLegible } from "./textos";
 import type { ConsultaCiudadana } from "./tipos";
 
@@ -131,7 +131,7 @@ export function acuseTexto(a: AcuseDenuncia, c: ConsultaCiudadana, b: BorradorDe
     `Folio: ${a.folio}`,
     `Recibida: ${fechaLegible(a.recibida)}`,
     `Se turna a: ${a.turnadaA}`,
-    `Contacto de la unidad: ${unidad.contacto ?? CONTACTO_PENDIENTE}`,
+    ...(unidad.contacto ? [`Contacto de la unidad: ${unidad.contacto}`] : []),
     "",
     "Consulta denunciada",
     `  Quién preguntó: ${nodeLabel(c.solicitante)}`,
@@ -146,7 +146,7 @@ export function acuseTexto(a: AcuseDenuncia, c: ConsultaCiudadana, b: BorradorDe
     `Respuesta por ${b.via === "telefono" ? "teléfono" : "correo"}: ${contactoLegible(b)}`,
     "",
     "Qué sigue: la unidad revisa tu denuncia y te responde por el medio que elegiste.",
-    "Plazo de respuesta: pendiente de confirmar.",
+    ...(unidad.plazo ? [`Plazo de respuesta: ${unidad.plazo}`] : []),
   ];
   return lineas.join("\n") + "\n";
 }

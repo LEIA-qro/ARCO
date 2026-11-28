@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { nodeLabel } from "@/lib/arco/labels";
-import { CONTACTO_PENDIENTE, contactoDe } from "@/lib/rastreador/contactos";
+import { contactoDe } from "@/lib/rastreador/contactos";
 import {
   DESCRIPCION_MAX,
   MOTIVOS,
@@ -396,13 +396,10 @@ export const AcuseDenunciaVista = forwardRef<HTMLHeadingElement, PropsAcuse>(fun
 
       <dl className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card px-4 py-4 sm:px-5">
         <Linea etiqueta={T.acuseTurnada}>{a.turnadaA}</Linea>
-        <Linea etiqueta={T.acuseContactoUnidad}>
-          {unidad.contacto ?? <span className="text-muted-foreground italic">{CONTACTO_PENDIENTE}</span>}
-        </Linea>
+        {/* contacto y plazo solo cuando contactos.ts los tenga confirmados: nada de "pendiente" */}
+        {unidad.contacto && <Linea etiqueta={T.acuseContactoUnidad}>{unidad.contacto}</Linea>}
         <Linea etiqueta={T.acuseSigue}>{b.via === "correo" ? T.acuseSigueCorreo : T.acuseSigueTelefono}</Linea>
-        <Linea etiqueta={T.acusePlazo}>
-          <span className="text-muted-foreground italic">{T.acusePlazoPendiente}</span>
-        </Linea>
+        {unidad.plazo && <Linea etiqueta={T.acusePlazo}>{unidad.plazo}</Linea>}
       </dl>
 
       <div className="flex flex-col gap-3">
