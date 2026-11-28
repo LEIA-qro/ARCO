@@ -131,11 +131,6 @@ export function Inicio() {
           }
         />
       </div>
-      <p className="pointer-events-none fixed right-4 bottom-3 z-[1] inline-flex items-center gap-1.5 text-xs text-muted-foreground lg:text-white/55 md:right-8 md:bottom-5 md:text-sm">
-        <span className="size-1.5 rounded-full border border-current" aria-hidden="true" />
-        Simulación
-      </p>
-
       <ScrollProgress aria-hidden className="h-0.5 bg-brand bg-none dark:bg-signal" />
       <div className="fixed inset-x-0 top-0 z-20">
         <Cabecera />
