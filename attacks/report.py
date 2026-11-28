@@ -39,14 +39,28 @@ def public_log_entry(entry: dict) -> dict:
 class Report:
     out_dir: Path
     entries: list[dict] = field(default_factory=list)
+    target: str | None = None
+    source_commit: str | None = None
+    pending: list[str] = field(default_factory=list)
 
     def add(self, attack_id: str, name: str, *, expected: str, observed: str,
             passed: bool, priority: str = "must", log_entries: list[dict] | None = None,
-            detail: dict | None = None) -> dict:
+            detail: dict | None = None, status: str | None = None, severity: str | None = None,
+            cwe: str | None = None, owasp: str | None = None, remediation: str | None = None) -> dict:
         entry = {"id": attack_id, "name": name, "priority": priority,
                  "time": iso_local(), "expected": expected, "observed": observed,
                  "pass": passed,
                  "log_entries": [public_log_entry(e) for e in (log_entries or [])]}
+        if status:
+            entry["status"] = status
+        if severity:
+            entry["severity"] = severity
+        if cwe:
+            entry["cwe"] = cwe
+        if owasp:
+            entry["owasp"] = owasp
+        if remediation:
+            entry["remediation"] = remediation
         if detail:
             entry["detail"] = detail
         self.entries.append(entry)
@@ -56,6 +70,12 @@ class Report:
         self.out_dir.mkdir(parents=True, exist_ok=True)
         doc = {"version": VERSION, "tool": "python -m attacks.run",
                "generated_at": iso_local(), "attacks": self.entries}
+        if self.target:
+            doc["target"] = self.target
+        if self.source_commit:
+            doc["source_commit"] = self.source_commit
+        if self.pending:
+            doc["pending"] = self.pending
         paths: dict[str, Path] = {}
         for suffix, payload in (("json", json.dumps(doc, ensure_ascii=False, indent=2).encode()),
                                 ("html", render_html(doc).encode())):
@@ -68,7 +88,16 @@ class Report:
 def render_html(doc: dict) -> str:
     rows = []
     for attack in doc["attacks"]:
-        badge = "ok" if attack["pass"] else "FALLO"
+        badge = attack.get("status", "ok" if attack["pass"] else "FALLO")
+        finding = ""
+        if attack.get("status"):
+            finding = (f"<p><b>Severidad:</b> {html.escape(attack.get('severity', 'no asignada'))}"
+                       f" · <b>CWE:</b> {html.escape(attack.get('cwe', '—'))}"
+                       f" · <b>OWASP:</b> {html.escape(attack.get('owasp', '—'))}</p>")
+        if attack.get("remediation"):
+            finding += f"<p><b>Remediación:</b> {html.escape(attack['remediation'])}</p>"
+        detail = (f"<details><summary>Detalle técnico saneado</summary><pre>{html.escape(json.dumps(attack['detail'], ensure_ascii=False, indent=2))}</pre></details>"
+                  if attack.get("detail") else "")
         logs = "".join(
             f"<tr><td>{html.escape(str(e.get('node', '')))}</td>"
             f"<td>{html.escape(str(e.get('seq', '')))}</td>"
@@ -83,9 +112,14 @@ def render_html(doc: dict) -> str:
       · <b>Prioridad:</b> {html.escape(attack['priority'])}</p>
    <p><b>Esperado:</b> {html.escape(attack['expected'])}</p>
    <p><b>Observado:</b> {html.escape(attack['observed'])}</p>
+   {finding}
+   {detail}
    <h3>Entradas de bitácora que lo registran</h3>
    <table><tr><th>nodo</th><th>seq</th><th>decisión</th><th>motivo</th><th>tx_id</th></tr>{logs}</table>
   </section>""")
+    pending = ("<section><h2>Cobertura pendiente</h2><ul>" + "".join(
+        f"<li>{html.escape(item)}</li>" for item in doc.get("pending", [])) + "</ul></section>"
+        if doc.get("pending") else "")
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <title>ARCO · Reporte de pruebas de intrusión (C28)</title>
 <style>
@@ -99,9 +133,11 @@ def render_html(doc: dict) -> str:
  footer{{color:#555;font-size:.85em;margin-top:2em}}
 </style></head><body>
 <h1>ARCO · Reporte de pruebas de intrusión</h1>
-<p>Generado {html.escape(doc['generated_at'])} con <code>{html.escape(doc['tool'])}</code>.
-Ataques guionizados contra la demo viva; cada uno deja entrada en la bitácora del nodo.
-Datos exclusivamente sintéticos (CURPs que empiezan con <code>XX</code>).</p>
+<p>Generado {html.escape(doc['generated_at'])} con <code>{html.escape(doc['tool'])}</code>.</p>
+{('<p><b>Objetivo:</b> <code>' + html.escape(doc['target']) + '</code> · <b>Commit fuente:</b> <code>' + html.escape(doc.get('source_commit', 'desconocido')) + '</code></p>') if doc.get('target') else ''}
+<p>Ataques guionizados contra la demo viva; los casos de protocolo incluyen sus entradas de bitácora cuando están disponibles.
+Datos de ataque exclusivamente sintéticos (CURPs que empiezan con <code>XX</code>); la evidencia omite credenciales, tokens y cuerpos de eventos.</p>
 {''.join(rows)}
+{pending}
 <footer>ARCO · evidencia A.8.29 / art. 33 LPDPPSO Qro · este archivo entra a evidencia.zip (#18)</footer>
 </body></html>"""
