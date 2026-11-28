@@ -63,6 +63,9 @@ function zonaSegura(_: HTMLElement, w: number, h: number): Caja2 {
   return { x0: lado, x1: w - lado, y0: 76, y1: Math.round(h * 0.5) };
 }
 
+/** En escritorio la página se queda en cada sección (imán de checkpoints); en celular el scroll es libre. */
+const CHECKPOINTS = { checkpoints: true } as const;
+
 /** En escritorio el estado llena el alto libre arriba (plano general más cerca); en celular, el de siempre. */
 const planoGeneral = (w: number) => (w >= 1024 ? 1.22 : 1);
 
@@ -98,7 +101,7 @@ export function Inicio() {
   useTemaInicio();
   const secciones = useRef<(HTMLElement | null)[]>([]);
   const conductor = useMemo(() => crearConductor(ANCLAS), []);
-  usarScroll(conductor, secciones);
+  usarScroll(conductor, secciones, CHECKPOINTS);
   const zona = useCallback(zonaSegura, []);
 
   return (

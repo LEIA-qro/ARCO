@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { RUEDA_K, esMuesca, pxDe, suavizarRueda } from "./scroll";
+import { destino } from "./iman";
+import { RUEDA_K, esMuesca, progresoDe, pxDe, suavizarRueda } from "./scroll";
 
 describe("rueda de mouse o trackpad", () => {
   it("Chromium/WebKit: la rueda da múltiplos de 120 en wheelDeltaY; el trackpad, −3·deltaY", () => {
@@ -151,5 +152,47 @@ describe("suavizarRueda", () => {
     v.w.scrollY = 3000;
     v.cuadros(30);
     expect(v.w.scrollY).toBe(3000);
+  });
+});
+
+describe("imán de checkpoints", () => {
+  const T = [{ a: 0, b: 0 }, { a: 900, b: 900 }, { a: 2000, b: 2600 }, { a: 3600, b: 3600 }];
+  const VH = 1000;
+
+  it("poco scroll: regresa al checkpoint actual; scroll claro: va al siguiente, en los dos sentidos", () => {
+    // una muesca (100 px de 900): regresa
+    expect(destino(T, 0, 100, VH)).toEqual({ checkpoint: 0, y: 0 });
+    // tres muescas: baja al siguiente
+    expect(destino(T, 0, 300, VH)).toEqual({ checkpoint: 1, y: 900 });
+    // de regreso, lo mismo
+    expect(destino(T, 1, 820, VH)).toEqual({ checkpoint: 1, y: 900 });
+    expect(destino(T, 1, 600, VH)).toEqual({ checkpoint: 0, y: 0 });
+    // ya en su sitio: no se mueve
+    expect(destino(T, 1, 900, VH)).toEqual({ checkpoint: 1, y: null });
+  });
+
+  it("un salto largo llega al checkpoint donde quedó, no al vecino", () => {
+    expect(destino(T, 0, 3500, VH)).toEqual({ checkpoint: 3, y: 3600 });
+    expect(destino(T, 3, 80, VH)).toEqual({ checkpoint: 0, y: 0 });
+  });
+
+  it("contenido más alto que la ventana: dentro del tramo el scroll es libre", () => {
+    expect(destino(T, 2, 2300, VH)).toEqual({ checkpoint: 2, y: null });
+    // entrando desde arriba queda al principio; desde abajo, al final
+    expect(destino(T, 1, 1500, VH)).toEqual({ checkpoint: 2, y: 2000 });
+    expect(destino(T, 3, 3000, VH)).toEqual({ checkpoint: 2, y: 2600 });
+  });
+
+  it("tras el último checkpoint (el pie) el scroll es libre; cerca de él, regresa", () => {
+    expect(destino(T, 3, 4200, VH)).toEqual({ checkpoint: 3, y: null });
+    expect(destino(T, 3, 3700, VH)).toEqual({ checkpoint: 3, y: 3600 });
+  });
+
+  it("el progreso se queda quieto dentro de un tramo y es lineal entre tramos", () => {
+    const a = T.map((t) => t.a), b = T.map((t) => t.b);
+    expect(progresoDe(a, 2300, b)).toBe(2);
+    expect(progresoDe(a, 3100, b)).toBeCloseTo(2.5);
+    expect(progresoDe(a, 450, b)).toBeCloseTo(0.5);
+    expect(progresoDe(a, 9999, b)).toBe(3);
   });
 });
