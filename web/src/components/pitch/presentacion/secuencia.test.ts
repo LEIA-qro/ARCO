@@ -3,7 +3,7 @@ import { ELEGIDAS } from "../archivo";
 import { escenaPorId } from "../registro";
 import { MOMENTOS_PITCH } from "../tipos";
 import { hashDe, minutos, planDe, posicionDelHash, PRESUPUESTO, siguientePosicion } from "./plan";
-import { CORTES, corteTras, ESCENAS_PITCH, SECUENCIA } from "./secuencia";
+import { ANEXO, CORTES, corteTras, enAnexo, ESCENAS_PITCH, RECORRIDO, SECUENCIA } from "./secuencia";
 
 // el mapa empaqueta Poppins con next/font/local, que solo existe dentro de Next
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", style: {}, variable: "" }) }));
@@ -42,6 +42,33 @@ describe("secuencia de la presentación", () => {
       expect(corteTras(SECUENCIA.indexOf(de))).toBe(true);
     }
     expect(corteTras(SECUENCIA.length - 1)).toBe(false);
+  });
+});
+
+describe("anexo (después del cierre, fuera de los 3:00)", () => {
+  it("va detrás del cierre, existe y no entra en la secuencia cronometrada", () => {
+    expect(ANEXO.length).toBeGreaterThan(0);
+    expect(RECORRIDO.map((e) => e.id)).toEqual([...SECUENCIA, ...ANEXO]);
+    for (const id of ANEXO) {
+      expect(escenaPorId(id), `${id} no está en el registro`).toBeDefined();
+      expect(SECUENCIA, `${id} es anexo: no cuenta en el tiempo`).not.toContain(id);
+      expect(ELEGIDAS.has(id), `${id} es anexo, no una elegida`).toBe(false);
+    }
+    expect(enAnexo(ESCENAS_PITCH.length - 1)).toBe(false);
+    expect(enAnexo(ESCENAS_PITCH.length)).toBe(true);
+    expect(corteTras(ESCENAS_PITCH.length - 1), "del cierre al anexo es con fundido").toBe(false);
+  });
+
+  it("cada pantalla del anexo trae su nota y espera al presentador", () => {
+    for (const e of RECORRIDO.filter((_, k) => enAnexo(k))) {
+      expect(e.notas?.length, `${e.id} sin notas`).toBe(e.beats.length);
+      expect(e.beats.at(-1)?.hold, `${e.id}: su último beat no espera`).toBeGreaterThan(0);
+    }
+  });
+
+  it("el plan no lo cuenta", () => {
+    expect(planDe(ESCENAS_PITCH).tramos.map((t) => t.id)).toEqual([...SECUENCIA]);
+    expect(siguientePosicion({ i: ESCENAS_PITCH.length - 1, beat: ESCENAS_PITCH.at(-1)!.beats.length - 1 }, RECORRIDO)).toEqual({ i: ESCENAS_PITCH.length, beat: 0 });
   });
 });
 

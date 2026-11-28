@@ -25,6 +25,20 @@ export const SECUENCIA: readonly string[] = MOMENTOS_PITCH.flatMap((m) => {
 export const ESCENAS_PITCH: readonly Escena[] = SECUENCIA.flatMap((id) => escenaPorId(id) ?? []);
 
 /**
+ * El anexo: pantallas que van DESPUÉS del cierre y fuera de los 3:00 (hoy la ficha técnica, para las
+ * preguntas). El clic tras el último beat del cierre entra al anexo y ← vuelve al cierre; `?auto=1` se
+ * detiene en el cierre, y el plan (`plan.ts`) y el reloj no lo cuentan: el plan se calcula sobre
+ * `ESCENAS_PITCH`, y el mando recorre `RECORRIDO`.
+ */
+export const ANEXO: readonly string[] = ["ficha-a"];
+
+/** lo que recorren el mando y la vista de presentador: la secuencia cronometrada y, detrás, el anexo */
+export const RECORRIDO: readonly Escena[] = [...ESCENAS_PITCH, ...ANEXO.flatMap((id) => escenaPorId(id) ?? [])];
+
+/** ¿la escena i del recorrido es del anexo (sin tiempo)? */
+export const enAnexo = (i: number) => i >= ESCENAS_PITCH.length;
+
+/**
  * Fronteras que se cruzan con CORTE en vez de fundido, hacia adelante: la escena que entra arranca en el
  * mismo cuadro en que termina la que sale (el contador de `gancho-a` sigue en `problema-b`), y un
  * fundido delataría el empalme. Las demás fronteras, y el regreso por esta, siguen con su fundido.
@@ -32,4 +46,4 @@ export const ESCENAS_PITCH: readonly Escena[] = SECUENCIA.flatMap((id) => escena
 export const CORTES: ReadonlySet<string> = new Set(["gancho-a>problema-b"]);
 
 /** ¿el paso de la escena i a la siguiente es un corte? */
-export const corteTras = (i: number) => CORTES.has(`${SECUENCIA[i]}>${SECUENCIA[i + 1]}`);
+export const corteTras = (i: number) => CORTES.has(`${RECORRIDO[i]?.id}>${RECORRIDO[i + 1]?.id}`);

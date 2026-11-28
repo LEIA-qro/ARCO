@@ -1361,6 +1361,29 @@
         "«No van a encontrar nada» es falso, quedan sí/no firmados y bitácora: «no van a encontrar copias de sus documentos».",
         "El cierre se pasa de su ventana: la decisión de voz va antes de construir el reloj del contador."
       ]
+    },
+    {
+      "id": "ficha",
+      "titulo": "Ficha técnica",
+      "ventana_guion": "después del cierre (fuera de los 3:00)",
+      "voz": "(sin voz: se queda en pantalla durante las preguntas del jurado)",
+      "porque": "El jurado preguntará qué corre y dónde. Una sola pantalla responde con la arquitectura y el stack, contrastados con el código.",
+      "choques": [],
+      "opciones": [
+        {
+          "id": "ficha-a",
+          "nombre": "Cómo está hecho",
+          "tipo": "datos",
+          "se_ve": "La arquitectura en un plano (SEJUVE pregunta, la dependencia dueña responde con un sí/no firmado, las dos bitácoras, el hub que observa) y el stack con sus logos; abajo, la criptografía en texto corto.",
+          "pasa": [
+            "Fundido y una revelación corta del plano; luego queda quieta para hablar encima"
+          ],
+          "pieza_real": "el conector de escenas/conector.tsx y los glifos de escenas/piloto/dependencias.tsx; logos de simple-icons",
+          "costo": "bajo",
+          "riesgo": "Cada afirmación debe seguir al código: si cambia el stack, cambia la ficha.",
+          "recomendada": true
+        }
+      ]
     }
   ],
   "hilos": [

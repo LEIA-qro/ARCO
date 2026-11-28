@@ -16,13 +16,14 @@ import { Button } from "@/components/ui/button";
 import { CATALOGO } from "../catalogo";
 import { abrirCanal, elegirPublico, type EstadoPitch, type MensajePitch, type Orden, type PublicoVisto } from "./canal";
 import { AVISO, PRESUPUESTO, hashDe, minutos, planDe, siguientePosicion } from "./plan";
-import { ESCENAS_PITCH, SECUENCIA } from "./secuencia";
+import { enAnexo, ESCENAS_PITCH, RECORRIDO } from "./secuencia";
 import { AVANZA, RETROCEDE, alternarPantallaCompleta } from "./teclas";
 import { useTemaPitch } from "./tema";
 
 const PLAN = planDe(ESCENAS_PITCH);
 const TITULO = new Map(CATALOGO.map((m) => [m.id, m.titulo]));
-const titulo = (i: number) => TITULO.get(ESCENAS_PITCH[i].momento) ?? ESCENAS_PITCH[i].nombre;
+const titulo = (i: number) => TITULO.get(RECORRIDO[i].momento) ?? RECORRIDO[i].nombre;
+const IDS = RECORRIDO.map((e) => e.id).join();
 
 /** cada cuánto saluda a la ventana del público, y cuánto silencio la da por cerrada */
 const SALUDO_MS = 1500;
@@ -169,17 +170,17 @@ export function Presentador() {
     ordenar(orden);
   };
 
-  const otraSecuencia = estado !== null && estado.secuencia.join() !== SECUENCIA.join();
+  const otraSecuencia = estado !== null && estado.secuencia.join() !== IDS;
   const i = estado && !otraSecuencia ? estado.i : -1;
   const beat = estado?.beat ?? 0;
-  const escena = i >= 0 ? ESCENAS_PITCH[i] : null;
+  const escena = i >= 0 ? (RECORRIDO[i] ?? null) : null;
 
   const guion = useMemo(() => {
     if (!escena) return { ahora: null, sigue: null, sola: false, otra: null as string | null };
-    const sig = siguientePosicion({ i, beat }, ESCENAS_PITCH);
+    const sig = siguientePosicion({ i, beat }, RECORRIDO);
     return {
       ahora: escena.notas?.[beat] ?? null,
-      sigue: sig ? (ESCENAS_PITCH[sig.i].notas?.[sig.beat] ?? null) : null,
+      sigue: sig ? (RECORRIDO[sig.i].notas?.[sig.beat] ?? null) : null,
       // sin espera, el beat siguiente entra solo
       sola: escena.beats[beat].hold === undefined && beat < escena.beats.length - 1,
       otra: sig && sig.i !== i ? titulo(sig.i) : null,
@@ -276,7 +277,7 @@ export function Presentador() {
                   )}
                 </p>
                 <p className="mt-2 line-clamp-2 max-w-[60ch] text-[clamp(1.125rem,min(1.9vw,3vh),1.5rem)] leading-snug text-muted-foreground">
-                  {guion.sigue ?? "El cierre se queda en pantalla para las preguntas."}
+                  {guion.sigue ?? "Se queda en pantalla para las preguntas."}
                 </p>
               </div>
             </>
@@ -304,6 +305,21 @@ export function Presentador() {
                 </li>
               );
             })}
+            {RECORRIDO.map((e, k) =>
+              enAnexo(k) ? (
+                <li
+                  key={e.id}
+                  aria-current={k === i ? "step" : undefined}
+                  className={cn("flex items-baseline justify-between gap-4 border-t border-dashed py-2.5 text-lg", k === i ? "font-medium text-foreground" : "text-muted-foreground")}
+                >
+                  <span className="flex min-w-0 items-baseline gap-3">
+                    <span aria-hidden="true" className={cn("size-2 shrink-0 translate-y-[-0.15em] rounded-full", k === i ? "bg-signal" : "bg-transparent")} />
+                    <span className="truncate">{titulo(k)}</span>
+                  </span>
+                  <span className="shrink-0 text-base">anexo</span>
+                </li>
+              ) : null,
+            )}
           </ol>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             Tiempos de la corrida automática: {minutos(PLAN.total)} de {minutos(PRESUPUESTO)}.
@@ -341,13 +357,13 @@ export function Presentador() {
  * empezado, donde iba: el hash da el punto y `?origen=` el reloj (la pestaña nueva no tiene el suyo).
  */
 function abrirPublico(ultimo: EstadoPitch | null) {
-  const e = ultimo && ultimo.i >= 0 ? ESCENAS_PITCH[ultimo.i] : null;
+  const e = ultimo && ultimo.i >= 0 ? RECORRIDO[ultimo.i] : null;
   const url = e && ultimo ? `/pitch/${ultimo.origen ? `?origen=${ultimo.origen}` : ""}${hashDe(e.id, ultimo.beat)}` : "/pitch/";
   window.open(url, "arco-pitch", "popup,width=1280,height=720");
 }
 
 function SinPublico({ otraSecuencia, ultimo }: { otraSecuencia: boolean; ultimo: EstadoPitch | null }) {
-  const donde = ultimo && ultimo.i >= 0 ? ESCENAS_PITCH[ultimo.i] : null;
+  const donde = ultimo && ultimo.i >= 0 ? RECORRIDO[ultimo.i] : null;
   return (
     <div className="flex flex-col items-start">
       <p className="max-w-[24ch] text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.2] font-medium text-balance">
