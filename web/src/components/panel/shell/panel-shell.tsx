@@ -59,9 +59,13 @@ function leerBarra(): boolean {
   }
 }
 
-/** Pendientes que cuenta el menú, según el rol: el admin solo ve incidentes técnicos; el supervisor, alertas de consultas. */
-export function pendientesDe(rol: RolId, alerts: AlertItem[]): number {
-  const abiertas = alerts.filter((a) => !a.attended);
+/**
+ * Pendientes que cuenta el menú, según el rol: el admin solo ve incidentes técnicos; el supervisor,
+ * alertas de consultas. DPO y admin, como en Incidentes, solo los de su dependencia.
+ */
+export function pendientesDe(rol: RolId, alerts: AlertItem[], dep: string | null = null): number {
+  const deSuNodo = (rol === "dpo" || rol === "admin") && dep;
+  const abiertas = alerts.filter((a) => !a.attended && (!deSuNodo || a.node === dep || a.peer === dep));
   if (rol === "admin") return abiertas.filter((a) => a.type === "incidente").length;
   if (rol === "supervisor") return abiertas.filter((a) => a.type === "alerta").length;
   return abiertas.length;
@@ -109,7 +113,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
   const menu = sesion ? menuDe(sesion.rol) : [];
   const demo = sesion ? menuDemo(sesion) : [];
-  const pending = sesion ? pendientesDe(sesion.rol, s.alerts) : 0;
+  const pending = sesion ? pendientesDe(sesion.rol, s.alerts, sesion.dependencia) : 0;
   const titulo = vistaDe(pathname)?.titulo ?? "Panel";
 
   return (
@@ -240,7 +244,7 @@ function NavGroup({ label, items, pathname, pending }: { label?: string; items: 
                   <span>{v.titulo}</span>
                 </SidebarMenuButton>
                 {cuenta > 0 && (
-                  <SidebarMenuBadge className="bg-signal font-semibold text-signal-foreground" aria-label={`${cuenta} sin atender`}>
+                  <SidebarMenuBadge className="bg-signal font-semibold text-signal-foreground peer-hover/menu-button:text-signal-foreground peer-data-active/menu-button:text-signal-foreground" aria-label={`${cuenta} sin atender`}>
                     {cuenta}
                   </SidebarMenuBadge>
                 )}
