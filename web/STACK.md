@@ -66,7 +66,7 @@ Rutas actuales: `/` inicio (mapa interactivo), `/acceso` login TOTP, `/panel` UI
 - Origen de la paleta y contrastes medidos: `doc/brand/PALETA.md`.
 
 **Tipografía.** Geist Sans para todo; Geist Mono (`font-mono`) para folios, hashes, horas y cifras de bitácora. Números en columnas con la clase `tabular`.
-- Excepción: las SIGLAS de las dependencias en el mapa (acceso e inicio) van en **Poppins SemiBold** (la de los encabezados de los sitios del gobierno estatal, OFL), empaquetada con `next/font/local` desde `src/components/mapa/fuentes/` (solo latin 600, 8 KB; licencia al lado). Nada más usa Poppins.
+- Excepción: las SIGLAS de las dependencias en el mapa (acceso, inicio y pitch) van en **Poppins SemiBold** (la de los encabezados de los sitios del gobierno estatal, OFL), empaquetada con `next/font/local` desde `src/components/mapa/fuentes/` (solo latin 600, 8 KB; licencia al lado). Nada más usa Poppins.
 
 **Componentes.** Primero shadcn; si no existe, se compone con los que hay. Base UI usa la prop `render` donde Radix usaba `asChild`: muchos ejemplos de internet son de Radix y hay que adaptarlos.
 
@@ -122,9 +122,20 @@ Tres superficies, un solo sistema (mismos tokens de color, tipografía, movimien
 |---|---|---|
 | **Inicio** (`/`) | Mostrar qué es ARCO y llevar al pitch y al panel | Visual y estética propia: tipografía grande, SVG, motion. shadcn casi no se usa aquí. |
 | **Pitch** (`/pitch`) | Contar la historia en 3 minutos, controlado en vivo | El motor de beats sobre un lienzo de 1920×1080. |
-| **Panel** (`/panel`) | Operar y demostrar que funciona | shadcn completo. La excepción es el mapa de red, que es SVG con motion hecho a mano. |
+| **Panel** (`/panel`) | Operar y demostrar que funciona | shadcn completo. La excepción es la partitura de la red (carriles por dependencia, SVG con motion hecho a mano): es un diagrama, no el mapa de Querétaro. |
 
 El nivel de ambición es alto en las tres: no se elige la ruta fácil por ahorrar trabajo.
+
+## Mapa de Querétaro (un solo motor)
+
+Inicio (`/`), Acceso (`/acceso/`) y el laboratorio del pitch dibujan el mismo mapa: la maqueta neon (atlas del estado, edificios, 17 instituciones con pin, rótulo y color, arcos entre sedes). Vive en `src/components/mapa/` y fuera de ahí solo se importa de `@/components/mapa` (lo revisa `frontera.test.ts`; el comentario de `index.ts` es la API).
+
+- `Diorama` (inicio y pitch) sigue el guion de consultas de `guion.ts` (`MOMENTOS`, `T_QUIETO`): SEJUVE pregunta a Registro Civil y a CEA (respuesta firmada, verde) y a la Secretaría de Finanzas, que recibe la consulta y la rechaza por política (rojo, solo ahí). `EscenarioNeon` (Acceso) es un recorrido aleatorio por las 17 instituciones con su propio reloj.
+- Colores y nombres de sede: `mapa/neon/vuelo/sedes-vuelo.ts`. Son la excepción a "no escribir hex": el mapa trae su paleta y su fondo oscuro en cualquier tema. Nadie más copia esos colores.
+- Edificios en WebGL2 con tope de 6 contextos por página (`neon/vuelo/contextos.ts`); sin WebGL o pasado el tope, la ciudad se dibuja en 2D (mismo encuadre, más costo por cuadro). Al desmontar se suelta el contexto.
+- Sin estado de React por cuadro: el motor pinta fuera de React y solo cambia `data-fase` en la raíz. Se pausa fuera de pantalla, con la pestaña oculta o sin tamaño.
+- Revisión: `?t=<s>` congela un instante (mismo instante, mismo cuadro). `prefers-reduced-motion` deja un cuadro fijo legible; en Acceso, `?movimiento=reducido` lo fuerza y `?movimiento=completo` lo anula.
+- CSP del hub: nada de `blob:`, `eval` ni `new Function`, ni recursos remotos (`csp.test.ts`).
 
 ## Landing: Magic UI
 
