@@ -2,6 +2,10 @@
  * Cliente tipado de la API del oficial. Todo pasa por el proxy del hub
  * (`hub/app.py` · `/api/officer/{path}` → API local de SEJUVE `/api/{path}`), en el mismo
  * origen que la web. En `npm run dev` el puente de `next.config.mjs` lleva estas rutas al hub.
+ *
+ * Sesión (node/auth.py, PR #58): `login()` devuelve un bearer de 30 min. `lib/sesion` lo guarda en
+ * memoria y lo registra con `setAuth()`; desde ahí cada llamada lleva `Authorization: Bearer …` y un
+ * 401 `AUTH_REQUIRED` avisa a `onAuthRequired` (la sesión venció o el nodo se reinició).
  */
 import {
   CUENTA_CEA_RE,
@@ -92,6 +96,24 @@ export interface RequestOptions {
   baseUrl?: string;
   /** para tests o para Node: otra implementación de fetch */
   fetch?: typeof fetch;
+  /** false = sin `Authorization` y sin avisar a `onAuthRequired` (login y sondeo de salud) */
+  auth?: boolean;
+}
+
+// ---------------------------------------------------------------- sesión
+
+export interface AuthHooks {
+  /** bearer vigente o null */
+  token: () => string | null;
+  /** un 401 AUTH_REQUIRED con token: la sesión ya no vale */
+  onAuthRequired: () => void;
+}
+
+let authHooks: AuthHooks | null = null;
+
+/** Lo registra `lib/sesion` una vez, en el cliente. `null` lo quita (tests). */
+export function setAuth(hooks: AuthHooks | null): void {
+  authHooks = hooks;
 }
 
 function isRejectionBody(v: unknown): v is HttpRejectionBody {
@@ -99,7 +121,8 @@ function isRejectionBody(v: unknown): v is HttpRejectionBody {
 }
 
 async function request<T>(method: "GET" | "POST", path: string, body: unknown, opts: RequestOptions = {}): Promise<T> {
-  const { timeoutMs = DEFAULT_TIMEOUT_MS, signal, baseUrl = "", fetch: doFetch = globalThis.fetch } = opts;
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, signal, baseUrl = "", fetch: doFetch = globalThis.fetch, auth = true } = opts;
+  const token = auth ? (authHooks?.token() ?? null) : null;
   const ctrl = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -115,9 +138,12 @@ async function request<T>(method: "GET" | "POST", path: string, body: unknown, o
   try {
     let res: Response;
     try {
+      const headers: Record<string, string> = { accept: "application/json" };
+      if (body !== undefined) headers["content-type"] = "application/json";
+      if (token) headers.authorization = `Bearer ${token}`;
       res = await doFetch(baseUrl + path, {
         method,
-        headers: body === undefined ? { accept: "application/json" } : { accept: "application/json", "content-type": "application/json" },
+        headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: ctrl.signal,
         cache: "no-store",
@@ -149,6 +175,7 @@ async function request<T>(method: "GET" | "POST", path: string, body: unknown, o
       const rejection = parsed && isRejectionBody(json) ? json : null;
       const detail = rejection ? (typeof rejection.detail === "string" ? rejection.detail : "validación") : text.slice(0, 120);
       const retry = Number(res.headers.get("retry-after"));
+      if (res.status === 401 && token && rejection?.detail === "AUTH_REQUIRED") authHooks?.onAuthRequired();
       throw new ArcoApiError("http", `${method} ${path}: HTTP ${res.status} (${detail})`, {
         status: res.status,
         rejection,
@@ -182,6 +209,50 @@ export function demoUnauthorized(body: VerifyRequest, opts?: RequestOptions): Pr
 /** `GET /api/officer/audit` → bitácora completa de SEJUVE, en orden de `seq`. */
 export function audit(opts?: RequestOptions): Promise<AuditEntry[]> {
   return request<AuditEntry[]>("GET", `${OFFICER_API}/audit`, undefined, opts);
+}
+
+/** `node/auth.py` · Auth.login(): el actor de la sesión más el bearer. */
+export interface SessionActor {
+  officer_ref: string;
+  role: "operador_tramite" | "supervisor_area" | "dpo" | "admin_nodo";
+  purpose_codes: string[];
+  /** "Modo demo" si el nodo corre con ARCO_DEMO_MODE=1 */
+  demo_label: string | null;
+}
+export interface LoginResponse extends SessionActor {
+  access_token: string;
+  token_type: "bearer";
+  /** segundos (1800) */
+  expires_in: number;
+}
+
+/**
+ * `POST /api/officer/auth/login`. 401 `LOGIN_FAILED` (usuario, contraseña o código, sin distinguir),
+ * 429 `LOGIN_LOCKED` con `Retry-After`, 422 si el usuario no cumple `^[a-z][a-z0-9_]{2,31}$`.
+ */
+export function login(body: { username: string; password: string; totp: string }, opts?: RequestOptions): Promise<LoginResponse> {
+  return request<LoginResponse>("POST", `${OFFICER_API}/auth/login`, body, { ...opts, auth: false });
+}
+
+/**
+ * `GET /api/officer/auth/session`: el actor de la sesión vigente. Sin token sirve de sondeo de
+ * salud (no hay `/api/health`): un 401 quiere decir que el servidor contesta.
+ */
+export function session(opts?: RequestOptions): Promise<SessionActor> {
+  return request<SessionActor>("GET", `${OFFICER_API}/auth/session`, undefined, opts);
+}
+
+/** `POST /api/officer/auth/logout`: revoca el bearer en el nodo. */
+export function logout(opts?: RequestOptions): Promise<{ ok: true }> {
+  return request<{ ok: true }>("POST", `${OFFICER_API}/auth/logout`, undefined, opts);
+}
+
+/**
+ * `POST /api/officer/registry/refresh` (solo `admin_nodo`). 200 `{ version }`; 503
+ * `CONFIG_UPDATE_REJECTED` si el registro ofreció una configuración inválida (se conserva la anterior).
+ */
+export function refreshRegistry(opts?: RequestOptions): Promise<{ version: number }> {
+  return request<{ version: number }>("POST", `${OFFICER_API}/registry/refresh`, undefined, opts);
 }
 
 // ---------------------------------------------------------------- folios y validación local
