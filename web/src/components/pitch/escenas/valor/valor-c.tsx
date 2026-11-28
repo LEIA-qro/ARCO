@@ -18,7 +18,7 @@ import { MOMENTOS } from "@/components/mapa";
 import { useEscena, useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { ZONA } from "../../lienzo";
-import { Cifra, Fuente, MapaPitch, Rotulo } from "../../piezas";
+import { CREDITO_MAPA, Cifra, Fuente, MapaPitch, Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
 import { FUENTE_IBM, FUNDAMENTO, nombreZip } from "./paquete";
 
@@ -87,6 +87,7 @@ function ValorC() {
         instante={instanteMapa}
         zona={zonaMapa}
         fondo={<div className="pointer-events-none absolute inset-y-0 left-0 w-[45%] bg-gradient-to-r from-background via-background/80 to-transparent" />}
+        atribucion={false}
       />
 
       <motion.div className="absolute" style={{ left: COL.x, top: 380, width: COL.w, opacity: titulo }}>
@@ -108,9 +109,8 @@ function ValorC() {
         </p>
         <p className="mt-8 text-[44px] leading-tight text-muted-foreground">por brecha de datos<br />en Latinoamérica</p>
       </motion.div>
-      <motion.div style={{ opacity: cifra }}>
-        <Fuente style={{ maxWidth: 960 }}>{FUENTE_IBM}</Fuente>
-      </motion.div>
+      {/* el rótulo va a la izquierda: la cifra y el mapa, juntos a la derecha */}
+      <Fuente esquina="abajo-derecha" lineas={[{ texto: FUENTE_IBM, opacidad: cifra }, CREDITO_MAPA]} />
       <motion.div style={{ opacity: rotulo }}>
         <Rotulo />
       </motion.div>

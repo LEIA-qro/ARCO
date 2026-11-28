@@ -16,11 +16,11 @@ import { motion } from "motion/react";
 import { ArcoLockup } from "@/components/brand/logo";
 import { FormularioAcceso } from "@/components/acceso/formulario";
 import type { AccesoServicio } from "@/components/acceso/servicio";
-import { ATRIBUCION, MOMENTOS } from "@/components/mapa";
+import { MOMENTOS } from "@/components/mapa";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { ZONA } from "../../lienzo";
-import { Contador, Fuente, MapaPitch, PuertoUI, Rotulo } from "../../piezas";
+import { CREDITO_MAPA, Contador, Fuente, MapaPitch, PuertoUI, Rotulo } from "../../piezas";
 import type { Escena } from "../../tipos";
 import { A_LOS_5, FUENTE, MARCA_S, TASA, desdeClic } from "./comun";
 
@@ -88,12 +88,9 @@ function GanchoC() {
       </motion.p>
 
       <motion.div style={{ opacity: go }}>
-        <Fuente style={{ bottom: ZONA.margen + 10 }}>{FUENTE}</Fuente>
         <Rotulo />
-        {/* la fuente del mapa, abajo de la columna (abajo a la izquierda van la cifra y el rótulo) */}
-        <p className="absolute text-[20px] leading-snug text-muted-foreground/70" style={{ left: MAPA_W + 98, right: ZONA.margen, bottom: ZONA.margen - 48 }}>
-          {ATRIBUCION}
-        </p>
+        {/* el rótulo va a la izquierda: la cifra y el mapa, juntos a la derecha */}
+        <Fuente esquina="abajo-derecha" lineas={[FUENTE, CREDITO_MAPA]} />
       </motion.div>
     </div>
   );

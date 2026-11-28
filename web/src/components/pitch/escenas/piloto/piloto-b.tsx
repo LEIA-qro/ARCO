@@ -16,7 +16,7 @@ import { motion } from "motion/react";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { ZONA } from "../../lienzo";
-import { Fuente, MapaPitch, Rotulo } from "../../piezas";
+import { CREDITO_MAPA, Fuente, MapaPitch, Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
 import { FUENTE_JOVENES, JOVENES } from "./comun";
 
@@ -53,6 +53,7 @@ function PilotoB() {
         instante={instanteMapa}
         zona={(w, h) => ({ x0: COL.x + COL.w + 60, x1: w - ZONA.margen, y0: ZONA.margen, y1: h - ZONA.margen - 40 })}
         fondo={<div className="pointer-events-none absolute inset-y-0 left-0 w-[50%] bg-gradient-to-r from-background via-background/85 to-transparent" />}
+        atribucion={false}
       />
 
       <motion.div className="absolute" style={{ left: COL.x, top: 380, width: COL.w, opacity: titulo, y: tituloY }}>
@@ -67,10 +68,9 @@ function PilotoB() {
           queretanos
         </p>
         <p className="mt-8 text-[44px] leading-tight text-muted-foreground">tiene de 18 a 29 años</p>
-        <Fuente abajo={false} className="mt-12">
-          {FUENTE_JOVENES} · {JOVENES} %
-        </Fuente>
       </motion.div>
+      {/* el rótulo va a la izquierda: la cifra y el mapa, juntos a la derecha */}
+      <Fuente esquina="abajo-derecha" lineas={[{ texto: `${FUENTE_JOVENES} · ${JOVENES} %`, opacidad: cifra }, CREDITO_MAPA]} />
 
       <motion.div style={{ opacity: rotulo }}>
         <Rotulo />

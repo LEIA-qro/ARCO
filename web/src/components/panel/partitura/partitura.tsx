@@ -18,12 +18,13 @@ import { ease, spring } from "@/lib/motion";
 import { useFirmaReal } from "../red/tx-list";
 import { buildScore, findBursts, LANES, tallyByLane, type Burst, type LaneId, type Marker, type Stitch } from "./model";
 
-const LANE_NAME: Record<LaneId, string> = {
-  directorio: "Directorio",
-  sejuve: "SEJUVE",
-  registro_civil: "Registro Civil",
-  cea: "CEA",
-  finanzas: "Finanzas",
+/** Rótulo del carril, por renglones: el margen izquierdo de la pista no da para un nombre largo en uno solo. */
+const LANE_NAME: Record<LaneId, string[]> = {
+  directorio: ["Directorio"],
+  sejuve: ["SEJUVE"],
+  registro_civil: ["Registro Civil"],
+  cea: ["CEA"],
+  finanzas: ["Secretaría de", "Finanzas"],
 };
 
 /** "v1 · 2 firmas": de la copia de la configuración firmada, no escrito a mano. */
@@ -247,8 +248,12 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
                 ) : (
                   <line x1={L.plotX0} x2={L.nowX} y1={g.cy} y2={g.cy} stroke={C.muted} strokeWidth={ask ? 1.5 : 2} opacity={0.35} />
                 )}
-                <text x={20} y={g.cy + (isDir ? L.fs.sub + 2 : L.fs.name) * 0.35} fontSize={isDir ? L.fs.sub + 2 : L.fs.name} fontWeight={isDir ? 500 : 650} fill={isDir ? C.muted : C.reply} style={{ letterSpacing: "-0.01em" }}>
-                  {LANE_NAME[l]}
+                <text x={20} y={g.cy + (isDir ? L.fs.sub + 2 : L.fs.name) * 0.35 - ((LANE_NAME[l].length - 1) * L.fs.name * 1.15) / 2} fontSize={isDir ? L.fs.sub + 2 : L.fs.name} fontWeight={isDir ? 500 : 650} fill={isDir ? C.muted : C.reply} style={{ letterSpacing: "-0.01em" }}>
+                  {LANE_NAME[l].map((renglon, i) => (
+                    <tspan key={renglon} x={20} dy={i === 0 ? 0 : L.fs.name * 1.15}>
+                      {renglon}
+                    </tspan>
+                  ))}
                 </text>
               </g>
             );

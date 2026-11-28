@@ -17,9 +17,9 @@ import { useRef, type ReactNode } from "react";
 import { cn } from "cn";
 import { useCuadro, useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
-import { Contador, Rotulo } from "../../piezas";
+import { Contador, Fuente, Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
-import { FUENTE_FORTINET, FuenteMarino, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
+import { FUENTE_FORTINET, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
 
 const BEATS = [
   { dur: 1.0, hold: 1 }, //   0 · vuelve el contador
@@ -154,7 +154,7 @@ function CierreB() {
 
       <Rotulo texto="Ejemplo · 40 solicitudes de prueba" />
 
-      <SelloFinal beat={3} desde={{ x: CARTA.der + 120, y: CARTA.y + 180 }} pie={<PieContador />} fuente={<FuenteMarino>{FUENTE_FORTINET}</FuenteMarino>} />
+      <SelloFinal beat={3} desde={{ x: CARTA.der + 120, y: CARTA.y + 180 }} pie={<PieContador />} fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>} />
     </div>
   );
 }
