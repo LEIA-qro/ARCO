@@ -144,6 +144,13 @@
           "tipo": "hibrida",
           "se_ve": "Dos dependencias y un expediente. Hoy: el expediente se copia y las copias se juntan en SEJUVE. Con ARCO: las copias se van, el expediente no se mueve, sale una pregunta y vuelve un sí firmado. Arriba, «Copiar» se tacha y queda «Verificar».",
           "recomendada": false
+        },
+        {
+          "id": "solucion-h",
+          "nombre": "Qué es ARCO · Anatomía de una consulta",
+          "tipo": "datos",
+          "se_ve": "Una sola consulta despiezada sobre un hilo vertical: la pregunta de sí o no con su finalidad, la política firmada que la autoriza, el sí firmado y el registro en las dos bitácoras. Solo tipografía.",
+          "recomendada": false
         }
       ]
     },

@@ -424,6 +424,24 @@
           "equipos": [],
           "elegida_por": [],
           "recomendada": false
+        },
+        {
+          "id": "solucion-h",
+          "nombre": "Qué es ARCO · Anatomía de una consulta",
+          "tipo": "datos",
+          "se_ve": "Una sola consulta despiezada sobre un hilo vertical: la pregunta de sí o no con su finalidad, la política firmada que la autoriza, el sí firmado y el registro en las dos bitácoras. Solo tipografía.",
+          "pasa": [
+            "La pregunta y su finalidad",
+            "La política firmada y su fundamento",
+            "El sí, firmado con Ed25519",
+            "La misma transacción en las bitácoras de SEJUVE y de Registro Civil"
+          ],
+          "pieza_real": "nueva (datos de config/global_config.yaml)",
+          "costo": "bajo",
+          "riesgo": "Es la que más texto lleva; cuatro clics en 20 s obligan a ir rápido.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
         }
       ],
       "porque": "Cumple la acotación del guion y aterriza la analogía en una pieza real ya construida; el «Sí» de 7xl se lee desde el fondo.",
