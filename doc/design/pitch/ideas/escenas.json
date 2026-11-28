@@ -987,6 +987,23 @@
           "equipos": [],
           "elegida_por": [],
           "recomendada": false
+        },
+        {
+          "id": "valor-i",
+          "nombre": "Hoy y con ARCO",
+          "tipo": "datos",
+          "se_ve": "Las mismas cuatro dependencias al centro: a la izquierda las cuatro guardan el expediente (4); a la derecha solo la dueña y las demás tienen la respuesta firmada (1). Arriba, «USD 2.76 M» por brecha.",
+          "pasa": [
+            "Entra la cifra",
+            "Hoy: el expediente se copia a las cuatro",
+            "Con ARCO: una lo guarda, tres reciben la respuesta firmada"
+          ],
+          "pieza_real": "nueva",
+          "costo": "bajo",
+          "riesgo": "Es la que más texto lleva; los nombres quedan en 38 px.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
         }
       ],
       "porque": "Prueba con un clic real que la evidencia existe, mete la ruptura dentro del paquete y deja el dinero como una sola cifra.",

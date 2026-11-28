@@ -347,6 +347,13 @@
           "tipo": "datos",
           "se_ve": "«USD 2.76 M» fija y enorme; de ella cuelgan cuatro copias del expediente; con ARCO se sueltan tres y el contador baja de 4 a 1.",
           "recomendada": false
+        },
+        {
+          "id": "valor-i",
+          "nombre": "Hoy y con ARCO",
+          "tipo": "datos",
+          "se_ve": "Las mismas cuatro dependencias al centro: a la izquierda las cuatro guardan el expediente (4); a la derecha solo la dueña y las demás tienen la respuesta firmada (1). Arriba, «USD 2.76 M» por brecha.",
+          "recomendada": false
         }
       ]
     },
