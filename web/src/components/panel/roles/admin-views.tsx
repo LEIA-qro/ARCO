@@ -114,9 +114,10 @@ export function NodoView() {
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead>Nodo</TableHead>
+              {/* Estado va junto al nombre: en pantallas angostas los puertos son lo que queda en el desplazamiento */}
+              <TableHead>Estado</TableHead>
               <TableHead>Puerto de pares (mTLS)</TableHead>
               <TableHead>API local</TableHead>
-              <TableHead>Estado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -129,9 +130,7 @@ export function NodoView() {
                   <TableCell className="font-medium">
                     {nodeLabel(id)} {id === este && <Badge variant="secondary">este nodo</Badge>}
                   </TableCell>
-                  <TableCell className="font-mono">:{n.peer_port}</TableCell>
-                  <TableCell className="font-mono">:{n.local_port}</TableCell>
-                  <TableCell>
+                  <TableCell className="min-w-32 whitespace-normal">
                     {caido ? (
                       <span className="font-medium text-muted-foreground">sin conexión (escena simulada)</span>
                     ) : off ? (
@@ -140,6 +139,8 @@ export function NodoView() {
                       "En el registro"
                     )}
                   </TableCell>
+                  <TableCell className="font-mono">:{n.peer_port}</TableCell>
+                  <TableCell className="font-mono">:{n.local_port}</TableCell>
                 </TableRow>
               );
             })}
