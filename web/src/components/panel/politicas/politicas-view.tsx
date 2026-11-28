@@ -82,15 +82,17 @@ function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
 
 function Politica({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
   return (
-    <li className="grid gap-x-8 gap-y-4 rounded-xl border p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_19rem]">
+    // Columnas según el ancho de la lista (container query), no de la ventana: la barra lateral se come
+    // 16rem y a 1024 px las tres columnas se encimaban. 2 columnas desde 40rem, 3 desde 64rem.
+    <li className="grid gap-x-8 gap-y-4 rounded-xl border p-5 @min-[40rem]:grid-cols-[minmax(0,1fr)_19rem] @min-[64rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_19rem]">
       <div className="space-y-1">
         <p className="font-mono text-xs text-muted-foreground">{p.policy_id}</p>
-        <p className="text-xl font-semibold">
+        <h2 className="text-xl font-semibold">
           {nodeLabel(p.requester)} → {nodeLabel(p.custodian)}
-        </p>
+        </h2>
         <p className="text-[15px] font-medium">{pregunta(p)}</p>
       </div>
-      <dl className="grid grid-cols-[7rem_1fr] content-start gap-x-3 gap-y-1.5 text-[15px]">
+      <dl className="grid grid-cols-[7rem_1fr] content-start gap-x-3 gap-y-1.5 text-[15px] @min-[64rem]:col-start-2 @min-[64rem]:row-start-1">
         <dt className="text-muted-foreground">Recibe</dt>
         <dd>Solo {p.subject_fields.map((f) => CAMPOS[f]).join(" y ")}</dd>
         <dt className="text-muted-foreground">Cuota</dt>
@@ -98,7 +100,9 @@ function Politica({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
         <dt className="text-muted-foreground">Fundamento</dt>
         <dd className="text-sm text-muted-foreground">{p.legal_basis}</dd>
       </dl>
-      <Quorum p={p} yo={yo} />
+      <div className="@min-[40rem]:col-start-2 @min-[40rem]:row-span-2 @min-[40rem]:row-start-1 @min-[64rem]:col-start-3 @min-[64rem]:row-span-1">
+        <Quorum p={p} yo={yo} />
+      </div>
     </li>
   );
 }
@@ -158,7 +162,7 @@ export function PoliticasView() {
         <Desfase id="config-estatica" />
       </section>
       {lista.length ? (
-        <ul className="space-y-4">
+        <ul className="@container max-w-6xl space-y-4">
           {lista.map((p) => (
             <Politica key={p.policy_id} p={p} yo={yo} />
           ))}
