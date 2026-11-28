@@ -1,5 +1,6 @@
 """Fresh signed configuration for flow tests, independent of the shipped demo's expiry."""
 import json
+import secrets
 
 import httpx
 import pytest
@@ -12,7 +13,22 @@ from data.seed import build
 from node import app as node_app
 from node import peers
 from node.auth import current_officer
+from node.captcha import AUTOMATION_HEADER
 from pki import make_ca
+
+
+def exempt(app) -> dict:
+    """Headers for a test client that logs in by program (no image to read), like attacks/ does.
+
+    Same path as ARCO_CAPTCHA_AUTOMATION=1: a random key held by this app only, never on by default.
+    """
+    app.state.captcha.automation_key = secrets.token_urlsafe(32)
+    return {AUTOMATION_HEADER: app.state.captcha.automation_key}
+
+
+@pytest.fixture
+def captcha_exempt():
+    return exempt
 
 
 def signed_in(app, role="operador_tramite"):

@@ -1,5 +1,5 @@
 "use client";
-/** Paso 1: la persona se identifica con su CURP y el folio de su solicitud. */
+/** Paso 1: la persona se identifica con su CURP y el folio de su solicitud, y resuelve el CAPTCHA. */
 import { ChevronDown, LockKeyhole, RotateCw } from "lucide-react";
 import { forwardRef, useId, useRef, useState } from "react";
 import { cn } from "cn";
@@ -27,10 +27,12 @@ interface Props {
   error: CodigoError | null;
   aviso: AvisoInicio;
   conEjemplos: boolean;
+  /** el CAPTCHA (lo arma `portal.tsx`): va después del folio y antes de consultar */
+  captcha?: { nodo: React.ReactNode; listo: boolean; onVacio: () => void };
 }
 
 export const Identificate = forwardRef<HTMLHeadingElement, Props>(function Identificate(
-  { curp, folio, onCurp, onFolio, onConsultar, onEjemplo, enviando, error, aviso, conEjemplos },
+  { curp, folio, onCurp, onFolio, onConsultar, onEjemplo, enviando, error, aviso, conEjemplos, captcha },
   tituloRef,
 ) {
   const [faltan, setFaltan] = useState<{ curp?: boolean; folio?: boolean }>({});
@@ -47,6 +49,7 @@ export const Identificate = forwardRef<HTMLHeadingElement, Props>(function Ident
     setFaltan(f);
     if (f.curp) return curpRef.current?.focus();
     if (f.folio) return folioRef.current?.focus();
+    if (captcha && !captcha.listo) return captcha.onVacio();
     onConsultar();
   }
 
@@ -125,6 +128,8 @@ export const Identificate = forwardRef<HTMLHeadingElement, Props>(function Ident
             <FieldDescription id="md-folio-ayuda" className="text-[15px]">{T.folioAyuda}</FieldDescription>
           )}
         </Field>
+
+        {captcha?.nodo}
 
         <div aria-live="assertive" className="empty:hidden">
           {error && (

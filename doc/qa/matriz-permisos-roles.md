@@ -109,7 +109,7 @@ Notas (las condiciones son parte del permiso):
 1. **Ciudadano sobre O1:** nunca ve datos de *otros*; ve *sus propios* datos ante su custodio por el proceso de derechos ARCO de esa dependencia. El conector no le da O1: le da visibilidad de las consultas (proyección de O4/O6 en el rastreador).
 2. **Operador sobre O1:** captura folio, CURP y cuenta CEA de su aspirante en el formulario (`VerifyRequest`); es el dato que el trámite ya tenía. El conector **no** lo guarda en bitácora ni lo manda al hub; solo viaja dentro del sobre al custodio. Prueba: `doc/rate-limit.md`, "los eventos nunca llevan CURP, cuenta CEA, folio o resultados".
 3. **Auditor/testigo sobre O1, O3 y O12:** el testigo recibe checkpoints (solo hashes) por diseño. Para reconstruir "sobre quién era este sí" hace falta el expediente del trámite (aserción + `subject_salt` + sujeto), que se presenta caso por caso en una investigación formal, no por acceso general (C20).
-4. **Ciudadano sobre O2:** ve *que* se hizo una consulta y su resultado (lealtad, art. 13: ninguna consulta oculta) vía rastreador #26, solo lo referente a él y con CAPTCHA autoalojado en producción (C32).
+4. **Ciudadano sobre O2:** ve *que* se hizo una consulta y su resultado (lealtad, art. 13: ninguna consulta oculta) vía rastreador #26, solo lo referente a él. Antes de consultar resuelve un CAPTCHA autoalojado (C32, #91); el rastreador todavía es simulado, así que hoy ningún endpoint consume el pase que entrega el CAPTCHA.
 5. **Supervisor sobre O2:** vista agregada del equipo (números, tendencias, alertas), no la fila de un aspirante ajeno.
 6. **Ciudadano sobre O3:** el rastreador muestra quién, cuándo y con qué fundamento (arts. 63 y 64); no la aserción criptográfica.
 7. **DPO sobre O3:** sí, como evidencia de transferencia (arts. 63–64), solo para exportar evidencia, no para ejecutar consultas (segregación, §6).
@@ -194,7 +194,7 @@ Qué puede **hacer** cada rol. El estado en `main` de cada fila está en §5.1.
 **Lo que necesita:** una vista legible (rastreador #26) de las consultas sobre su persona: dependencia consultada, fecha y hora, propósito, fundamento legal de la política y decisión. Es la alternativa legible a un aviso de privacidad que nadie lee (C33) y el disuasor de la pesca interna por atribución (BLUEPRINT §1, fila 4).
 **Lo que nunca debe ver:** datos de otros ciudadanos, llaves, bitácoras ajenas ni seudónimos que le permitan reidentificar a terceros.
 **Por qué la ley lo exige:** lealtad (art. 13: nada oculto), información (arts. 20–22), derechos ARCO (arts. 37–51). ARCO apoya Acceso y Rectificación directamente; Cancelación y Oposición siguen el proceso de cada dependencia.
-**En producción:** CAPTCHA autoalojado (C32); el seudónimo que la bitácora guarda por nodo es lo que permite mostrarle sus consultas sin exponer el expediente.
+**En la demo y en producción:** CAPTCHA autoalojado en la identificación (C32, #91), que solo frena la automatización barata. **En producción:** el seudónimo que la bitácora guarda por nodo es lo que permite mostrarle sus consultas sin exponer el expediente.
 
 ### R2 — Operador de trámite
 **Caso de uso:** "Recibo 200 aspirantes para la convocatoria SEJUVE-JUVENTUDES-2026; necesito saber, por cada folio, si cumple edad (Registro Civil) y residencia (CEA), sin juntar PDFs."
