@@ -75,9 +75,10 @@ export function IdentidadChip() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="outline" size="sm" className="h-8 max-w-[min(26rem,60vw)] gap-2 px-2.5 data-popup-open:bg-muted" aria-label={`Sesión: ${texto}`} />}
+        render={<Button variant="outline" size="sm" className="h-8 min-w-0 max-w-[min(26rem,60vw)] shrink gap-2 px-2.5 data-popup-open:bg-muted" aria-label={`Sesión: ${texto}`} />}
       >
-        {insignia && <span className="shrink-0 rounded-sm bg-signal px-1.5 py-px text-xs font-semibold text-signal-foreground">{insignia}</span>}
+        {/* en móvil cede su lugar al título de la vista; el menú y el nombre accesible dicen la sesión completa */}
+        {insignia && <span className="shrink-0 rounded-sm max-sm:hidden bg-signal px-1.5 py-px text-xs font-semibold text-signal-foreground">{insignia}</span>}
         <span className={cn("min-w-0 truncate text-sm font-medium", actuando && "text-signal-ink")}>{texto}</span>
         <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>

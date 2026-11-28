@@ -216,9 +216,12 @@ export function DemoStage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
+      if (e.defaultPrevented) return;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      // dentro de un menú, diálogo o lista las flechas y el Espacio son de ese control
+      if (t?.closest?.("[role=menu],[role=menuitem],[role=dialog],[role=listbox]")) return;
       if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
-        if (t && t.tagName === "BUTTON" && e.key === " ") return;
+        if (t && (t.tagName === "BUTTON" || t.tagName === "A") && e.key === " ") return;
         e.preventDefault();
         advance();
       }
@@ -239,7 +242,14 @@ export function DemoStage() {
     void start();
   }, [paso, start]);
 
-  useEffect(() => () => actuarComo(null), []);
+  // al salir de la vista a media demostración: el guion se detiene (cambia la época) y el chip vuelve a la sesión
+  useEffect(
+    () => () => {
+      ctl.current.epoch++;
+      actuarComo(null);
+    },
+    [],
+  );
 
   return (
     <div className="flex h-[calc(100svh-5.5rem)] min-h-[600px] flex-col">
@@ -316,7 +326,7 @@ export function DemoStage() {
 function RoleHeader({ who }: { who: Who }) {
   const t: Record<Who, { name: string; tag?: string }> = {
     nadie: { name: "" },
-    operadora: { name: "Operadora · SEJUVE" },
+    operadora: { name: "Operador · SEJUVE" }, // como el chip de sesión (ROLES.operador.corto)
     ciberseguridad: { name: "Ciberseguridad · prueba guionizada", tag: "Intento" },
     dpo: { name: "DPO · SEJUVE" },
   };
