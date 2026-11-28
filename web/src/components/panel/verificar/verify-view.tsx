@@ -1,66 +1,66 @@
 "use client";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Check, Clock, Minus, OctagonX, RefreshCw, ScanSearch, Unplug, UserRound } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
-import { ease, spring } from "@/lib/motion";
+import { CONFIG_FIRMADA } from "@/lib/arco/config-firmada";
+import { nodeLabel, purposeLabel, reasonLabel } from "@/lib/arco/labels";
+import { ease } from "@/lib/motion";
 import type { CustodianId, CustodianOutcome, VerifyFailure } from "../lib/api";
 import { fmtHora, useNow } from "../lib/hooks";
 import { usePanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
+import { enviado } from "./proposito";
 import type { Field as F, Row, VerifyController } from "./use-verify";
 
-const ASK: Record<CustodianId, { recibe: string; pregunta: string; requisito: string; doc: string }> = {
-  registro_civil: { recibe: "solo la CURP", pregunta: "¿tiene entre 18 y 29 años?", requisito: "la edad", doc: "el acta" },
-  cea: { recibe: "solo la cuenta", pregunta: "¿está activa en un municipio de Querétaro?", requisito: "la residencia", doc: "el comprobante de domicilio" },
+const ASK: Record<CustodianId, { pregunta: string; requisito: string; doc: string }> = {
+  registro_civil: { pregunta: "¿tiene entre 18 y 29 años?", requisito: "la edad", doc: "el acta" },
+  cea: { pregunta: "¿está activa en un municipio de Querétaro?", requisito: "la residencia", doc: "el comprobante de domicilio" },
 };
 
-// ---------------------------------------------------------------- encabezado y "lo que va a salir"
+// ---------------------------------------------------------------- programa de la sesión
 
-export function PurposeHeader() {
+/** El programa con el que se verifica: uno (nombre), varios (selector) o ninguno (aviso). */
+export function PurposeHeader({ c, codigos }: { c: VerifyController; codigos: string[] }) {
+  if (codigos.length === 0)
+    return (
+      <Alert>
+        <OctagonX />
+        <AlertTitle>Tu cuenta no tiene programas asignados</AlertTitle>
+        <AlertDescription>Pide al admin de tu dependencia que te asigne uno.</AlertDescription>
+      </Alert>
+    );
+  if (codigos.length === 1)
+    return (
+      <header className="border-l-4 border-ring pl-4">
+        <h2 className="text-2xl font-semibold tracking-tight">{purposeLabel(codigos[0])}</h2>
+      </header>
+    );
   return (
-    <header className="border-l-4 border-ring pl-4">
-      <h2 className="text-2xl font-semibold tracking-tight">Programa Juventudes 2026</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        LPDPPSO-Qro arts. 16, 63 y 64 ·{" "}
-        <a className="text-brand-2 underline-offset-4 hover:underline dark:text-brand-3" href="#aviso" onClick={(e) => e.preventDefault()}>
-          Aviso de privacidad
-        </a>
-      </p>
-    </header>
-  );
-}
-
-function OutboundPreview({ hasCuenta }: { hasCuenta: boolean }) {
-  return (
-    <section aria-labelledby="sale" className="rounded-lg border">
-      <h3 id="sale" className="border-b px-4 py-2.5 text-[17px] font-semibold">
-        Lo que va a salir
-      </h3>
-      <ul className="divide-y text-[17px]">
-        {(["registro_civil", "cea"] as CustodianId[]).map((c) => (
-          <li key={c} className={`grid grid-cols-[8.5rem_1fr] gap-3 px-4 py-3 ${c === "cea" && !hasCuenta ? "opacity-60" : ""}`}>
-            <span className="font-semibold">{nodeLabel(c)}</span>
-            <span>
-              <strong>{ASK[c].recibe}</strong>, cifrada · {ASK[c].pregunta}
-              {c === "cea" && !hasCuenta && <span className="block text-[15px] text-muted-foreground">Sin cuenta no se le pregunta.</span>}
-            </span>
-          </li>
-        ))}
-        <li className="grid grid-cols-[8.5rem_1fr] gap-3 bg-muted/60 px-4 py-3">
-          <span className="font-semibold">SEJUVE</span>
-          <span>
-            recibe <strong>dos sí/no firmados</strong>
-          </span>
-        </li>
-      </ul>
-    </section>
+    <Field>
+      <FieldLabel htmlFor="v-programa" className="text-[15px]">
+        Programa
+      </FieldLabel>
+      <Select value={c.purpose} onValueChange={(v) => c.setPurpose(typeof v === "string" ? v : null)} items={codigos.map((x) => ({ value: x, label: purposeLabel(x) }))}>
+        <SelectTrigger id="v-programa" className="h-11 w-full text-base">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {codigos.map((x) => (
+            <SelectItem key={x} value={x}>
+              {purposeLabel(x)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
   );
 }
 
@@ -138,30 +138,28 @@ function Band({ tone, icon, title, children }: { tone: "blocked" | "neutral"; ic
 }
 
 function FailureBand({ f, onRetry }: { f: VerifyFailure; onRetry: () => void }) {
+  const retry = (
+    <Button variant="outline" size="sm" className="mt-2" onClick={onRetry}>
+      <RefreshCw /> Reintentar
+    </Button>
+  );
   if (f.kind === "sin_conexion")
     return (
-      <Band tone="neutral" icon={<Unplug className="size-5" />} title="No hay conexión con el nodo de SEJUVE. No se envió nada.">
-        <Button variant="outline" size="sm" className="mt-2" onClick={onRetry}>
-          <RefreshCw /> Reintentar
-        </Button>
+      <Band tone="neutral" icon={<Unplug className="size-5" />} title="Sin conexión con SEJUVE. No se envió nada.">
+        {retry}
       </Band>
     );
-  if (f.kind === "vencida")
-    return (
-      <Band tone="blocked" icon={<OctagonX className="size-5" />} title="La configuración firmada venció. El admin del nodo debe renovarla.">
-        <p className="font-mono text-xs text-muted-foreground">{f.code}</p>
-      </Band>
-    );
+  if (f.kind === "vencida") return <Band tone="blocked" icon={<OctagonX className="size-5" />} title="La configuración firmada venció. El admin del nodo debe renovarla." />;
   if (f.kind === "politica_local")
     return (
       <Band tone="blocked" icon={<OctagonX className="size-5" />} title={`Bloqueado en SEJUVE: ${reasonLabel(f.code)}.`}>
-        <p className="font-mono text-xs text-muted-foreground">{f.code} · no salió ninguna pregunta</p>
+        <p className="text-sm text-muted-foreground">No salió ninguna pregunta.</p>
       </Band>
     );
   if (f.kind === "error")
     return (
-      <Band tone="neutral" icon={<Unplug className="size-5" />} title="El nodo contestó algo inesperado. No se guardó nada.">
-        <p className="font-mono text-xs break-all text-muted-foreground">{f.message}</p>
+      <Band tone="neutral" icon={<Unplug className="size-5" />} title="SEJUVE no respondió. No se guardó nada.">
+        {retry}
       </Band>
     );
   return null;
@@ -169,7 +167,7 @@ function FailureBand({ f, onRetry }: { f: VerifyFailure; onRetry: () => void }) 
 
 export function VerifyForm({ c, compact = false }: { c: VerifyController; compact?: boolean }) {
   const s = usePanelState();
-  const locked = c.failure?.kind === "limite" || c.failure?.kind === "vencida" || (s.limitUntil !== null && s.limitUntil > Date.now());
+  const locked = !c.purpose || c.failure?.kind === "limite" || c.failure?.kind === "vencida" || (s.limitUntil !== null && s.limitUntil > Date.now());
   const busy = c.phase === "consultando";
   return (
     <form
@@ -185,7 +183,7 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
         <legend className="sr-only">Datos del solicitante</legend>
         <TextField c={c} f="folio" label="Folio del trámite" placeholder="SEJ-2026-3f9a1c7e5b2d" />
         <TextField c={c} f="curp" label="CURP" placeholder="18 caracteres" />
-        <TextField c={c} f="cuenta" label="Cuenta CEA" optional placeholder="100200300" hint={compact ? undefined : "Viene en el recibo de agua."} />
+        <TextField c={c} f="cuenta" label="Cuenta CEA" optional placeholder="100200300" hint={compact ? undefined : "Sin cuenta, no se consulta a CEA."} />
       </fieldset>
       {c.failure?.kind !== "vencida" && (
         <div className="space-y-3">
@@ -214,38 +212,6 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
 
 // ---------------------------------------------------------------- resultado
 
-const STEPS = ["Sellada", "Enviada", "Firmada"];
-
-function StepTrack({ step, outcome }: { step: number; outcome: CustodianOutcome | null }) {
-  const reduce = useReducedMotion();
-  const last = outcome?.status === "deny" ? "Bloqueada" : outcome?.status === "unavailable" ? "Sin respuesta" : outcome?.status === "skipped" ? "No enviada" : STEPS[2];
-  const labels = [STEPS[0], STEPS[1], last];
-  const bad = outcome?.status === "deny";
-  const gray = outcome?.status === "unavailable" || outcome?.status === "skipped";
-  return (
-    <ol className="flex items-center gap-0" aria-label="Avance de la consulta">
-      {labels.map((l, i) => {
-        const done = step > i || (i === 2 && step >= 3);
-        const isLast = i === 2;
-        return (
-          <li key={i} className="flex items-center">
-            <span className="flex items-center gap-1.5">
-              <motion.span
-                initial={false}
-                animate={{ scale: done ? 1 : 0.85 }}
-                transition={reduce ? { duration: 0 } : spring.snappy}
-                className={`block size-2.5 rounded-full ${done ? (isLast && bad ? "bg-blocked" : isLast && gray ? "bg-muted-foreground" : "bg-foreground") : "border border-muted-foreground"}`}
-              />
-              <span className={`text-xs ${done ? "text-foreground" : "text-muted-foreground"}`}>{l}</span>
-            </span>
-            {i < 2 && <span className={`mx-2 h-0.5 w-6 ${step > i + 1 ? "bg-foreground" : "bg-border"}`} />}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract<CustodianOutcome, { status: "allow" }>; open: boolean; onOpenChange: (v: boolean) => void }) {
   const until = new Date(o.signedAt + 10 * 60_000);
   const mock = getPanelStore().source === "mock";
@@ -258,12 +224,14 @@ function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract
         </SheetHeader>
         <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2.5 px-4 text-sm">
           <dt className="text-muted-foreground">Emisor</dt>
-          <dd>{nodeLabel(c)} · llave del directorio v1</dd>
+          <dd>
+            {nodeLabel(c)} · llave del directorio v{CONFIG_FIRMADA.version}
+          </dd>
           <dt className="text-muted-foreground">Pregunta</dt>
           <dd>{ASK[c].pregunta}</dd>
           <dt className="text-muted-foreground">Respuesta</dt>
           <dd className="font-medium">{o.value ? "Sí" : "No se pudo confirmar"}</dd>
-          <dt className="text-muted-foreground">in_reply_to</dt>
+          <dt className="text-muted-foreground">Referencia</dt>
           <dd className="font-mono text-xs break-all">{o.tx_id}</dd>
           <dt className="text-muted-foreground">Firmado</dt>
           <dd className="font-mono text-xs">{fmtHora(o.signedAt)}</dd>
@@ -277,10 +245,9 @@ function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract
               <Check className="size-4" /> verificada por el nodo de SEJUVE (EdDSA)
             </dd>
           )}
-          <dt className="text-muted-foreground">JWS</dt>
+          <dt className="text-muted-foreground">Texto firmado</dt>
           <dd className="font-mono text-[11px] break-all text-muted-foreground">{o.assertion.slice(0, 160)}…</dd>
         </dl>
-        <p className="mx-4 border-l-4 border-border pl-3 text-sm text-muted-foreground">No trae la CURP ni la fecha de nacimiento.</p>
       </SheetContent>
     </Sheet>
   );
@@ -297,6 +264,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
   const o = r.outcome;
   const name = nodeLabel(r.custodian);
   const a = ASK[r.custodian];
+  const sent = o?.status === "allow" || o?.status === "deny" ? enviado(r.custodian, c.purpose) : null;
   let tone = "";
   let titleTone = "";
   let icon: React.ReactNode = (
@@ -339,7 +307,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
         <Clock className="size-5" />
       </StatusIcon>
     );
-    title = `${name} no respondió en 5 s.`;
+    title = `${name} no respondió.`;
     body = <p className="text-[15px]">Revisa {a.doc}.</p>;
   } else if (o?.status === "deny") {
     tone = "border-blocked/60 border-l-[6px]";
@@ -370,9 +338,9 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
     >
       <div className="pt-0.5">{icon}</div>
       <div className="min-w-0 space-y-1.5">
-        {!o && <StepTrack step={r.step} outcome={o} />}
         <p className={`text-lg leading-snug font-semibold ${titleTone}`}>{title}</p>
         {body}
+        {sent && <p className="text-sm text-muted-foreground">{sent}</p>}
         {(o?.status === "allow" || o?.status === "unavailable") && (
           <div className="flex flex-wrap gap-2 pt-1">
             {o?.status === "allow" && (
@@ -398,30 +366,33 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
   );
 }
 
-function LimitScreen({ until }: { until: number }) {
+function LimitScreen({ until, limit }: { until: number; limit: number }) {
   const now = useNow(1000);
   const left = Math.max(0, until - now);
   const mm = Math.floor(left / 60000);
   const ss = Math.floor((left % 60000) / 1000);
   return (
     <div role="alert" className="border-l-4 border-blocked py-2 pl-6">
-      <h3 className="text-3xl font-semibold tracking-tight">Llegaste al límite de 30 consultas por hora.</h3>
+      <h3 className="text-3xl font-semibold tracking-tight">Llegaste al límite de {limit} consultas por hora.</h3>
       <p className="mt-3 text-lg">
         Podrás volver a consultar en <span className="font-mono font-semibold tabular">{mm}:{String(ss).padStart(2, "0")}</span>.
       </p>
-      <p className="mt-2 text-muted-foreground">Se avisó a tu supervisora. Lo capturado no se pierde.</p>
+      <p className="mt-2 text-muted-foreground">Lo capturado no se pierde.</p>
     </div>
   );
 }
 
+/** El límite de la hora está corriendo: por el último intento o porque ya venía de antes (recarga). */
+function limiteActivo(c: VerifyController, limitUntil: number | null): boolean {
+  return c.failure?.kind === "limite" || (limitUntil !== null && limitUntil > Date.now() && c.rows.length === 0);
+}
+
 export function VerifyResult({ c, compact = false }: { c: VerifyController; compact?: boolean }) {
   const s = usePanelState();
-  if (c.failure?.kind === "limite" || (s.limitUntil && s.limitUntil > Date.now() && c.phase === "editando" && c.rows.length === 0 && c.failure)) {
-    return <LimitScreen until={s.limitUntil ?? Date.now() + (c.failure?.kind === "limite" ? c.failure.retryAfterS * 1000 : 0)} />;
+  if (limiteActivo(c, s.limitUntil)) {
+    return <LimitScreen limit={s.quotaLimit} until={s.limitUntil ?? Date.now() + (c.failure?.kind === "limite" ? c.failure.retryAfterS * 1000 : 0)} />;
   }
-  if (c.rows.length === 0) {
-    return compact ? null : <OutboundPreview hasCuenta={Boolean(c.cuenta)} />;
-  }
+  if (c.rows.length === 0) return null;
   const sm = c.summary;
   return (
     <div className="space-y-4" aria-live="polite">
@@ -457,17 +428,24 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
   );
 }
 
-/** Vista completa de la operadora. `stacked` para la columna angosta del escenario. */
-export function VerifyWorkbench({ c, stacked = false }: { c: VerifyController; stacked?: boolean }) {
+/**
+ * Vista completa de la operadora: programa, formulario y, cuando hay algo que mostrar, el
+ * resultado a la derecha. Sin resultado es una sola columna. `stacked` apila todo.
+ */
+export function VerifyWorkbench({ c, codigos, stacked = false }: { c: VerifyController; codigos: string[]; stacked?: boolean }) {
+  const s = usePanelState();
+  const hayResultado = c.rows.length > 0 || limiteActivo(c, s.limitUntil);
   return (
     <div className={stacked ? "space-y-6" : "grid gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:gap-12"}>
-      <div className="space-y-6">
-        <PurposeHeader />
+      <div className="max-w-[26rem] space-y-6">
+        <PurposeHeader c={c} codigos={codigos} />
         <VerifyForm c={c} />
       </div>
-      <section aria-label="Resultado" className={stacked ? "" : "lg:pt-2"}>
-        <VerifyResult c={c} />
-      </section>
+      {hayResultado && (
+        <section aria-label="Resultado" className={stacked ? "" : "lg:pt-2"}>
+          <VerifyResult c={c} />
+        </section>
+      )}
     </div>
   );
 }
