@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, Copy, CreditCard, ShieldX } from "lucide-react";
+import { Copy, CreditCard, ShieldX } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "cn";
 import { ArcoLockup } from "@/components/brand/logo";
@@ -8,7 +8,7 @@ import { BorderBeam } from "@/components/magic/border-beam";
 import { Marquee } from "@/components/magic/marquee";
 import { NumberTicker } from "@/components/magic/number-ticker";
 import { TextAnimate } from "@/components/magic/text-animate";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
+import { Reveal } from "@/components/motion/reveal";
 import hero from "./hero.module.css";
 
 /**
@@ -39,6 +39,15 @@ function Bloque({ children, ancho = "max-w-[34rem]", className }: { children: Re
     <div className={cn("relative isolate w-full", ancho, HALO, className)}>
       <span aria-hidden className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 rounded-[50%] bg-background/80 blur-2xl lg:bg-background/55" />
       <Reveal className="flex flex-col gap-5 md:gap-6">{children}</Reveal>
+    </div>
+  );
+}
+
+/** Sección donde manda el contenido (el mapa queda atenuado detrás): ancho completo, sin velo propio. */
+function Lienzo({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("w-full max-w-[84rem]", HALO)}>
+      <Reveal className={cn("flex flex-col gap-8 md:gap-12", className)}>{children}</Reveal>
     </div>
   );
 }
@@ -106,7 +115,7 @@ const DOCUMENTOS = ["Acta de nacimiento", "CURP", "Comprobante de domicilio", "I
 
 function Copias({ reverse }: { reverse?: boolean }) {
   return (
-    <Marquee reverse={reverse} repeat={3} className="p-0 [--duration:32s] [--gap:0.75rem]">
+    <Marquee reverse={reverse} repeat={4} className="p-0 [--duration:32s] [--gap:0.75rem]">
       {DOCUMENTOS.map((d) => (
         <span key={d} className="inline-flex items-center gap-2 rounded-lg border border-border bg-card/90 px-3 py-2 text-sm text-foreground/80 md:text-base">
           <Copy aria-hidden className="size-4 text-muted-foreground" />
@@ -120,19 +129,23 @@ function Copias({ reverse }: { reverse?: boolean }) {
 /** Hoy: el problema. Cifra de doc/pitch-analytics.md (beat 1), con su fuente. */
 export function MomentoHoy() {
   return (
-    <Bloque ancho="max-w-[40rem]">
-      <h2 className={TITULO}>Cada trámite pide tus documentos otra vez.</h2>
-      <p className={APOYO}>Y cada dependencia se queda con su copia.</p>
-      <div aria-hidden className="flex flex-col gap-3 [text-shadow:none] [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+    <Lienzo>
+      <div className="flex flex-col gap-4 md:gap-5">
+        <h2 className={TITULO}>Cada trámite pide tus documentos otra vez.</h2>
+        <p className={APOYO}>Y cada dependencia se queda con su copia.</p>
+      </div>
+      <div aria-hidden className="-ml-5 flex w-screen flex-col gap-3 [text-shadow:none] [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] sm:-ml-8 lg:-ml-[clamp(2rem,5vw,6rem)]">
         <Copias />
         <Copias reverse />
       </div>
-      <div className="flex items-end gap-4">
-        <NumberTicker value={12.6} decimalPlaces={1} aria-label="12.6" className={cn(CIFRA, "text-[clamp(3rem,1.5rem+4vw,5rem)] tracking-[-0.04em]")} />
-        <p className={cn(APOYO, "max-w-[18rem] pb-1 text-[clamp(1rem,0.85rem+0.4vw,1.25rem)]")}>trámites por persona al año. Querétaro, primer lugar nacional.</p>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+          <NumberTicker value={12.6} decimalPlaces={1} aria-label="12.6" className={cn(CIFRA, "text-[clamp(4rem,2rem+7vw,9rem)] tracking-[-0.04em]")} />
+          <p className={cn(APOYO, "max-w-[24rem] pb-[0.4em]")}>trámites por persona al año. Querétaro, primer lugar nacional.</p>
+        </div>
+        <p className={FUENTE}>INEGI, ENCIG 2025. Población urbana de 18 años y más.</p>
       </div>
-      <p className={FUENTE}>INEGI, ENCIG 2025. Población urbana de 18 años y más.</p>
-    </Bloque>
+    </Lienzo>
   );
 }
 
@@ -167,60 +180,57 @@ export function MomentoBloqueo() {
   );
 }
 
-/** Lo que deja cada consulta: tres tarjetas. Los renglones de bitácora son ilustrativos (simulación). */
+/** Lo que deja cada consulta: tres afirmaciones, sin cajas. */
+const DEJA = [
+  { titulo: "Cero copias.", detalle: "Tus documentos se quedan con quien los emitió." },
+  { titulo: "Todo queda registrado.", detalle: "Una bitácora encadenada: si alguien borra un registro, se nota." },
+  { titulo: "Tú lo puedes ver.", detalle: "Quién consultó tus datos, cuándo y para qué.", href: "/mis-datos/" },
+] as const;
+
 export function MomentoDeja() {
   return (
-    <Bloque>
-      <h2 className={TITULO}>Lo que deja cada consulta.</h2>
-      <ul className="flex flex-col gap-3">
-        <li className={cn(TARJETA, "flex items-center gap-5 px-5 py-4")}>
-          <NumberTicker value={4} startValue={0} direction="down" aria-label="0" className={cn(CIFRA, "w-[1.2ch] text-center text-[clamp(3rem,1.5rem+3.5vw,4.5rem)] tracking-[-0.04em] text-ok dark:text-ok")} />
-          <p className="text-lg text-foreground md:text-xl">copias de tus documentos en otra dependencia.</p>
-        </li>
-        <li className={cn(TARJETA, "flex flex-col gap-3 px-5 py-4")}>
-          <p className="text-lg text-foreground md:text-xl">Una bitácora encadenada: si alguien borra un registro, se nota.</p>
-          <RevealGroup each={0.35} className="flex flex-col gap-1 font-mono text-sm md:text-base">
-            <RevealItem className="text-foreground/80">
-              SEJUVE → Registro Civil <span className="text-ok">sí, firmado</span>
-            </RevealItem>
-            <RevealItem className="text-foreground/80">
-              SEJUVE → Finanzas <span className="text-blocked">rechazada</span>
-            </RevealItem>
-            <RevealItem className="text-muted-foreground">cadena íntegra · 2 registros</RevealItem>
-          </RevealGroup>
-        </li>
-        <li className={cn(TARJETA, "px-5 py-4")}>
-          <Link href="/mis-datos/" className="group flex items-center justify-between gap-4 rounded-md text-lg text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:text-xl">
-            Tú puedes ver quién consultó tus datos.
-            <ArrowRight aria-hidden className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
-          </Link>
-        </li>
+    <Lienzo>
+      <h2 className={APOYO}>Lo que deja cada consulta</h2>
+      <ul className="grid gap-x-12 gap-y-10 md:grid-cols-3">
+        {DEJA.map((d) => (
+          <li key={d.titulo} className="flex flex-col gap-3 border-t border-foreground/25 pt-6">
+            <p className="text-balance text-[clamp(2rem,1.2rem+2.2vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-brand dark:text-foreground">{d.titulo}</p>
+            <p className="max-w-[24rem] text-pretty text-lg leading-snug text-foreground/75 md:text-xl">{d.detalle}</p>
+            {"href" in d && (
+              <Link href={d.href} className={cn(ACCION_SECUNDARIA, "h-11 self-start md:h-11")}>
+                Ver mis datos
+              </Link>
+            )}
+          </li>
+        ))}
       </ul>
-    </Bloque>
+    </Lienzo>
   );
 }
 
 /** Cierre: por qué importa. Cifras de doc/pitch-analytics.md (beat 3), cada una con su fuente y cohorte. */
 export function MomentoCierre() {
   return (
-    <Bloque>
-      <h2 className={TITULO}>Una copia que no existe no se puede robar.</h2>
-      <dl className="grid grid-cols-2 gap-x-8 gap-y-2">
-        <div className="flex flex-col gap-2">
-          <dd className={cn(CIFRA, "whitespace-nowrap text-[clamp(2rem,1rem+2.6vw,3.5rem)]")}>
+    <Lienzo>
+      <h2 className="max-w-[16ch] text-balance text-[clamp(2.5rem,1rem+5vw,6rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-brand dark:text-foreground">
+        Una copia que no existe no se puede robar.
+      </h2>
+      <dl className="flex flex-wrap gap-x-16 gap-y-8">
+        <div className="flex max-w-[20rem] flex-col gap-2">
+          <dd className={cn(CIFRA, "whitespace-nowrap text-[clamp(2.25rem,1rem+3vw,4rem)]")}>
             <span className="mr-[0.25em] text-[0.45em] font-medium tracking-normal text-muted-foreground">USD</span>
             <NumberTicker value={2.76} decimalPlaces={2} aria-label="2.76" className="tracking-[-0.04em] text-inherit dark:text-inherit" /> M
           </dd>
           <dt className={FUENTE}>cuesta en promedio una brecha de datos en Latinoamérica. IBM, 2024.</dt>
         </div>
-        <div className="flex flex-col gap-2">
-          <dd className={cn(CIFRA, "whitespace-nowrap text-[clamp(2rem,1rem+2.6vw,3.5rem)]")}>
+        <div className="flex max-w-[20rem] flex-col gap-2">
+          <dd className={cn(CIFRA, "whitespace-nowrap text-[clamp(2.25rem,1rem+3vw,4rem)]")}>
             <NumberTicker value={60} aria-label="60" className="tracking-[-0.04em] text-inherit dark:text-inherit" /> %
           </dd>
           <dt className={FUENTE}>de las brechas involucran el factor humano. Verizon DBIR, 2025.</dt>
         </div>
       </dl>
-      <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Link href="/acceso/" className={ACCION_PRINCIPAL}>
           Entrar
         </Link>
@@ -228,6 +238,6 @@ export function MomentoCierre() {
           Ver la presentación
         </Link>
       </div>
-    </Bloque>
+    </Lienzo>
   );
 }

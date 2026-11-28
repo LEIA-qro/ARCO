@@ -24,13 +24,18 @@ import { Pie } from "./pie";
  * en escritorio el texto va a la izquierda y el mapa se encuadra a la derecha.
  */
 const TEXTO_ABAJO = "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28";
+/**
+ * Sección donde manda el contenido: ocupa todo el ancho y atenúa el mapa con su propio fondo, que entra
+ * y sale con el scroll (un degradado de la sección, sin JavaScript). El mapa sigue detrás, en segundo plano.
+ */
+const CONTENIDO = "min-h-[120svh] py-[18svh] [background:linear-gradient(to_bottom,transparent,color-mix(in_oklab,var(--background)_93%,transparent)_24%,color-mix(in_oklab,var(--background)_93%,transparent)_76%,transparent)]";
 const SECCIONES = [
-  { id: "inicio", Momento: MomentoInicio, ancla: MOMENTOS.estado, alto: "min-h-svh pt-[50svh] pb-[4svh] lg:py-28" },
-  { id: "hoy", Momento: MomentoHoy, ancla: MOMENTOS.estado, alto: TEXTO_ABAJO },
-  { id: "arco", Momento: MomentoArco, ancla: MOMENTOS.firmado, alto: TEXTO_ABAJO },
-  { id: "bloqueo", Momento: MomentoBloqueo, ancla: MOMENTOS.bloqueo, alto: TEXTO_ABAJO },
-  { id: "deja", Momento: MomentoDeja, ancla: MOMENTOS.resumen, alto: TEXTO_ABAJO },
-  { id: "cierre", Momento: MomentoCierre, ancla: MOMENTOS.resumen, alto: TEXTO_ABAJO },
+  { id: "inicio", Momento: MomentoInicio, ancla: MOMENTOS.estado, alto: "min-h-svh pt-[50svh] pb-[4svh] lg:py-28", ancho: false },
+  { id: "hoy", Momento: MomentoHoy, ancla: MOMENTOS.estado, alto: CONTENIDO, ancho: true },
+  { id: "arco", Momento: MomentoArco, ancla: MOMENTOS.firmado, alto: TEXTO_ABAJO, ancho: false },
+  { id: "bloqueo", Momento: MomentoBloqueo, ancla: MOMENTOS.bloqueo, alto: TEXTO_ABAJO, ancho: false },
+  { id: "deja", Momento: MomentoDeja, ancla: MOMENTOS.resumen, alto: CONTENIDO, ancho: true },
+  { id: "cierre", Momento: MomentoCierre, ancla: MOMENTOS.resumen, alto: CONTENIDO, ancho: true },
 ] as const;
 
 const ANCLAS = SECCIONES.map((s) => s.ancla);
@@ -101,7 +106,7 @@ export function Inicio() {
       </div>
 
       <main className="relative z-10">
-        {SECCIONES.map(({ id, Momento, alto }, i) => (
+        {SECCIONES.map(({ id, Momento, alto, ancho }, i) => (
           <section
             key={id}
             id={id}
@@ -110,7 +115,7 @@ export function Inicio() {
             }}
             className={`flex ${alto} items-center px-5 sm:px-8 lg:px-[clamp(2rem,5vw,6rem)]`}
           >
-            <div className="w-full lg:w-[40%] lg:min-w-[30rem]">
+            <div className={ancho ? "w-full" : "w-full lg:w-[40%] lg:min-w-[30rem]"}>
               <Momento />
             </div>
           </section>

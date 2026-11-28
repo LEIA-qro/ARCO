@@ -15,6 +15,14 @@ Felipe: la portada era "una explicación" de una consulta paso a paso y no se en
 6. Cierre: "Una copia que no existe no se puede robar", dos cifras y Entrar.
 Arriba hay una barra fina de avance de lectura.
 
+## Ajuste 00:45 — el mapa ya no manda en todas las secciones
+Felipe pidió que el foco no fuera el mapa en toda la página y algo más limpio en "Lo que deja cada consulta".
+- Las secciones se alternan: mapa al frente en Hero, Qué es ARCO y Bloqueo; contenido al frente en Hoy, Lo que deja y Cierre. En estas, la sección ocupa todo el ancho y lleva un fondo propio (degradado del color de fondo al 93 %) que atenúa el mapa mientras pasa; es CSS de la sección, sin JavaScript ni cambios al motor.
+- "Lo que deja cada consulta" son tres afirmaciones en columnas, sin cajas ni renglones de bitácora: "Cero copias." / "Todo queda registrado." / "Tú lo puedes ver." (con enlace a `/mis-datos/`).
+- Hoy: las cintas de documentos van a todo el ancho de la ventana y la cifra 12.6 crece. Cierre: la frase en grande.
+- Alternativas consideradas y no construidas: (b) que el mapa termine tras el bloqueo y el resto sean secciones sólidas; (c) el mapa como recuadro chico en las secciones de contenido.
+- Medido de nuevo: rueda ×4 y continuo ×1, 0 cuadros > 33 ms (un cuadro de 250 ms en una corrida de tres, con la máquina cargada); 338 pruebas; consola limpia.
+
 ## Decisiones
 - Salen de la portada la narración paso a paso y la jerga (`edad_en_rango_18_29: true`, `firma EdDSA`, `decision: deny`, identificador de finalidad). La consulta la muestra el mapa, no el texto.
 - Magic UI usado: `Marquee` (documentos), `NumberTicker` (12.6, 4→0, 2.76, 60), `TextAnimate` (la frase de qué es ARCO), `BorderBeam` (tarjeta rechazada), `ScrollProgress` (barra de avance). No se usaron `AnimatedBeam` ni `HyperText` (el mapa ya dibuja las rutas), `FlickeringGrid` (otro canvas animado sobre el mapa) ni `Terminal`: su secuencia no arrancó en la prueba y `TypingAnimation` hace un `setState` por letra; los renglones de bitácora entran con `RevealGroup`.
