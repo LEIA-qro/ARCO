@@ -6,6 +6,8 @@ import { pintarCanto, pintarCiudad2D, prepararTerreno } from "./maqueta";
 import { prepararCiudad, type Ciudad } from "./urbanismo";
 import { prepararVolumenes } from "./volumenes";
 import { prepararCamara, mezclar as mezcla, type Lente } from "./camara";
+import { escribir, fondoRotulo } from "./halo";
+import { rotularLegacy, rotulosLegacy, type PinRotulado } from "./rotulos-legacy";
 import { crearRecorrido, elevacion, iluminacion, progreso, relieve, suave, VUELO, type EstadoLuz, type Vuelo } from "./partitura";
 
 /** `sostener`: segundos que la curva sigue entera tras llegar, antes de apagarse (0 en Acceso) */
@@ -86,6 +88,9 @@ export function arco(c: CanvasRenderingContext2D, p: Lente, v: Vuelo, edad: numb
   c.restore();
 }
 
+/** puntos en pantalla de la curva de un vuelo (los rótulos legacy la esquivan) */
+export const curvaDe = (p: Lente, v: Vuelo) => v.muestras.filter((_, i) => i % 2 === 0).map((m) => p.p(m.x, m.y, m.z));
+
 type Punto = ReturnType<Lente["p"]>;
 export interface Marca extends EstadoLuz {
   prioridad: number;
@@ -105,8 +110,10 @@ const sitiosRotulo = [
   ),
 ];
 /** dibuja pines y rótulos sin encimarlos; devuelve las cajas ocupadas por los rótulos */
-export function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area, font: string): Caja[] {
+export function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area, font: string, arcos?: { x: number; y: number }[]): Caja[] {
   const cajas: Caja[] = [];
+  // prueba: rótulos al estilo del mapa anterior (rotulos-legacy.ts); `?rotulos=neon` deja los de abajo
+  const legacy = rotulosLegacy(), pines: PinRotulado[] = [];
   for (const n of marcas.sort((a, b) => b.prioridad - a.prioridad)) {
     const { pin: q, techo } = n;
     if (q.d < 14 || q.x < 3 || q.x > area.w - 3 || q.y < area.seguro.y0 - 15 || q.y > area.seguro.y1) continue;
@@ -151,6 +158,11 @@ export function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area
       c.arc(q.x, q.y, 1.6, 0, Math.PI * 2);
       c.fill();
     }
+    if (legacy) {
+      pines.push({ marca: n, radio });
+      c.restore();
+      continue;
+    }
     const f = Math.min(20, Math.max(12, 12 + 2 * Math.log2(Math.max(1, q.escala)))) * (A < 1 ? 0.86 : 1);
     c.font = "600 " + f + "px " + font;
     c.textAlign = "center";
@@ -174,23 +186,19 @@ export function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area
         c.lineTo(x, y - Math.sign(dy) * (f / 2 + 2));
         c.stroke();
       }
-      c.lineWidth = 3;
-      c.lineJoin = "round";
-      c.strokeStyle = "#0b151de0";
-      c.strokeText(SEDES_VUELO[n.id].rotulo, x, y);
-      c.fillStyle = "#e0e7ed";
-      c.fillText(SEDES_VUELO[n.id].rotulo, x, y);
+      const trazo = { ancho: 3, color: "#0b151de0" };
+      fondoRotulo(c, { x0: x - w / 2, x1: x + w / 2, y0: y - f / 2, y1: y + f / 2 + extra });
+      escribir(c, SEDES_VUELO[n.id].rotulo, x, y, f, "#e0e7ed", trazo);
       if (n.sub) {
         const ys = y + f / 2 + 2 + fs / 2;
         c.font = "600 " + fs + "px " + font;
-        c.strokeText(n.sub.texto, x, ys);
-        c.fillStyle = n.sub.color;
-        c.fillText(n.sub.texto, x, ys);
+        escribir(c, n.sub.texto, x, ys, fs, n.sub.color, trazo);
       }
       break;
     }
     c.restore();
   }
+  if (legacy) return rotularLegacy(c, pines, area, font, arcos);
   return cajas;
 }
 
@@ -292,7 +300,7 @@ export function crearVuelo(canvas: HTMLCanvasElement, suelo: HTMLCanvasElement, 
       }
       if (m.anterior) arco(c, p, m.anterior, m.edadAnterior, reducido);
       arco(c, p, v, m.edad, reducido);
-      rotular(c, marcas, area, font);
+      rotular(c, marcas, area, font, m.edad >= 0 ? curvaDe(p, v) : undefined);
       if (t < VUELO.general) return "estado";
       if (t < VUELO.general + VUELO.transformar) return "descenso";
       if (m.edad < 0) return "activacion";

@@ -10,7 +10,7 @@ import { type Area } from "../../camara";
 import { choca, type Caja } from "../../rotulos";
 import { MUNICIPIOS } from "../../municipios";
 import { pintarCanto, pintarCiudad2D } from "./maqueta";
-import { ajustarCapas, arco, prepararMaqueta, rotular, type Capas, type Marca } from "./escena";
+import { ajustarCapas, arco, curvaDe, prepararMaqueta, rotular, type Capas, type Marca } from "./escena";
 import { prepararCamaraGuion } from "./camara-guion";
 import { alturasGuion, arcosGuion, cercania, esProtagonista, LEYENDA, lucesGuion, relieveGuion } from "./guion-neon";
 import { ids } from "./sedes-vuelo";
@@ -68,7 +68,8 @@ export function crearGuionNeon(capas: Capas, font: string, op: OpcionesGuion = {
       if (!maqueta.gpu?.pintar(p, alturas, espesor, luces)) {
         pintarCiudad2D(c, p, ciudad, alturas, espesor, new Map(ids.map((id, i) => [id, luces[i]])), area.w, area.h);
       }
-      for (const a of arcosGuion(tc)) arco(c, p, a.vuelo, a.edad, false, a.sostener);
+      const arcos = arcosGuion(tc);
+      for (const a of arcos) arco(c, p, a.vuelo, a.edad, false, a.sostener);
       const marcas: Marca[] = [];
       for (const b of sedes) {
         const id = b.id!;
@@ -83,7 +84,7 @@ export function crearGuionNeon(capas: Capas, font: string, op: OpcionesGuion = {
           prioridad: (protagonista ? 10 : 0) + luz.fuerza + (luz.signo ? 1 : 0),
         });
       }
-      const cajas = rotular(c, marcas, area, font);
+      const cajas = rotular(c, marcas, area, font, arcos.flatMap((a) => curvaDe(p, a.vuelo)));
       // los pines también ocupan lugar (los nombres de municipio no los tapan)
       for (const m of marcas) cajas.push({ x0: m.pin.x - 9, x1: m.pin.x + 9, y0: m.pin.y - 9, y1: m.pin.y + 9 });
       if (op.nombres) nombrar(c, p, area, cajas, 1 - cercania(tc));
