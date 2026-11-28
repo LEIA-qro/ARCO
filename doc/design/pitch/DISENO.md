@@ -212,7 +212,7 @@ Hoja del acuse (blanca, 760×860) en (1040, 110). Renglones en Geist 26 px y val
 | e1 | 0.2 / 1.4 / 3.8 → **5.4** (129.9) | Sellos *FINALIDAD · art. 12* y *PROPORCIONALIDAD · art. 19* | "Y aplica en código la finalidad y la proporcionalidad que pide la ley estatal." |
 | e2 | 0.2 / 2.2 / 8.2 → **10.6** (140.5) | **Compartir se vuelve un acuse.** | "Si hay un incidente, cada dependencia demuestra qué entregó, a quién y con qué fundamento. Compartir deja de ser un riesgo: se vuelve un acuse." |
 | e3 | 0.2 / 1.4 / 1.2 → **2.8** (143.3) | `evidencia_2026-11-28.zip` | "Y se exporta con un botón." |
-| e4 *(recortable)* | 0.2 / 1.2 / 4.6 → **6.0** (149.3) | `ML-KEM + X25519 · sin blockchain · sin nube · directorio: 0 datos personales` | "Cifrado híbrido post-cuántico, sin blockchain, sin nube; el directorio nunca ve un dato personal." |
+| e4 *(recortable)* | 0.2 / 1.2 / 4.6 → **6.0** (149.3) | `ML-KEM + X25519 · sin blockchain · sin nube · directorio: 0 datos personales` | "Cifrado híbrido, sin blockchain, sin nube; el directorio nunca ve un dato personal." |
 
 **Lienzo y animación**
 - **e0.** La hoja sube con el `wipe-up`. Se llena renglón por renglón (escalonado 0.06): *Acuse de consulta · tx 9f1c…* · *Entregó: Registro Civil* · *Recibió: SEJUVE* · *Qué: 1 respuesta sí/no* · *Fundamento: LPDPPSO Qro art. 64 fr. II* · *Política: POL-SEJUVE-RC-001* · *Hora: 14:02:11* (la hora real de d2 en `vivo`): `k(0, 0.6, ease.out)`. Tres chips (`Badge` de shadcn, versión escenario a 26 px) entran desde el borde izquierdo y se pegan en el margen de la hoja: `k(0.5, 0.95)`, escalonados 0.1. Titular `k(0.1, 0.6)`.
@@ -226,8 +226,8 @@ Hoja del acuse (blanca, 760×860) en (1040, 110). Renglones en Geist 26 px y val
 | beat | delay / dur / hold → T (acum.) | En pantalla | Nota del presentador |
 |---|---|---|---|
 | f0 | 1.1 / 2.0 / 3.3 → **6.4** (155.7) | **Se pone encima de lo que ya existe.** | "Es software libre: una máquina virtual por dependencia, encima de sus bases actuales, sin reescribir nada." |
-| f1 | 0.2 / 1.6 / 3.2 → **5.0** (160.7) | **Piloto: 90 días.** · *SEJUVE + Registro Civil · un programa* · marcador *"EIPD a la Comisión 30 días antes (art. 70)"* | "Proponemos un piloto de 90 días: SEJUVE y Registro Civil, un programa." |
-| f2 | 0.2 / 1.6 / 5.8 → **7.6** (168.3) | **¿Quién consultó mis datos?** · *Acceso y rectificación, ante una sola fuente.* | "Y cada ciudadano puede ver quién consultó sus datos y para qué: sus derechos ARCO, ante una sola fuente." |
+| f1 | 0.2 / 1.6 / 3.2 → **5.0** (160.7) | **Piloto: 90 días.** · *SEJUVE + Registro Civil + CEA · un programa* · marcador *"EIPD a la Comisión 30 días antes (art. 70)"* | "Proponemos un piloto de 90 días: SEJUVE, Registro Civil y CEA, un programa." |
+| f2 | 0.2 / 1.6 / 5.8 → **7.6** (168.3) | **¿Quién consultó mis datos?** · *Acceso y rectificación, ante una sola fuente.* | "Y cada ciudadano puede ver quién consultó sus datos y para qué: acceso y rectificación, ante una sola fuente." |
 | f3 | 0.2 / 2.4 / 3.6 → **6.2** (174.5) | **ARCO. Verificar sin copiar.** · resumen en vivo · *Overfitters · LEIA* | "Menos copias, menos fugas, menos carga para TI. ARCO: verificar sin copiar. Somos Overfitters." |
 
 **Lienzo y animación**
