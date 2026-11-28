@@ -12,7 +12,8 @@ from node.app import create_local_app
 
 
 @pytest.mark.parametrize("unknown", [False, True])
-def test_failed_logins_and_lockout_are_exported_without_credentials(arco, tmp_path, unknown):
+def test_failed_logins_and_lockout_are_exported_without_credentials(arco, tmp_path, unknown,
+                                                                       captcha_exempt):
     node = arco["nodes"]["sejuve"]
     app = create_local_app("sejuve", node)
     clock = [1800000000]
@@ -20,7 +21,7 @@ def test_failed_logins_and_lockout_are_exported_without_credentials(arco, tmp_pa
     username, password = "audituser", "synthetic-login-password"
     seed = app.state.auth.create(username, password, "operador_tramite", [])
     attempted = "unknownuser" if unknown else username
-    client = TestClient(app)
+    client = TestClient(app, headers=captcha_exempt(app))
     for attempt in range(6):
         response = client.post("/api/auth/login", json={
             "username": attempted, "password": "synthetic-wrong-password",

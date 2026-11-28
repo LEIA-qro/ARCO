@@ -77,7 +77,7 @@ def test_totp_required_and_sessions_expire_or_can_be_revoked(account):
     ("supervisor_area", [], 403, 200, 403), ("dpo", [], 403, 200, 403),
     ("admin_nodo", [], 403, 403, 200),
 ])
-def test_real_sessions_enforce_roles_and_identity(arco, monkeypatch, role, purposes, query, audit, refresh):
+def test_real_sessions_enforce_roles_and_identity(arco, monkeypatch, captcha_exempt, role, purposes, query, audit, refresh):
     monkeypatch.setenv("ARCO_DEMO_MODE", "1")
     node = arco["nodes"]["sejuve"]
     app = create_local_app("sejuve", node)  # no dependency override: actual MFA/session path
@@ -85,7 +85,7 @@ def test_real_sessions_enforce_roles_and_identity(arco, monkeypatch, role, purpo
     async def good_refresh():
         return True
     monkeypatch.setattr(node, "refresh_registry", good_refresh)
-    client = TestClient(app)
+    client = TestClient(app, headers=captcha_exempt(app))
     body = {"folio": "SEJ-2026-3f9a1c7e5b2d", "curp": "XXAA050312HQTXXXA1", "officer_ref": "spoof"}
     assert client.post("/api/verify", json=body).status_code == 401
     # Frozen clock: two Argon2 logins run before the good one, and a 30 s TOTP boundary in between failed CI.

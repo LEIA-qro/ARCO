@@ -87,7 +87,11 @@ async def officer_proxy(path: str, request: Request) -> Response:
         async with _upstream_client() as client:
             upstream = await client.request(
                 request.method, url, content=await request.body(),
+                # Only these headers go upstream: an X-ARCO-Automation from a browser never does.
+                # x-arco-client is always overwritten here, so the node's CAPTCHA issuance limit
+                # (node/captcha.py) counts per browser address, not one bucket for the whole hub.
                 headers={"content-type": request.headers.get("content-type", "application/json"),
+                         "x-arco-client": request.client.host if request.client else "",
                          **({"authorization": request.headers["authorization"]}
                             if "authorization" in request.headers else {})})
     except httpx.TimeoutException:

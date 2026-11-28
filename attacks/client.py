@@ -20,7 +20,7 @@ import pyotp
 
 from common import config
 from common.util import new_id
-from node import peers
+from node import captcha, peers
 
 TIMEOUT = 10
 
@@ -103,13 +103,25 @@ def login(username: str, password: str, node_id: str = "sejuve") -> str:
     for attempt in range(2):  # a code can still straddle a step between now() and the server
         resp = httpx.post(_local_url(node_id) + "/api/auth/login",
                           json={"username": username, "password": password, "totp": totp.now()},
-                          timeout=TIMEOUT)
+                          headers=automation_headers(node_id), timeout=TIMEOUT)
         if resp.status_code == 200:
             return resp.json()["access_token"]
         if resp.status_code != 401:
             break
+    if resp.status_code == 400 and str(resp.json().get("detail", "")).startswith("CAPTCHA_"):
+        raise SystemExit("El login pide CAPTCHA (issue #91) y este script no resuelve imágenes. "
+                         "Arranca la demo con la exención local: ARCO_CAPTCHA_AUTOMATION=1 python "
+                         "run_all.py (en PowerShell: $env:ARCO_CAPTCHA_AUTOMATION=1), o pasa --token "
+                         "de una sesión abierta en la web.")
     raise SystemExit(f"No pude iniciar sesión como {username}: HTTP {resp.status_code} "
                      f"{resp.json().get('detail')}")
+
+
+def automation_headers(node_id: str) -> dict:
+    """The local CAPTCHA exemption key the node wrote at startup, if it was started with
+    ARCO_CAPTCHA_AUTOMATION=1 (node/captcha.py). Without it the login asks for a CAPTCHA."""
+    path = captcha.automation_key_path(node_id)
+    return {captcha.AUTOMATION_HEADER: path.read_text().strip()} if path.exists() else {}
 
 
 def _local_url(node_id: str) -> str:
