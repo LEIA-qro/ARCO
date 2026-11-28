@@ -13,6 +13,7 @@
  *   5 · consulta a la Secretaría de Finanzas, fuera del trámite: bloqueada por política
  *   6 · corte a `/mis-datos/`: así lo ve la persona. Una sola incidencia, grande: el intento bloqueado
  *       (aquí la página va más grande que en el producto y sin lo que no es la incidencia)
+ *   7 · se abre esa consulta: el detalle real con su botón «Denunciar esta consulta» a la vista
  *
  * La página del panel es una captura de la app en una ventana de 1280×720 (escala 1.5), montada con
  * el arnés `panel-real`. Todo lo que se lee es del producto: del pitch solo es el cursor. No hay texto
@@ -35,7 +36,7 @@ import { LIENZO, type Region } from "../../lienzo";
 import { Camara, CursorFantasma, Rotulo, entreRegiones, escrito, type Parada } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
 import { CODIGO_PRUEBA, HALO_MAPA, LoginReal, USUARIO_PRUEBA, type FaseAcceso, type FocoAcceso, type PuntosAcceso } from "../acceso-real";
-import { ALTO_MIS_DATOS, ANILLO, CuerpoMisDatos, ESCALA_INCIDENCIA, SOLO_INCIDENCIA, CuerpoVerificar, PaginaReal, SEL_VERIFICAR, SESION_FUNCIONARIA, TRAMITE, controladorGuion, useConsultasDeLaPersona, usePuntos, type CajaPunto } from "../panel-real";
+import { ALTO_MIS_DATOS, ANILLO, CuerpoDetalleBloqueada, CuerpoMisDatos, ESCALA_DENUNCIA, SOLO_DENUNCIA, ESCALA_INCIDENCIA, SOLO_INCIDENCIA, CuerpoVerificar, PaginaReal, SEL_VERIFICAR, SESION_FUNCIONARIA, TRAMITE, controladorGuion, useConsultasDeLaPersona, usePuntos, type CajaPunto } from "../panel-real";
 import { Capa } from "./comun";
 
 const BEATS = [
@@ -45,10 +46,11 @@ const BEATS = [
   { dur: 4.6, hold: 3 }, //    3 · teclea folio, CURP y cuenta
   { dur: 3.2, hold: 9 }, //    4 · «Verificar»; llegan los dos sí
   { dur: 3.0, hold: 15 }, //   5 · plano completo; Finanzas: bloqueada
-  { dur: 1.4, hold: 5.5 }, //  6 · /mis-datos/: quedó registrado
+  { dur: 1.4, hold: 2.0 }, //  6 · /mis-datos/: quién consultó (una incidencia, grande)
+  { dur: 0.8, hold: 2.7 }, //  7 · su detalle: la acción real de denunciar
 ] as const;
 /** índice de cada beat */
-const B = { acceso: 0, entra: 1, dentro: 2, teclea: 3, verifica: 4, finanzas: 5, misDatos: 6 } as const;
+const B = { acceso: 0, entra: 1, dentro: 2, teclea: 3, verifica: 4, finanzas: 5, misDatos: 6, denuncia: 7 } as const;
 
 // ---------------------------------------------------------------- el acceso (beats 0 y 1)
 
@@ -271,12 +273,18 @@ function ConsultaG() {
       )}
       {conMisDatos && (
         <Capa o={(q) => q.rampa(B.misDatos, T.corte[0] + 0.15, T.corte[1], "inOut")}>
-          {/* plano completo y quieto: se ve el encabezado real («Mis datos»), que dice de quién es la pantalla */}
-          <Camara region={() => LIENZO}>
+          {/* plano completo y quieto: el encabezado real («Mis datos») dice de quién es la pantalla */}
+          <Capa o={(q) => 1 - q.rampa(B.denuncia, 0.1, 0.5, "inOut")}>
             <PaginaReal nombre="mis-datos" ruta="/mis-datos" sesion={null} marco="libre" escala={ESCALA_INCIDENCIA} className={`${ALTO_MIS_DATOS} ${SOLO_INCIDENCIA}`}>
               <CuerpoMisDatos consultas={consultas} soloBloqueada />
             </PaginaReal>
-          </Camara>
+          </Capa>
+          {/* la fila se abre: el detalle real, con el mismo encabezado en su sitio */}
+          <Capa o={(q) => q.rampa(B.denuncia, 0.3, 0.7, "inOut")}>
+            <PaginaReal nombre="mis-datos-detalle" ruta="/mis-datos" sesion={null} marco="libre" escala={ESCALA_DENUNCIA} className={`${ALTO_MIS_DATOS} ${SOLO_DENUNCIA}`}>
+              <CuerpoDetalleBloqueada consultas={consultas} />
+            </PaginaReal>
+          </Capa>
         </Capa>
       )}
       {/* el rótulo es del pitch: sobre el mapa del acceso va en blanco con halo; sobre las páginas, el de siempre */}
@@ -298,12 +306,13 @@ export const consultaG: Escena = {
   beats: BEATS,
   Componente: ConsultaG,
   notas: [
-    "Entramos a ARCO.",
-    "(clic; corre solo hasta el formulario) Usuario, contraseña y código: ya dentro del panel de SEJUVE…",
+    "Cada usuario entra con un perfil específico para que solo vea y consulte lo que le corresponde.",
+    "(clic; corre solo hasta el formulario)",
     "(sigue solo)",
-    "La funcionaria de SEJUVE captura el folio…",
-    "(clic) …la consulta viaja cifrada a Registro Civil y a la CEA; cumple, en segundos. Documentos copiados: cero.",
-    "(clic) Ahora, un funcionario curioso intenta preguntarle a Finanzas si esta persona tiene adeudos: bloqueado. SEJUVE no tiene fundamento legal para esa consulta; ningún dato salió de Finanzas…",
-    "(clic) …y el intento quedó registrado en ambas bitácoras.",
+    "En segundos se valida el trámite sin guardar documentos…",
+    "(clic) …no hay nada que robar porque el dato nunca se quedó aquí.",
+    "(clic) ¿Y si una cuenta comprometida o un error intenta consultar algo fuera de sus facultades? ARCO lo frena antes de que salga un solo dato y deja evidencia en ambas instituciones.",
+    "(clic) Finalmente, cualquier ciudadano puede entrar a ver quién consultó su información…",
+    "(clic) …y denunciar cualquier abuso al instante.",
   ],
 };
