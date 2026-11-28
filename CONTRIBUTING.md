@@ -5,8 +5,8 @@ Esto es solo el flujo de Git. Cómo instalar y correr el proyecto está en [docu
 ## Setup (una vez por laptop)
 
 ```powershell
-git clone https://github.com/LEIA-qro/hackaton-cripto-2026.git
-cd hackaton-cripto-2026
+git clone https://github.com/LEIA-qro/ARCO.git
+cd ARCO
 git config core.hooksPath .githooks
 ```
 

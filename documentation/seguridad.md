@@ -92,7 +92,7 @@ Además, `python -m attacks.auth_matrix` prueba con las cuentas sintéticas el M
 - **Una cuenta con contraseña y TOTP válidos** puede hacer sus 30 consultas por hora dentro de sus políticas. Lo que la frena después es la atribución, no la técnica.
 - **El límite por hora vive en el nodo que pregunta.** El custodio no limita las consultas que recibe.
 - **El CAPTCHA no frena un script que paga la prueba de trabajo**, y resolver cinco basta para bloquear 5 minutos la cuenta de otra persona (el bloqueo es por cuenta).
-- **El rastreador ciudadano corre con datos de ejemplo.** El backend que lo conecta a las bitácoras reales todavía no existe ([#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26)), y el mecanismo para identificar al ciudadano con autenticación fuerte tampoco.
+- **El rastreador ciudadano corre con datos de ejemplo.** El backend que lo conecta a las bitácoras reales todavía no existe ([#26](https://github.com/LEIA-qro/ARCO/issues/26)), y el mecanismo para identificar al ciudadano con autenticación fuerte tampoco.
 - **Las sesiones, el límite por hora y los desafíos del CAPTCHA viven en memoria** de un solo proceso y se pierden al reiniciar. Con varias réplicas haría falta un almacén compartido.
 - **El nodo espera hasta 5 s por custodio, uno tras otro.** Si dos custodios se cuelgan a la vez, la respuesta se acerca al corte de 10 s del hub.
 - **No se hicieron pruebas de carga ni de estrés.**

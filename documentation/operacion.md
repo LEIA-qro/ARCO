@@ -7,7 +7,7 @@ Cómo instalar, correr, probar y mostrar ARCO en una laptop. Todo funciona sin i
 Se necesita **Python 3.12** (con 3.10 o 3.11 falla, y `run_all.py` lo revisa al arrancar). Si no está instalado: `winget install Python.Python.3.12`.
 
 ```powershell
-git clone https://github.com/LEIA-qro/hackaton-cripto-2026.git; cd hackaton-cripto-2026
+git clone https://github.com/LEIA-qro/ARCO.git; cd ARCO
 ```
 ```powershell
 git config core.hooksPath .githooks
