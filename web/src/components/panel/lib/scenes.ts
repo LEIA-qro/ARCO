@@ -19,7 +19,17 @@ function hex32() {
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-function burst() {
+/** Lo que una escena de ataque dejó registrado: código, transacción (si la hay) y nodo de la bitácora. */
+export interface RegistroAtaque {
+  code: string;
+  tx_id: string | null;
+  node: "sejuve" | "registro_civil" | "cea" | "finanzas";
+  /** cuántas consultas se detuvieron (la ráfaga); 1 en los demás */
+  detenidas: number;
+}
+
+/** 24 consultas en 1 s; las 7 que pasan del límite se detienen en SEJUVE con RATE_LIMIT. */
+async function burst(): Promise<RegistroAtaque> {
   const store = getPanelStore();
   const ts = Math.floor(Date.now() / 1000);
   const evs: HubEvent[] = [];
@@ -30,13 +40,25 @@ function burst() {
     evs.push({ ...base, node: "registro_civil", kind: "query_in", peer: "sejuve", decision: "allow", iso: ["A.5.14", "A.5.34", "A.8.15"] });
     evs.push({ ...base, node: "sejuve", kind: "allow", peer: "registro_civil", decision: "allow", iso: ["A.5.14", "A.8.15", "A.8.24"] });
   }
+  const detenidas: string[] = [];
   for (let i = 0; i < 7; i++) {
     const tx_id = hex32();
+    detenidas.push(tx_id);
     evs.push({ ts: ts + 1, node: "sejuve", kind: "deny", peer: null, purpose_code: PURPOSE, decision: "deny", reason: "RATE_LIMIT", tx_id, iso: ["A.5.15", "A.8.15"] });
     evs.push({ ts: ts + 1, node: "sejuve", kind: "incident", peer: null, purpose_code: PURPOSE, decision: "deny", reason: "RATE_LIMIT", tx_id, iso: ["A.5.15", "A.8.16", "A.8.15"] });
   }
-  void store.inject(evs, 25);
+  await store.inject(evs, 25);
+  return { code: "RATE_LIMIT", tx_id: detenidas[0], node: "sejuve", detenidas: detenidas.length };
 }
+
+/** Registro Civil recibe una consulta con firma inválida: incidente sin tx_id. */
+async function badSignature(): Promise<RegistroAtaque> {
+  await getPanelStore().inject([{ ts: Math.floor(Date.now() / 1000), node: "registro_civil", kind: "incident", peer: "sejuve", purpose_code: null, decision: null, reason: "BAD_SIGNATURE", tx_id: null, iso: ["A.5.24", "A.8.15"] }]);
+  return { code: "BAD_SIGNATURE", tx_id: null, node: "registro_civil", detenidas: 1 };
+}
+
+/** Ataques que solo existen en la simulación; `/panel/ataques` los lanza y lee lo que registraron. */
+export const ataquesSimulados = { rafaga: burst, firma: badSignature } as const;
 
 export const SCENES: Scene[] = [
   {
@@ -48,19 +70,19 @@ export const SCENES: Scene[] = [
   {
     id: "poliza-revocada",
     label: "CEA sin política",
-    hint: "CEA contesta POLICY_NO_PURPOSE",
+    hint: "CEA contesta que no hay política para ese propósito",
     run: () => setMock({ policyDeny: ["cea"] }),
   },
   {
     id: "limite",
     label: "Límite de consultas",
-    hint: "La siguiente verificación recibe 429",
+    hint: "La siguiente verificación se detiene por límite de consultas",
     run: () => setPanelState({ quotaUsed: 30 }),
   },
   {
     id: "vencida",
     label: "Configuración firmada vencida",
-    hint: "El nodo contesta 503 CONFIG_EXPIRED",
+    hint: "El nodo rechaza consultas hasta renovar el registro",
     run: () => setMock({ configExpired: true }),
   },
   {
@@ -69,14 +91,12 @@ export const SCENES: Scene[] = [
     hint: "La petición no llega",
     run: () => setMock({ nodeDown: true }),
   },
-  { id: "rafaga", label: "Ráfaga de consultas", hint: "24 consultas en 1 s y 7 detenidas", run: burst },
+  { id: "rafaga", label: "Ráfaga de consultas", hint: "24 consultas en 1 s y 7 detenidas", run: () => void burst() },
   {
     id: "firma",
     label: "Firma inválida en Registro Civil",
-    hint: "BAD_SIGNATURE sin tx_id",
-    run: () => {
-      void getPanelStore().inject([{ ts: Math.floor(Date.now() / 1000), node: "registro_civil", kind: "incident", peer: "sejuve", purpose_code: null, decision: null, reason: "BAD_SIGNATURE", tx_id: null, iso: ["A.5.24", "A.8.15"] }]);
-    },
+    hint: "Registro Civil rechaza una consulta con firma inválida",
+    run: () => void badSignature(),
   },
   {
     id: "restablecer",
