@@ -1,6 +1,8 @@
 """Demo hub: serves the UI, relays node events as one SSE stream, proxies the officer API (C1, C2).
 
-Run: python -m uvicorn hub.app:app --host 127.0.0.1 --port 8787
+Run: python -m uvicorn hub.app:app --host 127.0.0.1 --port 8787 --no-proxy-headers
+(run_all.py does; without the flag uvicorn would take the client address from X-Forwarded-For
+sent by any local caller. Behind a proxy, see common/relay.py.)
 Security headers middleware: common/headers.py (C31, issue #21).
 The UI is the static build of web/ (see web/STACK.md): run `npm run build` in web/ first.
 """
@@ -17,7 +19,7 @@ from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from common import config, headers, internal
+from common import config, headers, internal, relay
 from common.schemas import HubEvent
 
 app = FastAPI(title="ARCO hub")
@@ -155,7 +157,15 @@ async def officer_proxy(path: str, request: Request) -> Response:
         async with _upstream_client() as client:
             upstream = await client.request(
                 request.method, url, content=await request.body(),
+                # Only these headers go upstream: an X-ARCO-Automation from a browser never does.
+                # x-arco-client is always overwritten here with the browser's address (the TCP
+                # peer, or what a trusted proxy saw: common/relay.py), and X-ARCO-Internal (the
+                # hub-node secret, common/internal.py) tells the node it really comes from the hub. So the CAPTCHA limits count per browser.
                 headers={"content-type": request.headers.get("content-type", "application/json"),
+                         relay.CLIENT_HEADER: relay.client_address(
+                             request.client.host if request.client else None,
+                             request.headers.get("x-forwarded-for")),
+                         relay.RELAY_HEADER: internal.secret(),
                          **({"authorization": request.headers["authorization"]}
                             if "authorization" in request.headers else {})})
     except httpx.TimeoutException:

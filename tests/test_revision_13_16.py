@@ -97,19 +97,21 @@ def test_every_local_endpoint_requires_a_session(arco):
     app = create_local_app("sejuve", arco["nodes"]["sejuve"])
     client = TestClient(app)
     routes = {(m, r.path) for r in app.routes if r.path.startswith("/api/") for m in r.methods}
-    assert routes == {("POST", "/api/auth/login"), ("GET", "/api/auth/session"),
-                      ("POST", "/api/auth/logout"), ("POST", "/api/registry/refresh"),
-                      ("POST", "/api/verify"), ("POST", "/api/demo/unauthorized"), ("GET", "/api/audit")}
-    for method, path in routes - {("POST", "/api/auth/login")}:
+    # The CAPTCHA (#91) is issued and solved before there is a session, by design.
+    public = {("POST", "/api/auth/login"), ("POST", "/api/captcha/challenge"), ("POST", "/api/captcha/verify")}
+    assert routes == public | {("GET", "/api/auth/session"),
+                               ("POST", "/api/auth/logout"), ("POST", "/api/registry/refresh"),
+                               ("POST", "/api/verify"), ("POST", "/api/demo/unauthorized"), ("GET", "/api/audit")}
+    for method, path in routes - public:
         resp = client.request(method, path, json=BODY, headers={"Authorization": "Bearer forged"})
         assert resp.status_code == 401, path
 
 
 @pytest.mark.parametrize("role", ["supervisor_area", "dpo", "admin_nodo"])
-def test_only_operators_can_run_the_tampered_client_demo(arco, role):
+def test_only_operators_can_run_the_tampered_client_demo(arco, role, captcha_exempt):
     app = create_local_app("sejuve", arco["nodes"]["sejuve"])
     seed = app.state.auth.create("user", PASSWORD, role, [PURPOSE])
-    client = TestClient(app)
+    client = TestClient(app, headers=captcha_exempt(app))
     token = client.post("/api/auth/login", json={"username": "user", "password": PASSWORD,
                                                  "totp": pyotp.TOTP(seed).now()}).json()["access_token"]
     resp = client.post("/api/demo/unauthorized", json=BODY, headers={"Authorization": f"Bearer {token}"})

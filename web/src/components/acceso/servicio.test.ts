@@ -8,14 +8,14 @@ const code = (p: Promise<unknown>) => p.then(() => "OK", authErrorCode);
 
 describe("simulación de acceso", () => {
   it("entra con usuario, contraseña y código correctos; usuarios con guion bajo", async () => {
-    const s = createSimulacion({ latenciaMs: 0 });
+    const s = createSimulacion({ latenciaMs: 0, captcha: false });
     await expect(s.login(ok)).resolves.toMatchObject({ rol: "operador", dependencia: "sejuve", origen: "backend", token: null });
     await expect(s.login({ ...ok, usuario: "rc_admin" })).resolves.toMatchObject({ rol: "admin", dependencia: "registro_civil" });
     expect(await code(s.login({ ...ok, usuario: "sejuve.op01" }))).toBe("CREDENCIALES");
   });
 
   it("contraseña mala y código malo responden igual", async () => {
-    const s = createSimulacion({ latenciaMs: 0 });
+    const s = createSimulacion({ latenciaMs: 0, captcha: false });
     expect(await code(s.login({ ...ok, contrasena: "x" }))).toBe("CREDENCIALES");
     expect(await code(s.login({ ...ok, codigo: "111111" }))).toBe("CREDENCIALES");
   });
@@ -23,7 +23,7 @@ describe("simulación de acceso", () => {
   it("bloquea al quinto intento, exista o no el usuario, y no deja entrar mientras dura", async () => {
     let t = 0;
     for (const usuario of ["sejuve_op01", "nadie_existe"]) {
-      const s = createSimulacion({ latenciaMs: 0, now: () => t });
+      const s = createSimulacion({ latenciaMs: 0, captcha: false, now: () => t });
       const r = [];
       for (let i = 0; i < 5; i++) r.push(await code(s.login({ ...ok, usuario, contrasena: "x" })));
       expect(r).toEqual(["CREDENCIALES", "CREDENCIALES", "CREDENCIALES", "CREDENCIALES", "BLOQUEADO"]);
@@ -34,14 +34,14 @@ describe("simulación de acceso", () => {
   });
 
   it("sin conexión, error genérico y demo apagado", async () => {
-    expect(await code(createSimulacion({ latenciaMs: 0, hubCaido: true }).login(ok))).toBe("SIN_CONEXION");
-    expect(await code(createSimulacion({ latenciaMs: 0 }).login({ ...ok, codigo: "000000" }))).toBe("SIN_CONEXION");
-    expect(await code(createSimulacion({ latenciaMs: 0 }).login({ ...ok, codigo: "999999" }))).toBe("GENERICO");
-    expect(await code(createSimulacion({ latenciaMs: 0, demo: false }).demo("dpo"))).toBe("DEMO_NO_DISPONIBLE");
+    expect(await code(createSimulacion({ latenciaMs: 0, captcha: false, hubCaido: true }).login(ok))).toBe("SIN_CONEXION");
+    expect(await code(createSimulacion({ latenciaMs: 0, captcha: false }).login({ ...ok, codigo: "000000" }))).toBe("SIN_CONEXION");
+    expect(await code(createSimulacion({ latenciaMs: 0, captcha: false }).login({ ...ok, codigo: "999999" }))).toBe("GENERICO");
+    expect(await code(createSimulacion({ latenciaMs: 0, captcha: false, demo: false }).demo("dpo"))).toBe("DEMO_NO_DISPONIBLE");
   });
 
   it("demo: los 8 roles, con la dependencia o el firmante elegidos", async () => {
-    const s = createSimulacion({ latenciaMs: 0 });
+    const s = createSimulacion({ latenciaMs: 0, captcha: false });
     await expect(s.demo("supervisor")).resolves.toMatchObject({ rol: "supervisor", dependencia: "sejuve", origen: "demo" });
     elegirDemo("dpo", { dependencia: "registro_civil" });
     await expect(s.demo("dpo")).resolves.toMatchObject({ dependencia: "registro_civil" });
