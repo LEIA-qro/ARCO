@@ -88,7 +88,10 @@ def test_real_sessions_enforce_roles_and_identity(arco, monkeypatch, role, purpo
     client = TestClient(app)
     body = {"folio": "SEJ-2026-3f9a1c7e5b2d", "curp": "XXAA050312HQTXXXA1", "officer_ref": "spoof"}
     assert client.post("/api/verify", json=body).status_code == 401
-    credentials = {"username": "user", "password": PASSWORD, "totp": pyotp.TOTP(seed).now()}
+    # Frozen clock: two Argon2 logins run before the good one, and a 30 s TOTP boundary in between failed CI.
+    t = app.state.auth.clock()
+    app.state.auth.clock = lambda: t
+    credentials = {"username": "user", "password": PASSWORD, "totp": pyotp.TOTP(seed).at(t)}
     assert client.post("/api/auth/login", json={**credentials, "role": "admin_nodo"}).status_code == 422
     assert client.post("/api/auth/login", json={**credentials, "password": "wrong"}).status_code == 401
     result = client.post("/api/auth/login", json=credentials).json()
