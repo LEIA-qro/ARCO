@@ -1,5 +1,6 @@
 """Loopback authenticated attack matrix; all requests stay in-process through MockTransport."""
 import json
+import os
 import re
 import time
 
@@ -23,6 +24,7 @@ def test_loopback_target_rejects_public_or_external_paths():
         target.request("GET", "/events")
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes; load_credentials only checks them there")
 def test_credentials_must_not_be_group_or_world_readable(tmp_path):
     path = tmp_path / "credentials.json"
     path.write_text("{}")
@@ -31,7 +33,7 @@ def test_credentials_must_not_be_group_or_world_readable(tmp_path):
         auth_matrix.load_credentials(path)
 
 
-def test_complete_authenticated_matrix_and_report_redaction(arco, monkeypatch, tmp_path):
+def test_complete_authenticated_matrix_and_report_redaction(arco, monkeypatch, tmp_path, captcha_exempt):
     saved = json.loads(cuentas.provision("sejuve")[0].read_text(encoding="utf-8"))
     node = arco["nodes"]["sejuve"]
 
@@ -43,11 +45,13 @@ def test_complete_authenticated_matrix_and_report_redaction(arco, monkeypatch, t
     frozen = (int(time.time()) // 30) * 30 + 10
     app.state.auth.clock = lambda: frozen
     client = TestClient(app)
+    captcha = captcha_exempt(app)  # the login asks for a CAPTCHA since #114; same exemption as attacks/
 
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path.replace("/api/officer", "/api", 1)
         headers = {name: value for name, value in request.headers.items()
                    if name in ("authorization", "content-type")}
+        headers.update(captcha)
         response = client.request(request.method, path, params=request.url.params,
                                   content=request.content, headers=headers)
         return httpx.Response(response.status_code, headers=response.headers, content=response.content)
