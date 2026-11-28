@@ -11,7 +11,8 @@ export const metadata: Metadata = {
 };
 
 // Sigue el tema del sistema sin parpadeo. `?tema=claro|oscuro` lo fuerza (útil para el proyector).
-const themeScript = `(function(){try{var q=new URLSearchParams(location.search).get("tema");var d=q?q==="oscuro":matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d)}catch(e){}})()`;
+// La página de inicio (`/`) va en oscuro por defecto.
+const themeScript = `(function(){try{var q=new URLSearchParams(location.search).get("tema");var d=q?q==="oscuro":location.pathname==="/"||matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d)}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

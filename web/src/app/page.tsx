@@ -1,20 +1,12 @@
-"use client";
+import type { Metadata } from "next";
+import { Inicio } from "@/components/inicio/inicio";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { ArcoLockup } from "@/components/brand/logo";
+export const metadata: Metadata = {
+  title: "ARCO · Verificar sin copiar",
+  description: "Una dependencia le pregunta a otra y recibe un sí o un no, firmado. Ningún documento viaja. Simulación con datos sintéticos.",
+};
 
-// Mientras no exista la página de inicio, la raíz lleva al acceso.
-// El logo se ve solo el instante que tarda en cambiar de ruta.
+// La raíz es la página de inicio (ya no redirige al acceso).
 export default function Home() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace("/acceso/");
-  }, [router]);
-
-  return (
-    <main className="grid min-h-dvh place-items-center p-6">
-      <ArcoLockup className="h-28 w-auto text-brand dark:text-foreground" />
-    </main>
-  );
+  return <Inicio />;
 }
