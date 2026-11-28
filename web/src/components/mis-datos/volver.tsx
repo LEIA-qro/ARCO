@@ -16,6 +16,7 @@ export function VolverAlAcceso() {
   return (
     <Link
       href={cambio ?? "/"}
+      prefetch={false}
       className="-mr-2 ml-auto flex min-h-11 items-center gap-1.5 rounded-md px-2 text-[15px] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <ArrowLeft className="size-4" aria-hidden="true" />
