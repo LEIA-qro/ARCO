@@ -6,7 +6,7 @@
 
 ## Cómo lo probé
 
-<!-- Comando exacto o pasos. "Corre en mi laptop" no cuenta. -->
+<!-- Comando exacto o pasos, con su resultado. -->
 
 ```
 ```
@@ -19,9 +19,8 @@
 - [ ] Sin llaves privadas, `.env`, bases SQLite ni wheelhouse en el diff
 - [ ] Solo datos sintéticos (A.8.33): ningún CURP, nombre o domicilio real
 - [ ] Nada de PII en logs ni en eventos al hub (solo seudónimos y metadatos)
-- [ ] Si toqué `common/schemas.py`: avisé a Alondra y al equipo
-- [ ] Si toqué crypto (`common/crypto.py`, `common/jws.py`, `arco_core/`): avisé a Santiago
-- [ ] Si cambia lo que se ve en la demo o el pitch: avisé a Felipe y a Perea
+- [ ] Si toqué `common/schemas.py`: lo explico arriba y actualicé todo lo que lo usa
+- [ ] Si toqué `common/crypto.py`, `common/jws.py` o `arco_core/`: Python y Rust siguen dando los mismos bytes
 
 ## Control ISO / principio legal que toca (si aplica)
 

@@ -1,4 +1,4 @@
-# CAPTCHA (ALTCHA): modelo de amenaza (#91)
+# CAPTCHA (ALTCHA): modelo de amenaza
 
 **Qué es:** [ALTCHA](https://altcha.org), un CAPTCHA de código abierto (licencia MIT) por **prueba de trabajo**.
 - **Dónde va:** en el login de funcionarios (`/acceso`) y en la identificación ciudadana (`/mis-datos`).

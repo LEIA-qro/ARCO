@@ -162,8 +162,14 @@ export function attendAlerts(ids: string[], note: string) {
   setPanelState((s) => ({ alerts: s.alerts.map((a) => (set.has(a.id) ? { ...a, attended: true, note } : a)) }));
 }
 
+/** Un folio es un trámite: verificarlo otra vez (p. ej. al agregar la cuenta de la CEA) reemplaza su fila con el
+ *  resultado nuevo, conserva la marca de revisión y junta las transacciones (#93). */
 export function addTramite(t: Tramite) {
-  setPanelState((s) => ({ tramites: [t, ...s.tramites.filter((x) => x.id !== t.id)].slice(0, 100) }));
+  setPanelState((s) => {
+    const prev = s.tramites.find((x) => x.folio === t.folio);
+    const fila = prev ? { ...t, review: prev.review || t.review, txIds: [...new Set([...t.txIds, ...prev.txIds])] } : t;
+    return { tramites: [fila, ...s.tramites.filter((x) => x.id !== t.id && x.folio !== t.folio)].slice(0, 100) };
+  });
 }
 
 export function markReview(id: string, review = true) {

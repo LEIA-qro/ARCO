@@ -40,7 +40,9 @@ const TRAMITES: Record<string, string> = { "SEJUVE-JUVENTUDES-2026": "Juventudes
 export const PREGUNTAS: Readonly<Record<string, string>> = {
   edad_en_rango: "si cumples la edad del programa",
   cuenta_activa_en_municipio: "si tienes una cuenta de agua activa en Querétaro",
-  sin_adeudos: "si tienes adeudos",
+  adeudo_refrendo_vehicular: "si debes el refrendo vehicular",
+  // nombre que usan las escenas del pitch para la misma pregunta
+  sin_adeudos: "si debes el refrendo vehicular",
 };
 export const PREGUNTA_GENERICA = "sobre un dato tuyo";
 
@@ -64,7 +66,7 @@ const BITACORA: Record<string, RegistroBitacora[]> = {
   [EJEMPLOS.conBloqueo.curp]: [
     { ...SEJUVE_RC, tx_id: "4f2a9c1b7e0d4a6f9b3c2d1e0f8a7b6c", ts: "2026-11-27T10:42:00-06:00", officer_ref: "sejuve:op:0142", subject_pseudonym: "rc:5d0c8e2a91f4", legal_basis: "LPDPPSO-Qro arts. 16 fr. II, 63, 64 fr. II", decision: "allow" },
     { ...SEJUVE_CEA, tx_id: "a81d03e6c2b94f57a0e1d9c8b7f6e5d4", ts: "2026-11-27T10:43:00-06:00", officer_ref: "sejuve:op:0142", subject_pseudonym: "cea:77b1a0c4e9d2", legal_basis: "LPDPPSO-Qro arts. 16 fr. II, 63, 64 fr. II", decision: "allow" },
-    { requester: "sejuve", custodian: "finanzas", purpose_code: "SEJUVE-JUVENTUDES-2026", predicate: "sin_adeudos", tx_id: "c3e7f9a2d4b6481e9f0a1b2c3d4e5f60", ts: "2026-11-27T11:15:00-06:00", officer_ref: "sejuve:op:0199", subject_pseudonym: "fin:0a9e3b7c2d1f", legal_basis: null, decision: "deny" },
+    { requester: "sejuve", custodian: "finanzas", purpose_code: "SEJUVE-JUVENTUDES-2026", predicate: "adeudo_refrendo_vehicular", tx_id: "c3e7f9a2d4b6481e9f0a1b2c3d4e5f60", ts: "2026-11-27T11:15:00-06:00", officer_ref: "sejuve:op:0199", subject_pseudonym: "fin:0a9e3b7c2d1f", legal_basis: null, decision: "deny" },
   ],
   [EJEMPLOS.conConsultas.curp]: [
     { ...SEJUVE_RC, tx_id: "7b0e5d2c9a1f4e3d8c6b5a4f3e2d1c0b", ts: "2026-11-24T09:05:00-06:00", officer_ref: "sejuve:op:0107", subject_pseudonym: "rc:e41f0b9d3a2c", legal_basis: "LPDPPSO-Qro arts. 16 fr. II, 63, 64 fr. II", decision: "allow" },

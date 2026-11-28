@@ -1,6 +1,6 @@
 # Pitch: motor, lienzo y escenas
 
-Base de la página de pitch animada. Nueve equipos construyen las escenas en paralelo encima de esto.
+Base de la página de pitch animada: el motor de beats, el lienzo, las piezas compartidas y las escenas.
 Opciones de escena: `escenas.json` (de ahí sale `catalogo.json` con `node scripts/pitch-catalogo.mjs`).
 
 ## Cómo se presenta (`/pitch/`)
@@ -105,12 +105,12 @@ automático, canal); `presentacion.tsx` pinta las capas en un solo `Lienzo`; `pl
 - *Errores:* si el render de una escena lanza, queda un cuadro sobrio («Esta escena no se pudo mostrar») y siguiente
   pasa a la que viene; `R` la reintenta.
 
-## Qué edita cada equipo (y qué no)
+## Reglas para escenas
 
-- **Solo** `escenas/<tu-momento>/`: un archivo por escena (`consulta-c.tsx`) y el `index.ts` de esa carpeta.
+- Una escena nueva va **solo** en `escenas/<momento>/`: un archivo por escena (`consulta-c.tsx`) y el `index.ts` de esa carpeta.
   `escenas/panel-real/` no es un momento: es el arnés compartido para montar páginas completas del producto.
-- **No toques** `registro.ts`, `tipos.ts`, `motor/`, `lienzo.tsx`, `piezas/`, `catalogo.*`, el laboratorio.
-  Si una pieza compartida necesita algo, pídelo al dueño (Felipe) o haz una pieza local en tu carpeta.
+- `registro.ts`, `tipos.ts`, `motor/`, `lienzo.tsx`, `piezas/`, `catalogo.*` y el laboratorio son compartidos: un cambio ahí
+  va en su propio PR, o se hace una pieza local en la carpeta del momento.
 - No cambies `components/mapa/` ni los componentes del panel para que "salgan bien" en el pitch: se usan como están.
 - `registro.test.ts` falla si el `id` no existe en `escenas.json`, si su `momento` no es el de la carpeta, si se repite,
   si su `tipo` no coincide o si tiene `notas` sin una por beat.
@@ -330,39 +330,25 @@ sostiene hasta 19.1 s; resumen 21.63 s (`MOMENTOS.resumen`, `T_QUIETO`); vuelta 
 - **WebGL**: hasta 6 mapas con edificios en WebGL por página; del 7.º en adelante, ciudad en 2D (más cara por cuadro).
   Ninguna escena monta más de dos a la vez.
 
-## Ver, congelar y capturar
+## Ver y congelar
 
-```bash
-cd web && npm run build
-python3 -I <scratchpad>/pitch/servir-csp.py web/out 3361     # CSP exacta del hub
-# pitch:     http://127.0.0.1:3361/pitch/            (vista de presentador: /pitch/presentador/)
-# galería:   http://127.0.0.1:3361/pitch/laboratorio/
-# escena:    http://127.0.0.1:3361/pitch/laboratorio/?escena=gancho-a
-# congelada: http://127.0.0.1:3361/pitch/laboratorio/?escena=gancho-a&t=8
+```powershell
+.venv\Scripts\python run_all.py
 ```
+
+Con la demo corriendo, el hub sirve la web compilada con su CSP exacta:
+- Presentación: http://127.0.0.1:8787/pitch/ (vista de presentador: `/pitch/presentador/`).
+- Galería del laboratorio: http://127.0.0.1:8787/pitch/laboratorio/
+- Una escena: `/pitch/laboratorio/?escena=gancho-a`, y congelada en un instante: `&t=8`.
 
 Parámetros del laboratorio: `?t=<s>` congela · `?beat=N` arranca en N · `?auto=1` corre sola · `?pitch=<s>` segundos de presentación
 para los contadores globales con `?t=` · `?tema=claro|oscuro` · `?zonas=1` · `?movimiento=reducido`.
 Teclas: → espacio AvPág Enter clic = siguiente · ← RePág Retroceso = anterior · ↑/↓ otra opción del momento ·
 A automático · F pantalla completa · Inicio/Fin · Esc galería. El hash (`#gancho-a-3`) guarda el beat.
 
-Captura de un instante (Brave sin ventana, puerto CDP propio > 29000 por equipo):
-
-```bash
-node <scratchpad>/pitch/foto-escena.mjs 3361 gancho-a 8 /tmp/gancho-8.png 29101             # 1920×1080
-node <scratchpad>/pitch/foto-escena.mjs 3361 gancho-a 8 /tmp/gancho-8-1366.png 29102 1366 768
-bash <scratchpad>/pitch/lote.sh 3361 29110 1920 1080 fotos gancho-a:3 gancho-a:8             # varias en paralelo
-```
-
-La presentación encadenada se prueba con `<scratchpad>/pitch/presentacion/manual.mjs` (teclas, hash, recarga, vista de
-presentador, capturas de cada cruce), `auto.mjs` (corrida `?auto=1`: tiempos y cuadros largos) y `extras.mjs`.
-
-`foto-escena.mjs` imprime errores de consola, excepciones y violaciones de CSP y sale con 2 si hubo alguno.
-`<scratchpad>` = `/private/tmp/claude-502/-Volumes-Nuevo-vol-Trabajo-Proyectos-hackaton-cripto-2026/e3b2f566-f31f-4fab-9cf1-76a3354da615/scratchpad`.
-
 ## Qué está vigente (`archivo.ts`)
 
-`ELEGIDAS` y `ARCHIVADAS` guardan las decisiones de Felipe. Archivar no borra: la escena sigue en el registro y se abre
+`ELEGIDAS` y `ARCHIVADAS` guardan qué opción se usa en cada momento. Archivar no borra: la escena sigue en el registro y se abre
 con `?escena=<id>` o desde «Archivo» en la galería. Un momento con todas sus opciones archivadas no se pinta en la
 galería (hoy `solucion` y `bloqueo`: el login y el bloqueo de Finanzas van dentro de `consulta-g`, momento «Demo»).
 

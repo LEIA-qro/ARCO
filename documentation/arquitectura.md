@@ -80,7 +80,9 @@ El proxy del hub sí pasa el cuerpo entre la pantalla del funcionario y SEJUVE (
 | `/panel/*` | funcionarios, según su rol | Verificar y Mis trámites (operador), Equipo y Alertas (supervisor), Bitácora, Integridad, Evidencia, Incidentes y Políticas (oficial de datos), Nodo (administrador), Red en vivo, Eventos y Ataques |
 | `/mis-datos` | ciudadanos | Con CURP y folio, quién consultó sus datos, para qué y qué se respondió, con opción de denunciar una consulta. Hoy corre con datos de ejemplo |
 | `/auditoria` | auditor | Carga un `evidencia.zip`, recalcula los SHA-256, el encadenado y el último punto de control |
-| `/pitch` | el equipo | La presentación de 3 minutos, hecha en la misma web |
+| `/pitch` | presentación | La presentación de 3 minutos, hecha en la misma web |
+
+En `/mis-datos` la persona ve, por cada consulta, quién preguntó, a qué dependencia, cuándo, para qué trámite, con qué fundamento y si se respondió o se bloqueó. El tema de la pregunta sale de una lista cerrada de etiquetas por predicado (por ejemplo, "si cumples la edad del programa"), con el mismo detalle para una consulta respondida que para una bloqueada, ya que un intento bloqueado también es un tratamiento que la persona tiene derecho a conocer. Un predicado sin etiqueta se muestra como "sobre un dato tuyo", nunca con el texto de la petición. El portal nunca muestra el sí o el no, la CURP, la cuenta, el funcionario ni el seudónimo (`web/src/lib/rastreador/simulado.ts`).
 
 Los permisos por rol salen de una sola tabla (`web/src/lib/permisos/matriz.ts`). La web puede correr contra el hub (`?fuente=hub`, datos reales) o en simulación, sin backend, con un rótulo de demostración. El backend solo tiene cuatro roles (`operador_tramite`, `supervisor_area`, `dpo`, `admin_nodo`). Los demás roles de la web (ciudadano, firmante, auditor, ciberseguridad) existen solo en la simulación.
 
