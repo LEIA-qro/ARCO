@@ -103,12 +103,12 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
         </FieldLabel>
         {c.scripted === f && <span className="font-mono text-[11px] text-signal-ink">capturado por el guion</span>}
         {f === "folio" && c.scripted !== f && (
-          <button type="button" className="text-sm text-brand-2 underline-offset-4 hover:underline dark:text-brand-3" onClick={c.newFolio}>
+          <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-brand-3" onClick={c.newFolio}>
             Generar folio
           </button>
         )}
         {f === "curp" && c.scripted !== f && getPanelStore().source === "mock" && (
-          <button type="button" className="text-sm text-brand-2 underline-offset-4 hover:underline dark:text-brand-3" onClick={() => c.setField("curp", MOCK_APPLICANTS.elegible.curp)}>
+          <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-brand-3" onClick={() => c.setField("curp", MOCK_APPLICANTS.elegible.curp)}>
             CURP de ejemplo
           </button>
         )}
@@ -230,7 +230,7 @@ function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract
           <SheetTitle className="text-xl">{nodeLabel(c)}</SheetTitle>
           <SheetDescription>Comprobante de este trámite</SheetDescription>
         </SheetHeader>
-        <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2.5 px-4 text-sm">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-1 px-4 text-sm sm:grid-cols-[9rem_1fr] sm:gap-y-2.5 max-sm:[&>dd]:pb-2">
           <dt className="text-muted-foreground">Emisor</dt>
           <dd>
             {nodeLabel(c)} · llave del directorio v{CONFIG_FIRMADA.version}
@@ -459,7 +459,7 @@ export function VerifyWorkbench({ c, codigos, stacked = false }: { c: VerifyCont
         <VerifyForm c={c} />
       </div>
       {hayResultado && (
-        <section aria-label="Resultado" className={stacked ? "" : "lg:pt-2"}>
+        <section aria-label="Resultado" className={stacked ? "" : "max-w-3xl lg:pt-2"}>
           <VerifyResult c={c} />
         </section>
       )}
