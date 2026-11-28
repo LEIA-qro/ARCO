@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from common import config, crypto, events, headers, jws, keys
+from common import config, crypto, events, headers, jws, keys, relay
 from common.audit import AuditLog
 from common.pseudonym import node_key, pseudonym
 from common.schemas import Assertion, Deny, Envelope, QueryRequest, VerifyRequest
@@ -19,7 +19,7 @@ from . import policy, predicates
 from .alerts import ALERT_CODES, emit_alert
 from .auth import Auth, Login, current_officer
 from .captcha import (AUTOMATION_HEADER, Captcha, CaptchaVerifyRequest, ChallengeRequest,
-                      setup_automation)
+                      FailureThrottle, setup_automation)
 from .client import query_custodian
 from .expedientes import ExpedienteUnavailable, Expedientes, FolioError
 from .ratelimit import OfficerRateLimiter
@@ -204,6 +204,8 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
     app = FastAPI(title=f"ARCO local · {node_id}", lifespan=lifespan)
     app.state.auth = Auth(node_id)
     app.state.captcha = Captcha(automation_key=setup_automation(node_id))
+    app.state.captcha_reports = FailureThrottle()
+    relay.relay_key()  # created now if missing, so the hub finds it
     headers.add_security_headers(app)  # plain HTTP on 127.0.0.1: no HSTS here
     _bind_registry(app, node)
 
@@ -217,27 +219,32 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
         errors = [{k: e[k] for k in ("type", "loc", "msg") if k in e} for e in exc.errors()]
         return JSONResponse({"detail": errors}, status_code=422)
 
-    def captcha_failure(exc: HTTPException) -> None:
-        # Only the code reaches the hub: never the answer, the challenge id or the username.
-        events.emit(node=node_id, kind="incident", reason=exc.detail, iso=["A.8.5"])
-
     def client_key(request: Request) -> str:
-        # The hub overwrites x-arco-client with the browser's address; direct local callers
-        # can't escape the global cap (MAX_LIVE) by inventing values for it.
-        host = request.client.host if request.client else "?"
-        return f"{host}|{request.headers.get('x-arco-client', '')[:64]}"
+        # x-arco-client (the browser's address) counts only when the hub vouches for it with the
+        # relay key; any other caller is counted by its own address, whatever it claims (H3).
+        if relay.from_hub(request.headers.get(relay.RELAY_HEADER)):
+            return "hub|" + request.headers.get(relay.CLIENT_HEADER, "")[:64]
+        return "direct|" + (request.client.host if request.client else "?")
+
+    def captcha_failure(exc: HTTPException, request: Request) -> None:
+        # Only the code reaches the hub: never the answer, the challenge id or the username. And
+        # not every time: FailureThrottle keeps a script from flooding the incident feed (H7).
+        if app.state.captcha_reports.should_report(exc.detail, client_key(request)):
+            events.emit(node=node_id, kind="incident", reason=exc.detail, iso=["A.8.5"])
 
     @app.post("/api/captcha/challenge")
-    async def captcha_challenge(body: ChallengeRequest, request: Request) -> dict:
+    def captcha_challenge(body: ChallengeRequest, request: Request) -> dict:
+        # Plain `def`: drawing the PNG is CPU work, so FastAPI runs it in its thread pool and the
+        # event loop keeps serving other requests meanwhile.
         return app.state.captcha.issue(body.purpose, body.kind, client_key(request))
 
     @app.post("/api/captcha/verify")
-    async def captcha_verify(body: CaptchaVerifyRequest) -> dict:
+    async def captcha_verify(body: CaptchaVerifyRequest, request: Request) -> dict:
         try:
             return app.state.captcha.verify(body.challenge_id, body.answer, body.purpose)
         except HTTPException as exc:
             if exc.status_code == 400:
-                captcha_failure(exc)
+                captcha_failure(exc, request)
             raise
 
     @app.post("/api/auth/login")
@@ -248,7 +255,7 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
             try:
                 app.state.captcha.check(body.captcha_id, body.captcha_answer, "login")
             except HTTPException as exc:
-                captcha_failure(exc)
+                captcha_failure(exc, request)
                 raise
         ref = "login:" + pseudonym(node.hmac_key, body.username)
         try:
