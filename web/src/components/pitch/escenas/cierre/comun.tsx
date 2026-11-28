@@ -18,7 +18,7 @@ import { ArcoLockup } from "@/components/brand/logo";
 import { useCuadro, useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { ZONA } from "../../lienzo";
-import { Contador, Fuente, formatoCifra } from "../../piezas";
+import { Contador, formatoCifra } from "../../piezas";
 import type { Cuadro } from "../../tipos";
 
 /** Fortinet FortiGuard Labs: 324 mil millones de intentos en México en 2024 ≈ 10,274 por segundo */
@@ -42,11 +42,6 @@ export const FUENTE_FORTINET = `Fortinet FortiGuard Labs, México 2024 · ${form
 export function reloj(s: number): string {
   const t = Math.max(0, Math.floor(s + 1e-9));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
-}
-
-/** la fuente sobre marino: blanca atenuada en los dos temas */
-export function FuenteMarino({ children, className }: { children: ReactNode; className?: string }) {
-  return <Fuente className={cn("text-white/70 [&>span]:text-white/55", className)}>{children}</Fuente>;
 }
 
 /** diámetro que cubre el lienzo desde cualquier punto */
