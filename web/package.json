@@ -5,13 +5,16 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "preview": "npx serve out -l 3000",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "geist": "^1.9.2",
+    "input-otp": "^1.5.0",
     "lucide-react": "^1.82.0",
     "motion": "^14.14.0",
     "next": "16.4.6",
@@ -31,6 +34,8 @@
     "@types/react-dom": "19.3.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite": "6.4.6",
+    "vitest": "5.1.2"
   }
 }
