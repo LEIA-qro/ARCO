@@ -20,7 +20,7 @@ describe("ficha de la bitácora", () => {
   it("los campos legibles están en español y sin identificadores crudos", () => {
     const m = mapa(respuesta);
     expect(Object.keys(m)).toEqual(["Hora", "Seq", "Dirección", "Contraparte", "Decisión", "Propósito", "Funcionario", "Seudónimo", "Pregunta", "Política"]);
-    expect(m.Contraparte).toBe("Finanzas");
+    expect(m.Contraparte).toBe("Secretaría de Finanzas");
     expect(m.Propósito).toBe("SEJUVE · Juventudes 2026");
     expect(m.Pregunta).not.toContain("_");
     const todo = camposLegibles(respuesta).map((c) => c.v).join(" ");

@@ -6,7 +6,8 @@
  * Zonas (constante `ZONA`):
  * - Nada crítico (texto, cifras, el objeto de la idea) fuera del margen seguro de 96 px.
  * - Texto mínimo 28 px en el lienzo: a 1366×768 queda en ~20 px reales, lo que se lee desde el fondo
- *   de una sala. Titulares 72–120 px; cifras gigantes 200+ px.
+ *   de una sala. Titulares 72–120 px; cifras gigantes 200+ px. Excepción: las referencias
+ *   (`piezas/fuente.tsx`), notas al pie de 18 px.
  * - `?zonas=1` dibuja el margen encima para revisar.
  *
  * La escala se escribe directo en el estilo (ResizeObserver), sin re-render.

@@ -10,14 +10,20 @@
  * - `zona(w, h)`: la zona segura en px de la caja del mapa: lo que no tapa el texto de la escena. La
  *   cámara encuadra dentro de ella; el plano sigue a sangre por fuera.
  * - La caja ocupa el lienzo completo por omisión (`x`, `y`, `ancho`, `alto` para otra).
- * - La fuente del mapa (INEGI) queda visible abajo a la derecha (`atribucion={false}` si la escena la
- *   pone en otro lado).
+ * - La fuente del mapa (INEGI) es una referencia más (`Fuente`, mismo tamaño y tono que las de las
+ *   cifras), en una esquina de abajo del LIENZO, no de la caja: `atribucion="abajo-izquierda"` o
+ *   `"abajo-derecha"` (por omisión), `false` si la escena la pone ella misma con `<Fuente>`. Solo cambia
+ *   el pitch: el crédito del mapa en `/` y `/acceso/` lo pinta su propia página.
  */
 import { useMemo, useRef, type ReactNode } from "react";
 import { ATRIBUCION, Diorama, type Caja2, type ConductorScroll } from "@/components/mapa";
 import { useDiscreto, useEscena } from "../motor/contexto";
 import { ZONA } from "../lienzo";
+import { Fuente, type Esquina } from "./fuente";
 import type { Cuadro } from "../tipos";
+
+/** el crédito del mapa sin su «Fuente:» (la pieza `Fuente` ya lo pone) */
+export const CREDITO_MAPA = ATRIBUCION.replace(/^Fuente:\s*/, "");
 
 export interface PropsMapaPitch {
   instante: (c: Cuadro) => number;
@@ -28,13 +34,14 @@ export interface PropsMapaPitch {
   alto?: number;
   /** capa entre la placa y las marcas (bruma, degradados de contraste) */
   fondo?: ReactNode;
-  atribucion?: boolean;
+  /** esquina del crédito del mapa en el lienzo; `false` = lo pone la escena */
+  atribucion?: Esquina | false;
   nombres?: boolean;
   className?: string;
   children?: ReactNode;
 }
 
-export function MapaPitch({ instante, zona, x = 0, y = 0, ancho = ZONA.ancho, alto = ZONA.alto, fondo, atribucion = true, nombres = false, className, children }: PropsMapaPitch) {
+export function MapaPitch({ instante, zona, x = 0, y = 0, ancho = ZONA.ancho, alto = ZONA.alto, fondo, atribucion = "abajo-derecha", nombres = false, className, children }: PropsMapaPitch) {
   const { reloj, congelado, reducido } = useEscena();
   const fn = useRef(instante);
   fn.current = instante;
@@ -60,15 +67,13 @@ export function MapaPitch({ instante, zona, x = 0, y = 0, ancho = ZONA.ancho, al
   const fijo = useDiscreto((c) => (fijar ? Math.round(fn.current(c) * 100) / 100 : null));
 
   return (
-    <div className={className} style={{ position: "absolute", left: x, top: y, width: ancho, height: alto }}>
-      <Diorama zonaSegura={zonaSegura} conductor={conductor} instante={fijo} nombres={nombres} fondo={fondo}>
-        {children}
-        {atribucion && (
-          <p className="pointer-events-none absolute max-w-[900px] text-right text-[20px] leading-snug text-muted-foreground/70" style={{ right: Math.min(ZONA.margen, ancho * 0.05), bottom: Math.min(ZONA.margen - 48, alto * 0.04) }}>
-            {ATRIBUCION}
-          </p>
-        )}
-      </Diorama>
-    </div>
+    <>
+      <div className={className} style={{ position: "absolute", left: x, top: y, width: ancho, height: alto }}>
+        <Diorama zonaSegura={zonaSegura} conductor={conductor} instante={fijo} nombres={nombres} fondo={fondo}>
+          {children}
+        </Diorama>
+      </div>
+      {atribucion && <Fuente esquina={atribucion}>{CREDITO_MAPA}</Fuente>}
+    </>
   );
 }

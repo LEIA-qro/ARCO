@@ -14,7 +14,7 @@ import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { Contador, Fuente } from "../../piezas";
 import type { Escena } from "../../tipos";
-import { FUENTE_FORTINET, FuenteMarino, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
+import { FUENTE_FORTINET, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
 
 const BEATS = [
   { dur: 1.0, hold: 1 }, //   0 · el contador arriba y el servidor de SEJUVE con 0 documentos
@@ -86,7 +86,7 @@ function CierreF() {
         <Fuente>{FUENTE_FORTINET}</Fuente>
       </motion.div>
 
-      <SelloFinal beat={2} desde={{ x: CAJA.x + CAJA.w / 2, y: CAJA.y + CAJA.h / 2 }} pie={<PieContador />} fuente={<FuenteMarino>{FUENTE_FORTINET}</FuenteMarino>} />
+      <SelloFinal beat={2} desde={{ x: CAJA.x + CAJA.w / 2, y: CAJA.y + CAJA.h / 2 }} pie={<PieContador />} fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>} />
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { Contador, Fuente } from "../../piezas";
 import type { Escena } from "../../tipos";
-import { FIN_PITCH, FUENTE_FORTINET, FuenteMarino, RelojPitch, SelloFinal, TASA, segundosPitch } from "./comun";
+import { FIN_PITCH, FUENTE_FORTINET, RelojPitch, SelloFinal, TASA, segundosPitch } from "./comun";
 
 const BEATS = [
   { dur: 1.0, hold: 1.5 }, // 0 · el contador y el reloj del pitch
@@ -51,7 +51,7 @@ function CierreD() {
             <RelojPitch tope={FIN_PITCH} className="text-[52px] font-semibold tracking-tight text-white" />
           </p>
         }
-        fuente={<FuenteMarino>{FUENTE_FORTINET}</FuenteMarino>}
+        fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>}
       />
     </div>
   );

@@ -90,7 +90,7 @@ export const FRASES: Record<TipoEscena, { texto: string; meta: string }> = {
     meta: "SEJUVE → Registro Civil · Verificación de edad · A.5.14 A.5.34",
   },
   ataque: {
-    texto: "SEJUVE pidió a Finanzas el adeudo de refrendo vehicular sin finalidad registrada. Se detuvo en la frontera y quedó en las dos bitácoras.",
-    meta: "SEJUVE → Finanzas · POLICY_NO_PURPOSE · A.5.15 A.8.16",
+    texto: "SEJUVE pidió a la Secretaría de Finanzas el adeudo de refrendo vehicular sin finalidad registrada. Se detuvo en la frontera y quedó en las dos bitácoras.",
+    meta: "SEJUVE → Secretaría de Finanzas · POLICY_NO_PURPOSE · A.5.15 A.8.16",
   },
 };

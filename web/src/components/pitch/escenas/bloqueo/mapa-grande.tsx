@@ -12,8 +12,8 @@
  * Propuesta para `piezas/mapa-pitch.tsx`: una prop `escala` que haga esto mismo.
  */
 import type { ReactNode } from "react";
-import { ATRIBUCION, type Caja2 } from "@/components/mapa";
-import { MapaPitch } from "../../piezas";
+import type { Caja2 } from "@/components/mapa";
+import { CREDITO_MAPA, Fuente, MapaPitch } from "../../piezas";
 import type { Cuadro } from "../../tipos";
 
 export function MapaGrande({
@@ -42,22 +42,25 @@ export function MapaGrande({
   const h = alto / escala;
   const z = zona ?? ((W: number, H: number) => ({ x0: 40, x1: W - 40, y0: 60, y1: H - 90 }));
   return (
-    <div className="absolute overflow-hidden rounded-[28px]" style={{ left: x, top: y, width: ancho, height: alto }}>
-      <div className="absolute top-0 left-0 origin-top-left" style={{ width: w, height: h, transform: `scale(${escala})` }}>
-        <MapaPitch
-          instante={instante}
-          ancho={w}
-          alto={h}
-          atribucion={false}
-          fondo={fondo}
-          zona={(cw, ch) => {
-            const r = z(cw * escala, ch * escala);
-            return { x0: r.x0 / escala, x1: r.x1 / escala, y0: r.y0 / escala, y1: r.y1 / escala };
-          }}
-        />
+    <>
+      <div className="absolute overflow-hidden rounded-[28px]" style={{ left: x, top: y, width: ancho, height: alto }}>
+        <div className="absolute top-0 left-0 origin-top-left" style={{ width: w, height: h, transform: `scale(${escala})` }}>
+          <MapaPitch
+            instante={instante}
+            ancho={w}
+            alto={h}
+            atribucion={false}
+            fondo={fondo}
+            zona={(cw, ch) => {
+              const r = z(cw * escala, ch * escala);
+              return { x0: r.x0 / escala, x1: r.x1 / escala, y0: r.y0 / escala, y1: r.y1 / escala };
+            }}
+          />
+        </div>
+        {marco && <div className="pointer-events-none absolute inset-0 rounded-[28px] border-2 border-border" aria-hidden="true" />}
       </div>
-      <p className="pointer-events-none absolute right-8 bottom-6 left-8 text-right text-[20px] leading-snug text-muted-foreground/70">{ATRIBUCION}</p>
-      {marco && <div className="pointer-events-none absolute inset-0 rounded-[28px] border-2 border-border" aria-hidden="true" />}
-    </div>
+      {/* el crédito del mapa, en la esquina del lienzo como todas las referencias (el rótulo va a la izquierda) */}
+      <Fuente esquina="abajo-derecha">{CREDITO_MAPA}</Fuente>
+    </>
   );
 }

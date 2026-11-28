@@ -44,7 +44,7 @@ interface StepDef {
 const STEPS: StepDef[] = [
   { caption: "Cuatro dependencias, sin internet.", who: "nadie" },
   { caption: "Una joven pide el apoyo. SEJUVE verifica sin pedirle documentos.", who: "operadora" },
-  { caption: "Un funcionario curioso pregunta a Finanzas si esta persona tiene adeudos.", who: "ciberseguridad" },
+  { caption: "Un funcionario curioso pregunta a la Secretaría de Finanzas si esta persona tiene adeudos.", who: "ciberseguridad" },
   { caption: "Alguien borra ese registro directamente en la base.", who: "dpo" },
   { caption: "Cada consulta deja evidencia ISO 27001, exportable con un botón.", who: "dpo" },
   { caption: "ARCO: verificar sin copiar.", who: "nadie" },
@@ -151,7 +151,7 @@ export function DemoStage() {
         const seq = tx ? tamperDelete("sejuve", tx) : null;
         setTampered(seq);
         await wait(4500);
-        setCaption("La cadena se rompe, la bitácora de Finanzas no coincide, y lo detectamos.");
+        setCaption("La cadena se rompe, la bitácora de la Secretaría de Finanzas no coincide, y lo detectamos.");
         await refs.current.integ.press(fast());
         vivo();
         await wait(9000);
@@ -373,14 +373,14 @@ function AttackPane({ a, onFire }: { a: Attack; onFire: () => void }) {
     <div className="space-y-5">
       <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-1.5 text-[15px]">
         <dt className="text-muted-foreground">Pregunta a</dt>
-        <dd className="font-semibold">Finanzas</dd>
+        <dd className="font-semibold">Secretaría de Finanzas</dd>
         <dt className="text-muted-foreground">Pregunta</dt>
-        <dd>¿Tiene adeudos con Finanzas?</dd>
+        <dd>¿Tiene adeudos con la Secretaría de Finanzas?</dd>
         <dt className="text-muted-foreground">Finalidad</dt>
-        <dd>Juventudes 2026 (sin política con Finanzas)</dd>
+        <dd>Juventudes 2026 (sin política con la Secretaría de Finanzas)</dd>
       </dl>
       <Button size="lg" variant="outline" className="h-12 w-full border-signal text-base font-semibold" disabled={a.status !== "listo"} onClick={onFire}>
-        Consultar adeudos a Finanzas
+        Consultar adeudos a la Secretaría de Finanzas
       </Button>
       {a.status === "bloqueado" && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: ease.out }} className="border-l-4 border-blocked py-1 pl-5" role="status">
@@ -388,8 +388,8 @@ function AttackPane({ a, onFire }: { a: Attack; onFire: () => void }) {
             <span className="block h-2.5 w-8 rounded-[1px] bg-blocked" aria-hidden />
             Consulta rechazada
           </p>
-          <p className="mt-2 text-[17px] font-medium">Finanzas no la contestó: {reasonLabel(a.code).toLowerCase()}.</p>
-          <p className="mt-1 text-[15px] text-muted-foreground">Quedó en las bitácoras de SEJUVE y Finanzas.</p>
+          <p className="mt-2 text-[17px] font-medium">La Secretaría de Finanzas no la contestó: {reasonLabel(a.code).toLowerCase()}.</p>
+          <p className="mt-1 text-[15px] text-muted-foreground">Quedó en las bitácoras de SEJUVE y la Secretaría de Finanzas.</p>
         </motion.div>
       )}
       {a.status === "error" && <p className="text-blocked">No se pudo enviar: {a.message}</p>}

@@ -106,7 +106,7 @@ function ValorA() {
         <p className="mt-10 text-[48px] text-muted-foreground">por brecha de datos en Latinoamérica</p>
       </motion.div>
       <motion.div style={{ opacity: cifra }}>
-        <Fuente>{FUENTE_IBM}</Fuente>
+        <Fuente esquina="abajo-derecha">{FUENTE_IBM}</Fuente>
       </motion.div>
 
       <CursorFantasma ruta={RUTA} tiempo={(c) => c.en(1)} />

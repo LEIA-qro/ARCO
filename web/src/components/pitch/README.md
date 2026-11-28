@@ -89,7 +89,10 @@ Ejemplos completos (la vara de calidad): `escenas/gancho/gancho-a.tsx` (datos), 
 1920×1080 lógicos, escalado con barras negras. Todo se posiciona en px del lienzo.
 - Margen seguro: **96 px** (`ZONA.margen`, `SEGURA`). `?zonas=1` lo dibuja.
 - Texto mínimo **28 px** (a 1366×768 queda en ~20 px reales). Titulares 72–120 px; cifras gigantes 200+ px.
-  Única excepción: el crédito del mapa (INEGI), 20 px.
+  Única excepción: las **referencias** (`Fuente`: fuentes de cifras y crédito del mapa), notas al pie de 18 px y
+  contraste bajo, pegadas a una esquina de abajo en la franja del margen (96 px de los lados, 56 px de abajo: la
+  línea del `Rotulo`). Ninguna escena les pone tamaño,
+  color ni posición propios.
 - Color: tokens de `globals.css`. `--ok` = respuesta firmada, `--blocked` = SOLO bloqueo, `--signal` = acento.
   Sin ámbar, sin hex. Geist; Poppins solo en las siglas del mapa.
 - Tema oscuro por omisión (`#0A0A0B`); `?tema=claro` para un proyector que lava los negros.
@@ -101,12 +104,12 @@ Ejemplos completos (la vara de calidad): `escenas/gancho/gancho-a.tsx` (datos), 
 | `Contador` | `tasa` (por s), `desde(c)` (s transcurridos; por omisión `c.pitch`), `inicial`, `tope` |
 | `ContadorEsquina` | lo mismo + `etiqueta`; arriba a la derecha dentro del margen |
 | `Cifra` | `valor` (respeta decimales: 12.6, 2.76), `progreso(c)` 0..1, `decimales?`, `prefijo`, `sufijo` |
-| `Fuente` | `children`; abajo a la izquierda, 28 px (`abajo={false}` para colocarla tú) |
+| `Fuente` | `children` o `lineas` (varias en la misma esquina; un renglón puede llevar su `opacidad`), `esquina` (`abajo-izquierda` por omisión, `abajo-derecha` si hay `Rotulo`), `sobre="marino"` en el sello del cierre |
 | `CursorFantasma` | `ruta: Parada[]` (`{x,y,t,clic?}` o `{ancla:"#selector",dx,dy,t,clic?}`), `tiempo(c)` en s, `visible?(c)` |
 | `Tecleo` | `texto`, `tiempo(c)`, `cps` (16), `caret`; para inputs reales usa `escrito()` + `useDiscreto` |
 | `Camara` | `region(c) → {x,y,w,h}`; `entreRegiones(a, b, s)` para interpolar encuadres |
 | `PuertoUI` | `x, y, ancho, alto, escala (≥1.75), nombre, className, claseContenido` |
-| `MapaPitch` | `instante(c)` (segundo del guion del mapa), `zona(w,h)`, `x,y,ancho,alto`, `fondo`, `atribucion` |
+| `MapaPitch` | `instante(c)` (segundo del guion del mapa), `zona(w,h)`, `x,y,ancho,alto`, `fondo`, `atribucion` (esquina del crédito INEGI en el lienzo, `abajo-derecha` por omisión; `false` si la escena lo junta con su `Fuente` vía `CREDITO_MAPA`) |
 | `Rotulo` | `texto` (por omisión "Simulación · datos de prueba") |
 | `controladorVerificar` | estado fijo → `VerifyController` sin red (`siFirmado`, `DATOS_PRUEBA`, `PROGRAMA_SEJUVE`) |
 
