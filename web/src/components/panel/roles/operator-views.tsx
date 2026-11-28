@@ -34,7 +34,7 @@ function Tramites() {
     <div className="px-5 py-6 md:px-8 md:py-8">
       {folio && (
         <div className="mb-4 flex flex-wrap items-center gap-3 text-[15px]">
-          <span>
+          <span className="min-w-0 break-all">
             Folio <span className="font-mono">{folio}</span>
           </span>
           <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/panel/tramites" />}>
@@ -45,10 +45,11 @@ function Tramites() {
       {items.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader>
-            <EmptyTitle>{folio ? "Ningún trámite con ese folio" : "Sin trámites hoy"}</EmptyTitle>
+            <EmptyTitle>{folio ? "Ningún trámite con ese folio" : "Aún no hay trámites en esta pestaña"}</EmptyTitle>
           </EmptyHeader>
           <EmptyContent>
-            <Button nativeButton={false} render={<Link href="/panel/verificar" />}>
+            {/* el mismo azul que el Verificar del formulario (verify-view) en oscuro */}
+            <Button nativeButton={false} render={<Link href="/panel/verificar" />} className="dark:bg-signal dark:text-signal-foreground dark:hover:brightness-110">
               Verificar
             </Button>
           </EmptyContent>
