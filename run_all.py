@@ -10,19 +10,29 @@ downloaded from there with git (no Node needed). To get the latest build:
 
     python run_all.py --web
 """
-import io
-import shutil
-import socket
-import subprocess
 import sys
-import time
-import zipfile
-from pathlib import Path
-from urllib.parse import urlparse
 
-from common import config, native
-from data import keys as node_keys
-from pki import make_ca
+if sys.version_info < (3, 12):  # before any project import: they need 3.12 (datetime.UTC, arco_core wheel)
+    sys.exit("\n".join([
+        f"ARCO necesita Python 3.12 y esto es Python {sys.version.split()[0]}.",
+        "Instala 3.12 (winget install Python.Python.3.12) y crea el entorno con:",
+        r"  py -3.12 -m venv .venv",
+        r"  .venv\Scripts\python -m pip install -r requirements.txt",
+        r"  .venv\Scripts\python run_all.py",
+    ]))
+
+import io  # noqa: E402
+import shutil  # noqa: E402
+import socket  # noqa: E402
+import subprocess  # noqa: E402
+import time  # noqa: E402
+import zipfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+from urllib.parse import urlparse  # noqa: E402
+
+from common import config, native  # noqa: E402
+from data import keys as node_keys  # noqa: E402
+from pki import make_ca  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 HUB_PORT = urlparse(config.HUB_URL).port

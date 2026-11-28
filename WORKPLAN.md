@@ -14,18 +14,25 @@ git clone https://github.com/LEIA-qro/hackaton-cripto-2026.git; cd hackaton-crip
 ```powershell
 git config core.hooksPath .githooks
 ```
-Instalar y correr:
+Instalar en un entorno virtual (`.venv`, ya está en `.gitignore`). `requirements.txt` fija las versiones exactas que prueba el CI; en un entorno propio no chocan con otros programas de Python que tengas (por ejemplo Open WebUI):
+Necesita **Python 3.12** (con 3.10 o 3.11 falla; `run_all.py` lo revisa al arrancar). Si no lo tienes: `winget install Python.Python.3.12`.
 ```powershell
-pip install -r requirements.txt
+py -3.12 -m venv .venv
 ```
 ```powershell
-python run_all.py
+.venv\Scripts\python -m pip install -r requirements.txt
 ```
-Abre http://127.0.0.1:8787. La interfaz (`web/out/`) la compila el CI en cada merge a `main` y `run_all.py` la baja sola de la rama `web-build` si no la tienes; no hace falta Node. Para bajar la versión más nueva: `python run_all.py --web`. Felipe, que compila localmente, no se ve afectado: si `web/out/` existe, se usa la suya.
+Opcional, el núcleo en Rust: bajar `arco_core-0.1.0-cp312-abi3-win_amd64.whl` del [release `arco_core-v0.1.0`](https://github.com/LEIA-qro/hackaton-cripto-2026/releases/tag/arco_core-v0.1.0) e instalarlo igual (`.venv\Scripts\python -m pip install <archivo>.whl`). Sin él, todo usa la versión en Python.
+
+Correr:
+```powershell
+.venv\Scripts\python run_all.py
+```
+Abre http://127.0.0.1:8787. La interfaz (`web/out/`) la compila el CI en cada merge a `main` y `run_all.py` la baja sola de la rama `web-build` si no la tienes; no hace falta Node. Para bajar la versión más nueva: `.venv\Scripts\python run_all.py --web`. Felipe, que compila localmente, no se ve afectado: si `web/out/` existe, se usa la suya.
 
 Tests:
 ```powershell
-pytest -q
+.venv\Scripts\python -m pytest -q
 ```
 
 El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finanzas → hub → UI. Cada quien reemplaza su pieza sin bloquear a los demás. **No cambien las firmas de las funciones stub ni `common/schemas.py` sin avisar.**
