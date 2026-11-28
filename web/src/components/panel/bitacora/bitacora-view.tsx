@@ -2,6 +2,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, CornerDownRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -24,12 +25,13 @@ function decisionOf(e: AuditEntry): { label: string; tone: "ok" | "blocked" | "n
   return { label: "Enviada", tone: "neutral" };
 }
 
-function DecisionBadge({ e }: { e: AuditEntry }) {
+/** `className`: tamaño del texto (en la tabla hereda los 13 px de la fila) */
+function DecisionBadge({ e, className = "text-sm" }: { e: AuditEntry; className?: string }) {
   const d = decisionOf(e);
   const shape =
     d.tone === "ok" ? <span className="size-2 rounded-full bg-ok" /> : d.tone === "blocked" ? <span className="h-1.5 w-3 rounded-[1px] bg-blocked" /> : d.tone === "incident" ? <span className="size-2 rotate-45 bg-blocked" /> : <span className="size-2 rounded-full border border-muted-foreground" />;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${d.tone === "ok" ? "text-ok" : d.tone === "blocked" || d.tone === "incident" ? "text-blocked" : "text-muted-foreground"}`}>
+    <span className={`inline-flex items-center gap-1.5 align-middle font-medium ${className} ${d.tone === "ok" ? "text-ok" : d.tone === "blocked" || d.tone === "incident" ? "text-blocked" : "text-muted-foreground"}`}>
       {shape}
       {d.label}
     </span>
@@ -37,9 +39,9 @@ function DecisionBadge({ e }: { e: AuditEntry }) {
 }
 
 function Direction({ e }: { e: AuditEntry }) {
-  if (e.direction === "out") return <span className="inline-flex items-center gap-1"><ArrowUpRight className="size-4" />Salida</span>;
-  if (e.direction === "local") return <span className="inline-flex items-center gap-1"><CornerDownRight className="size-4" />Local</span>;
-  return <span className="inline-flex items-center gap-1"><ArrowDownLeft className="size-4" />Entrada</span>;
+  if (e.direction === "out") return <span className="inline-flex items-center gap-1 align-middle"><ArrowUpRight className="size-4" />Salida</span>;
+  if (e.direction === "local") return <span className="inline-flex items-center gap-1 align-middle"><CornerDownRight className="size-4" />Local</span>;
+  return <span className="inline-flex items-center gap-1 align-middle"><ArrowDownLeft className="size-4" />Entrada</span>;
 }
 
 const peerOf = (e: AuditEntry) => ("peer" in e ? e.peer : null);
@@ -153,22 +155,40 @@ export function BitacoraView() {
                       </TableCell>
                       <TableCell>{peerOf(e) ? nodeLabel(peerOf(e)) : "—"}</TableCell>
                       <TableCell>
-                        <DecisionBadge e={e} />
+                        <DecisionBadge e={e} className="" />
                         {alertOf(e) && <span className="ml-1.5 rounded-sm bg-signal px-1 font-mono text-[10px] font-semibold text-signal-foreground uppercase">alerta</span>}
                       </TableCell>
                       <TableCell className="max-w-[14rem] truncate" title={reason ? reasonLabel(reason) : undefined}>
                         {reason ? reasonLabel(reason) : <span className="text-muted-foreground">—</span>}
                       </TableCell>
                       <TableCell className="hidden font-mono lg:table-cell">{"officer_ref" in e && e.officer_ref ? e.officer_ref : "—"}</TableCell>
-                      <TableCell className="hidden font-mono xl:table-cell">{"subject_pseudonym" in e ? `${e.subject_pseudonym.slice(0, 10)}…` : "—"}</TableCell>
-                      <TableCell className="font-mono text-muted-foreground">{e.hash.slice(0, 8)}</TableCell>
+                      <TableCell className="hidden font-mono xl:table-cell" title={"subject_pseudonym" in e ? e.subject_pseudonym : undefined}>{"subject_pseudonym" in e ? `${e.subject_pseudonym.slice(0, 10)}…` : "—"}</TableCell>
+                      <TableCell className="font-mono text-muted-foreground" title={e.hash}>{e.hash.slice(0, 8)}</TableCell>
                     </motion.tr>
                   );
                 })}
                 {rows.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9} className="py-10 text-center text-muted-foreground">
-                      {entries.length ? "Nada con ese filtro." : hub ? "Cargando la bitácora del nodo…" : "La bitácora está vacía."}
+                      {entries.length ? (
+                        <>
+                          Nada con ese filtro.{" "}
+                          <Button
+                            variant="link"
+                            className="h-auto p-0 align-baseline"
+                            onClick={() => {
+                              setFilter("todo");
+                              setQ("");
+                            }}
+                          >
+                            Quitar filtros
+                          </Button>
+                        </>
+                      ) : hub ? (
+                        "Cargando la bitácora del nodo…"
+                      ) : (
+                        "La bitácora está vacía."
+                      )}
                     </TableCell>
                   </TableRow>
                 )}
