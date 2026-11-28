@@ -6,7 +6,7 @@ import { cn } from "cn";
 import { ArcoLockup } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { dur, ease } from "@/lib/motion";
 import { AvisoEstado, RegionError } from "./aviso";
 import { EstadoHub } from "./estado-hub";
@@ -111,7 +111,6 @@ export function PantallaAcceso() {
       {/* banda móvil: estática */}
       <div className="border-b border-border bg-muted px-6 pt-9 pb-8 sm:px-10 md:hidden dark:bg-card">
         <ArcoLockup className="h-14 w-auto text-brand dark:text-foreground" />
-        <p className="mt-4 text-xl font-semibold tracking-tight text-foreground">Verificar sin copiar.</p>
       </div>
 
       <motion.div
@@ -121,8 +120,6 @@ export function PantallaAcceso() {
       >
         <div className="flex flex-1 flex-col justify-center py-6">
           <div className="w-full max-w-sm">
-            {/* la marca es lo primero que se reconoce de este lado; en móvil ya va en la banda */}
-            <ArcoLockup className="mb-[clamp(2rem,6vh,3.5rem)] hidden h-[clamp(3.5rem,7vh,4.75rem)] w-auto text-brand md:block dark:text-foreground" />
             {motivo && (
               <div className="mb-6">
                 <AvisoEstado texto={motivo} />
@@ -142,11 +139,14 @@ export function PantallaAcceso() {
                 </TabsList>
               )}
 
-              <TabsContent value="acceso">
+              {pestana === "acceso" && (
+              <div role="tabpanel" aria-label={T.accesoTab}>
                 {<FormularioAcceso key={`${r.estado ?? "base"}-${r.validacion}`} servicio={servicio} validacion={config?.validacion ?? r.validacion} forzado={r.estado} onSesion={aterrizar} />}
-              </TabsContent>
+              </div>
+              )}
 
-              <TabsContent value="demo">
+              {pestana === "demo" && (
+              <div role="tabpanel" aria-label={T.demoTab}>
                 <div className="flex flex-col gap-4">
                   <div className="flex items-center gap-2.5 rounded-md bg-signal px-3 py-1.5 text-sm font-semibold text-brand">
                     <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
@@ -166,7 +166,8 @@ export function PantallaAcceso() {
                     </>
                   )}
                 </div>
-              </TabsContent>
+              </div>
+              )}
             </Tabs>
           </div>
         </div>

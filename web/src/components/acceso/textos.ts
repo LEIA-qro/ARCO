@@ -2,8 +2,7 @@
 import type { AuthErrorCode } from "./servicio";
 
 export const T = {
-  /** el lockup de ARCO va justo encima: el título no repite el nombre (se completa para lectores de pantalla) */
-  titulo: "Entrar",
+  titulo: "Entrar a ARCO",
   usuario: "Usuario",
   contrasena: "Contraseña",
   mostrar: "Mostrar contraseña",

@@ -227,7 +227,6 @@ export function FormularioAcceso({
             <header>
               <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.025em] text-foreground">
                 {T.titulo}
-                <span className="sr-only"> a ARCO</span>
               </h1>
             </header>
 

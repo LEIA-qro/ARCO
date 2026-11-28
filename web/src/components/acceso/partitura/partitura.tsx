@@ -17,6 +17,7 @@
 import { useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "cn";
+import { ArcoLockup } from "@/components/brand/logo";
 import { CARRILES, FASE, puntadasVisibles, type Carril, type Puntada } from "./simulacion";
 
 const NOMBRES: Record<Carril, string> = {
@@ -28,7 +29,7 @@ const NOMBRES: Record<Carril, string> = {
 };
 
 /** reloj inicial: la ventana ya tiene historia y la escena en curso es una permitida */
-const T_INICIO = 57.2;
+const T_INICIO = 59;
 /** segundos visibles a lo largo de las losas */
 const VENTANA = 40;
 
@@ -41,6 +42,8 @@ const PROF: Record<Carril, number> = { directorio: 64, sejuve: 132, registro_civ
 const HUECO = 58;
 const U = L / VENTANA; // unidades por segundo
 const W_PUNTADA = FASE.subida * U * 1.15;
+/** la puntada nace un poco antes del extremo de la losa: sello y sobre nunca quedan cortados */
+const INICIO_X = L - W_PUNTADA - 24;
 
 const LOSAS = (() => {
   let y = 0;
@@ -154,7 +157,7 @@ function Losa({ P, c }: { P: Proyeccion; c: Carril }) {
 
 function PuntadaSombra({ P, p, t }: { P: Proyeccion; p: Puntada; t: number }) {
   const a = t - p.t;
-  const x = L - a * U;
+  const x = INICIO_X - a * U;
   const yS = LOSAS.sejuve.c;
   const yC = p.bloqueada ? LOSAS.finanzas.y0 : LOSAS[p.custodio].c;
   const d = easeOut(clamp01(a / FASE.bajada));
@@ -179,7 +182,7 @@ function desvanecer(a: number) {
 
 function PuntadaVuelo({ P, p, t, etiqueta }: { P: Proyeccion; p: Puntada; t: number; etiqueta: boolean }) {
   const a = t - p.t;
-  const x = L - a * U;
+  const x = INICIO_X - a * U;
   const xUp = x + W_PUNTADA;
   const yS = LOSAS.sejuve.c;
   const zTop = GROSOR;
@@ -348,9 +351,10 @@ export function Partitura({ forzarQuieto = false, className }: { forzarQuieto?: 
   return (
     <div ref={raiz} className={cn("relative flex h-full min-h-0 flex-col", className)}>
       <div className="flex items-start justify-between gap-6">
-        <h2 className="text-[clamp(2.5rem,4vw,5rem)] leading-[0.98] font-semibold tracking-[-0.04em] text-brand dark:text-foreground">Verificar sin copiar.</h2>
-        <span className="mt-2 inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-sm font-medium text-foreground">
-          <span className="size-2 rounded-full border-[1.5px] border-current" aria-hidden="true" />
+        {/* la firma de toda la pantalla */}
+        <ArcoLockup className="h-[clamp(4.5rem,10.5vh,8rem)] w-auto shrink-0 text-brand dark:text-foreground" />
+        <span className="mt-1 inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
+          <span className="size-1.5 rounded-full border border-current" aria-hidden="true" />
           Simulación
         </span>
       </div>
@@ -375,7 +379,7 @@ export function Partitura({ forzarQuieto = false, className }: { forzarQuieto?: 
 function Diorama({ w, h, t, rx, ry }: { w: number; h: number; t: number; rx: number; ry: number }) {
   const { k, ox, oy } = encuadre(w, h);
   const P = proyector(rx, ry, REPOSO.rz, k, ox, oy);
-  const puntadas = puntadasVisibles(t, VENTANA).filter((p) => L - (t - p.t) * U > 6);
+  const puntadas = puntadasVisibles(t, VENTANA).filter((p) => INICIO_X - (t - p.t) * U > 6);
   const ultimaBloq = [...puntadas].reverse().find((p) => p.bloqueada)?.id;
   const fs = Math.round(Math.max(20, Math.min(30, w / 40)));
   const ahora = P.p(L, LOSAS.directorio.y0 - 18, GROSOR + 4);
