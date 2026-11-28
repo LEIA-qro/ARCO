@@ -27,7 +27,7 @@ export const NODE_LABELS: Record<NodeId, NodeLabel> = {
   sejuve: { nombre: "SEJUVE", papel: "solicitante" },
   registro_civil: { nombre: "Registro Civil", papel: "custodio" },
   cea: { nombre: "CEA", papel: "custodio" },
-  finanzas: { nombre: "Finanzas", papel: "custodio" },
+  finanzas: { nombre: "Secretaría de Finanzas", papel: "custodio" },
 };
 
 export function nodeLabel(id: string | null | undefined): string {
