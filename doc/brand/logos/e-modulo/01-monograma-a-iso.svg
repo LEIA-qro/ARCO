@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO — Monograma A (isotipo)">
-  <title>ARCO — Monograma A (isotipo)</title>
-  <g transform="translate(20 20)">
-    <path fill="currentColor" d="M20 180 V100 A80 80 0 0 1 180 100 V180 H132 V100 A32 32 0 0 0 68 100 V180 Z"/>
-    <rect fill="currentColor" x="68" y="128" width="64" height="20"/>
-  </g>
-</svg>

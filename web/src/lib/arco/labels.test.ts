@@ -146,9 +146,9 @@ describe("kinds y reasons", () => {
   });
 });
 
-describe("ISO 27001 (BLUEPRINT.md §4)", () => {
-  const blueprint = read("BLUEPRINT.md");
-  const section = blueprint.slice(blueprint.indexOf("### Annex A controls"), blueprint.indexOf("### LPDPPSO principles"));
+describe("ISO 27001 (doc/cumplimiento.md)", () => {
+  const doc = read("doc/cumplimiento.md");
+  const section = doc.slice(doc.indexOf("## Controles del Anexo A"), doc.indexOf("## Contenido de `evidencia.zip`"));
   const inTable = new Set([...section.matchAll(/^\| \*\*([^|]+?)\*\*/gm)].flatMap((m) => m[1].match(/A\.\d+\.\d+/g) ?? []));
   // todo literal "A.x.y" en node/: iso=[...] en emit(), y listas pasadas a incident()
   const emitted = new Set([...pyDir("node").join("\n").matchAll(/"(A\.\d+\.\d+)"/g)].map((m) => m[1]));
@@ -159,7 +159,7 @@ describe("ISO 27001 (BLUEPRINT.md §4)", () => {
   });
 
   it("cada control con texto está en la tabla (no se inventa ninguno)", () => {
-    for (const c of Object.keys(ISO_LABELS)) expect(inTable.has(c), `${c} no está en BLUEPRINT §4`).toBe(true);
+    for (const c of Object.keys(ISO_LABELS)) expect(inTable.has(c), `${c} no está en doc/cumplimiento.md`).toBe(true);
   });
 
   it("cada control de la tabla tiene texto", () => {

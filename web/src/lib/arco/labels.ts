@@ -130,10 +130,10 @@ export function reasonLabel(code: string | null | undefined): string {
   return (REASON_LABELS as Record<string, string>)[code] ?? code;
 }
 
-// ---------------------------------------------------------------- ISO/IEC 27001:2022 (BLUEPRINT.md §4)
+// ---------------------------------------------------------------- ISO/IEC 27001:2022 (doc/cumplimiento.md)
 
 /**
- * Solo controles que están en la tabla "Annex A controls with live evidence" de BLUEPRINT.md §4.
+ * Solo controles que están en la tabla "Controles del Anexo A" de doc/cumplimiento.md.
  * Las filas dobles de la tabla (A.5.17 / A.8.5, A.8.20 / A.8.22) llevan el mismo texto en ambos.
  */
 export const ISO_LABELS: Record<string, string> = {
@@ -162,7 +162,7 @@ export const ISO_LABELS: Record<string, string> = {
 };
 
 /**
- * Controles que `node/app.py` emite y que BLUEPRINT.md §4 no describe. No se inventa texto:
+ * Controles que `node/app.py` emite y que la tabla de doc/cumplimiento.md no describe. No se inventa texto:
  * `isoLabel` devuelve el código. Hoy: A.5.24 (en el incidente BAD_SIGNATURE).
  * A.8.16 (alertas de node/alerts.py) sí está en la tabla.
  */

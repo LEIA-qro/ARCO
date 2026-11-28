@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="ARCO">
-<title>ARCO</title>
-<g transform="translate(24 9.7) scale(0.92)">
-<g transform="translate(0 0)"><path fill="currentColor" d="M0 180 V112 A52 52 0 0 1 48 60.15 V100.45 A18 18 0 0 0 34 118 V130 H70 V118 A18 18 0 0 0 56 100.45 V60.15 A52 52 0 0 1 104 112 V180 H70 V156 H34 V180 Z"/></g>
-<g transform="translate(118 0)"><path fill="currentColor" fill-rule="evenodd" d="M0 180 V60 H54 A48 48 0 0 1 54 156 H34 V180 Z M34 130 V118 A18 18 0 0 1 70 118 V130 Z"/><polygon fill="currentColor" points="50,140 86,140 108,180 72,180"/></g>
-<g transform="translate(240 0)"><path fill="currentColor" d="M110.86 81.83 A62 62 0 1 0 110.86 158.17 L84.06 137.24 A28 28 0 1 1 84.06 102.76 Z"/></g>
-<g transform="translate(366 0)"><path fill="currentColor" d="M0 128 V112 A52 52 0 0 1 48 60.15 V100.45 A18 18 0 0 0 34 118 V146 H70 V118 A18 18 0 0 0 56 100.45 V60.15 A52 52 0 0 1 104 112 V128 A52 52 0 0 1 0 128 Z"/></g>
-</g>
-</svg>
