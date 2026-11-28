@@ -255,11 +255,16 @@ export function crearReloj(op: OpcionesReloj) {
       }
       return true;
     },
-    /** vuelve al punto de espera anterior (el último beat con `hold`, o el 0) */
+    /**
+     * Vuelve al punto de espera anterior (el último beat con `hold`). Si antes no hay ninguno (los beats
+     * previos encadenan solos desde el arranque de la escena), devuelve false: retroceder ahí solo
+     * volvería a correr hasta el mismo punto, así que quien presenta cruza a la escena anterior.
+     */
     retroceder(): boolean {
       if (beat <= 0) return false;
       let j = beat - 1;
       while (j > 0 && beats[j].hold === undefined) j--;
+      if (beats[j].hold === undefined) return false;
       if (congelado) irA(j);
       else {
         beat = j;
