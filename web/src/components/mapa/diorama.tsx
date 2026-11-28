@@ -63,6 +63,11 @@ export interface PropsDiorama {
    */
   planoLimpio?: boolean;
   /**
+   * Acercamiento del estado en el plano general, según el tamaño del display: 1 = el de siempre (deja
+   * aire alrededor), hasta 1.22 lo agranda sin sacarlo de la zona segura. Las tomas de cerca no cambian.
+   */
+  planoGeneral?: (w: number, h: number) => number;
+  /**
    * Instante del guion fijado desde fuera (el pitch lo usa al congelar o con movimiento reducido).
    * Un número congela ahí y gana sobre `?t=`; `null` = no leer `?t=` (el pitch usa `?t=` para sus
    * propios segundos). Sin la prop, manda `?t=` como siempre.
@@ -75,7 +80,7 @@ export interface PropsDiorama {
   className?: string;
 }
 
-export function Diorama({ zonaSegura, quieto = false, conductor, nombres = false, planoLimpio = false, instante: fijo, fondo, children, className }: PropsDiorama) {
+export function Diorama({ zonaSegura, quieto = false, conductor, nombres = false, planoLimpio = false, planoGeneral, instante: fijo, fondo, children, className }: PropsDiorama) {
   const reduce = useReducedMotion();
   const deUrl = useInstante();
   const instante = fijo !== undefined ? fijo : deUrl;
@@ -89,6 +94,8 @@ export function Diorama({ zonaSegura, quieto = false, conductor, nombres = false
   // la zona segura se lee en cada medición, sin volver a montar el motor
   const zona = useRef(zonaSegura);
   zona.current = zonaSegura;
+  const general = useRef(planoGeneral);
+  general.current = planoGeneral;
   // la única entrada de React: la fase del guion (cambia unas pocas veces por consulta)
   const [fase, setFase] = useState("");
   if (typeof window !== "undefined") (window as Medidas).__arcoRenders = ((window as Medidas).__arcoRenders ?? 0) + 1;
@@ -147,6 +154,7 @@ export function Diorama({ zonaSegura, quieto = false, conductor, nombres = false
       if (!pintorRef.current) return;
       pintorRef.current.opciones.nombres = nombres;
       pintorRef.current.opciones.planoLimpio = planoLimpio;
+      pintorRef.current.opciones.acercar = general.current?.(w, h) ?? 1;
       pintorRef.current.medir({ w, h, seguro: zona.current(r, w, h) });
       quieta();
     };

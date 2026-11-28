@@ -25,6 +25,8 @@ export interface OpcionesGuion {
    * municipio; pines y rótulos aparecen al acercarse la cámara (gana sobre `nombres`)
    */
   planoLimpio?: boolean;
+  /** acercamiento del plano general (1 = el de siempre); ver `tomasGuion` */
+  acercar?: number;
 }
 
 export function crearGuionNeon(capas: Capas, font: string, op: OpcionesGuion = {}) {
@@ -34,6 +36,7 @@ export function crearGuionNeon(capas: Capas, font: string, op: OpcionesGuion = {
   let area: Area | null = null;
   let camara: ReturnType<typeof prepararCamaraGuion>;
   let dpr = 1;
+  let acercado = 1;
   let ultimo = "";
   /** cuántas veces se pintó (diagnóstico de rendimiento: `__arcoRenders` del mapa) */
   let pintados = 0;
@@ -45,9 +48,11 @@ export function crearGuionNeon(capas: Capas, font: string, op: OpcionesGuion = {
     /** se leen en cada cuadro: cambiarlas no rehace la maqueta (llamar a `medir` para repintar) */
     opciones: op,
     medir(a: Area) {
-      const igual = area && area.w === a.w && area.h === a.h && (["x0", "y0", "x1", "y1"] as const).every((k) => area!.seguro[k] === a.seguro[k]);
+      const acercar = op.acercar ?? 1;
+      const igual = area && area.w === a.w && area.h === a.h && acercar === acercado && (["x0", "y0", "x1", "y1"] as const).every((k) => area!.seguro[k] === a.seguro[k]);
       area = a;
-      if (!igual) camara = prepararCamaraGuion(a);
+      acercado = acercar;
+      if (!igual) camara = prepararCamaraGuion(a, acercar);
       dpr = ajustarCapas(capas, a);
       ultimo = "";
     },

@@ -75,10 +75,17 @@ export function encuadrar(area: Area, puntos: V3[], inclinacion: number, giro: n
   return toma;
 }
 
-/** las tomas del guion para un área (se calculan una vez por tamaño) */
-export function tomasGuion(area: Area) {
+/** tope del acercamiento del plano general: más cerca, el contorno se sale de la zona segura */
+export const ACERCAR_MAX = 1.22;
+
+/**
+ * Las tomas del guion para un área (se calculan una vez por tamaño). `acercar` agranda el estado en el
+ * plano general (1 = el de siempre, que deja aire alrededor; hasta `ACERCAR_MAX` sigue dentro de la zona).
+ */
+export function tomasGuion(area: Area, acercar = 1) {
   const g = tomaGeneral(area);
-  const estado: TomaGuion = { ...g, foco: { ...g.foco }, giro: 0 };
+  const k = Math.min(ACERCAR_MAX, Math.max(1, acercar));
+  const estado: TomaGuion = { ...g, foco: { ...g.foco }, distancia: g.distancia / k, giro: 0 };
   const protagonistas = PROTAGONISTAS.map(cima);
   const zona = encuadrar(area, [...protagonistas, ...CONSULTAS.map((c) => cimaArco(c.s.destino))], INCLINA.zona, -6, 0.8, 0.62);
   const cache = new Map<string, TomaGuion>();
@@ -111,8 +118,8 @@ export function tomaEn(tomas: ReturnType<typeof tomasGuion>, tc: number): TomaGu
 }
 
 /** la lente del guion en `tc`; (rx, ry) es la inclinación del motor (REPOSO = sin desvío) */
-export function prepararCamaraGuion(area: Area) {
-  const tomas = tomasGuion(area);
+export function prepararCamaraGuion(area: Area, acercar = 1) {
+  const tomas = tomasGuion(area, acercar);
   return (tc: number, rx = REPOSO.rx, ry = REPOSO.ry) => {
     const t = tomaEn(tomas, tc);
     const inclinacion = Math.max(0, t.inclinacion + (rx - REPOSO.rx) * 0.6);
