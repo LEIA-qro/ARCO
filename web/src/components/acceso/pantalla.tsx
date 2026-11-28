@@ -75,7 +75,7 @@ export function PantallaAcceso() {
     guardarSesion(s);
     setSaliendo(true);
     const a = destino(s.rol, r.volver);
-    setTimeout(() => router.replace(a), reduce ? 0 : dur.base * 1000);
+    setTimeout(() => router.push(a), reduce ? 0 : dur.base * 1000);
   }
 
   async function entrarDemo(id: RoleId) {
