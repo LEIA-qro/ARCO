@@ -16,7 +16,7 @@ export function SinPermiso({ sesion, duenos }: { sesion: Sesion; duenos: RolId[]
   return (
     <Bloque
       titulo={dueno ? `Esta vista es de ${dueno.nombre}` : "Esta vista no es de tu rol"}
-      cuerpo={`Estás como ${identidadDe(sesion)}. ${ROLES[sesion.rol].nuncaVe}`}
+      cuerpo={`Estás como ${identidadDe(sesion)}.`}
     >
       <Button nativeButton={false} render={<Link href={inicioDe(sesion.rol)} />}>
         Ir a tu inicio
