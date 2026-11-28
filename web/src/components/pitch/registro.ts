@@ -14,8 +14,9 @@ import { escenas as bloqueo } from "./escenas/bloqueo";
 import { escenas as valor } from "./escenas/valor";
 import { escenas as piloto } from "./escenas/piloto";
 import { escenas as cierre } from "./escenas/cierre";
+import { escenas as ficha } from "./escenas/ficha";
 
-export const POR_MOMENTO: Record<MomentoPitch, readonly Escena[]> = { gancho, problema, "que-es": queEs, solucion, consulta, bloqueo, valor, piloto, cierre };
+export const POR_MOMENTO: Record<MomentoPitch, readonly Escena[]> = { gancho, problema, "que-es": queEs, solucion, consulta, bloqueo, valor, piloto, cierre, ficha };
 
 export const ESCENAS: readonly Escena[] = Object.values(POR_MOMENTO).flat();
 

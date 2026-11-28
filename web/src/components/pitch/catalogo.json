@@ -482,6 +482,20 @@
           "recomendada": false
         }
       ]
+    },
+    {
+      "id": "ficha",
+      "titulo": "Ficha técnica",
+      "ventana": "después del cierre (fuera de los 3:00)",
+      "opciones": [
+        {
+          "id": "ficha-a",
+          "nombre": "Cómo está hecho",
+          "tipo": "datos",
+          "se_ve": "La arquitectura en un plano (SEJUVE pregunta, la dependencia dueña responde con un sí/no firmado, las dos bitácoras, el hub que observa) y el stack con sus logos; abajo, la criptografía en texto corto.",
+          "recomendada": true
+        }
+      ]
     }
   ]
 }
