@@ -226,10 +226,6 @@ export function LoginReal({
             <div className="pointer-events-none absolute top-0 left-0 origin-top-left" style={{ width: mapa / escala, height: vh, transform: `scale(${escala})` }}>
               <div className="absolute inset-x-0 top-0 flex items-start justify-between" style={{ paddingInline: lado, paddingTop: arriba }}>
                 <ArcoLockup className="w-auto shrink-0 text-white" style={{ height: lockup }} />
-                <span className={cn("mt-1 inline-flex shrink-0 items-center gap-1.5 text-sm text-white/65", HALO_MAPA)}>
-                  <span className="size-1.5 rounded-full border border-current" aria-hidden="true" />
-                  Simulación
-                </span>
               </div>
               <p className={cn("absolute max-w-[26rem] text-right text-xs leading-snug text-white/65", HALO_MAPA)} style={{ right: lado, bottom: abajo }}>
                 {ATRIBUCION}
