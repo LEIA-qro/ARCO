@@ -182,7 +182,7 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
         {compact && c.running && <span className="font-mono text-sm text-muted-foreground">recorriendo seq 1 → {entries.at(-1)?.seq ?? 0}</span>}
         {!compact && (
           <span className="text-[15px] text-muted-foreground tabular">
-            {entries.length ? `Bitácora de ${nodeLabel(node)}: ${entries.length} entradas, seq ${entries[0].seq}–${entries.at(-1)!.seq}` : `La bitácora de ${nodeLabel(node)} está vacía.`}
+            {entries.length ? `Bitácora de ${nodeLabel(node)}: ${entries.length} ${entries.length === 1 ? "entrada" : "entradas"}, seq ${entries[0].seq}–${entries.at(-1)!.seq}` : `La bitácora de ${nodeLabel(node)} está vacía.`}
           </span>
         )}
       </div>
