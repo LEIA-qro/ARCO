@@ -9,6 +9,13 @@ The web UI is compiled by CI into the web-build branch. If web/out/ is missing, 
 downloaded from there with git (no Node needed). To get the latest build:
 
     python run_all.py --web
+
+Before a demo, start from clean state (new keys, empty audit logs, new CA, fresh seed):
+
+    python run_all.py --reset
+
+Old audit logs written by earlier versions don't verify (e.g. MISSING_SIGNATURE), so the
+verifier would show BREAK in front of the judges.
 """
 import sys
 
@@ -32,7 +39,7 @@ from urllib.parse import urlparse  # noqa: E402
 
 from common import config, native  # noqa: E402
 from data import keys as node_keys  # noqa: E402
-from pki import make_ca  # noqa: E402
+from pki import make_ca, paths  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 HUB_PORT = urlparse(config.HUB_URL).port
@@ -61,6 +68,29 @@ def fetch_web_build(force: bool) -> None:
     print(f"Web lista en {WEB_OUT}")
 
 
+def tracked_names(folder: Path) -> set[str]:
+    """Top-level names under folder that git tracks (code such as data/seed.py): never deleted."""
+    out = subprocess.run(["git", "ls-files", "--", folder.relative_to(ROOT).as_posix()],
+                         cwd=ROOT, capture_output=True, text=True).stdout
+    names = {Path(line).relative_to(folder.relative_to(ROOT)).parts[0] for line in out.splitlines() if line}
+    return names or {"__init__.py", "keys.py", "seed.py"}
+
+
+def reset_generated(data_dir: Path, pki_dir: Path, keep: set[str]) -> list[str]:
+    """Delete everything generated: node keys, audit logs, witness, authority, seed DBs, CA."""
+    removed = []
+    if data_dir.exists():
+        for item in sorted(data_dir.iterdir()):
+            if item.name in keep or item.name == "__pycache__":
+                continue
+            shutil.rmtree(item) if item.is_dir() else item.unlink()
+            removed.append(item.name)
+    if pki_dir.exists():
+        shutil.rmtree(pki_dir)
+        removed.append(str(pki_dir.name))
+    return removed
+
+
 def main() -> None:
     fetch_web_build(force="--web" in sys.argv)
     ports = {"hub": HUB_PORT, "registry": urlparse(config.REGISTRY_URL).port}
@@ -71,6 +101,10 @@ def main() -> None:
     if taken:
         sys.exit("Puertos ocupados por otro programa: " + ", ".join(taken)
                  + "\nCierra ese programa o cambia el puerto en config/nodes.json.")
+
+    if "--reset" in sys.argv:  # after the port check: nothing of ARCO is running and holding files
+        removed = reset_generated(config.DATA_DIR, paths.pki_dir(), tracked_names(config.DATA_DIR))
+        print("Reset: borrado " + (", ".join(removed) if removed else "nada (ya estaba limpio)"))
 
     if node_keys.ensure():  # node keys + local signed registry (#11); seed reads its policies
         print(f"Llaves de nodo y registro firmado nuevos en {config.DATA_DIR}")
