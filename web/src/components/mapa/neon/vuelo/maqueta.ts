@@ -13,9 +13,22 @@ function poligono(c: CanvasRenderingContext2D, pts: Vec[], color: string | Canva
   c.closePath(); c.fillStyle = color; c.fill();
 }
 
+// El atlas se pinta una vez por página y cada instancia lo copia (varios mapas a la vez en el pitch).
+let atlas: { ciudad: Ciudad; lienzo: HTMLCanvasElement } | null = null;
+
 export function prepararTerreno(canvas: HTMLCanvasElement, ciudad: Ciudad) {
   const res = 2;
   canvas.width = 1000 * res; canvas.height = 1100 * res;
+  if (atlas?.ciudad !== ciudad) {
+    const lienzo = document.createElement("canvas");
+    lienzo.width = canvas.width; lienzo.height = canvas.height;
+    pintarAtlas(lienzo, ciudad, res);
+    atlas = { ciudad, lienzo };
+  }
+  canvas.getContext("2d")!.drawImage(atlas.lienzo, 0, 0);
+}
+
+function pintarAtlas(canvas: HTMLCanvasElement, ciudad: Ciudad, res: number) {
   const c = canvas.getContext("2d")!;
   c.scale(res, res);
   const borde = new Path2D(CONTORNO);
