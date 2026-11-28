@@ -203,12 +203,39 @@ export function AuditoriaView() {
   );
 }
 
+/** Con varias bitácoras, las rotas primero; luego las que no tienen punto de control y al final las íntegras. */
+const ORDEN: Record<Veredicto["estado"], number> = { ruptura: 0, encadenada: 1, integra: 2 };
+
+/** "1 con ruptura · 3 íntegras", con el vocabulario de los titulares. */
+function Resumen({ bitacoras }: { bitacoras: RevisionBitacora[] }) {
+  const cuantas = (e: Veredicto["estado"]) => bitacoras.filter((x) => x.v.estado === e).length;
+  const partes = [
+    { n: cuantas("ruptura"), una: "con ruptura", varias: "con ruptura", color: "text-blocked" },
+    { n: cuantas("encadenada"), una: "encadenada", varias: "encadenadas", color: "" },
+    { n: cuantas("integra"), una: "íntegra", varias: "íntegras", color: "text-ok" },
+  ].filter((p) => p.n);
+  return (
+    <h2 className="text-[17px] font-semibold">
+      {partes.map((p, i) => (
+        <Fragment key={p.una}>
+          {i > 0 && <span className="font-normal text-muted-foreground"> · </span>}
+          <span className={p.color}>
+            {p.n} {p.n === 1 ? p.una : p.varias}
+          </span>
+        </Fragment>
+      ))}
+    </h2>
+  );
+}
+
 function Resultado({ rev }: { rev: Revision }) {
   const varias = rev.bitacoras.length > 1;
+  const bitacoras = varias ? [...rev.bitacoras].sort((a, b) => ORDEN[a.v.estado] - ORDEN[b.v.estado]) : rev.bitacoras;
   return (
     <div className="flex flex-col gap-8">
       <section aria-label="Cadena" className="flex flex-col gap-4">
-        {rev.bitacoras.map((x) => (
+        {varias && <Resumen bitacoras={rev.bitacoras} />}
+        {bitacoras.map((x) => (
           <VeredictoBitacora key={x.b.archivo} x={x} titulo={varias ? (x.b.nodo ? nodeLabel(x.b.nodo) : x.b.archivo) : null} />
         ))}
       </section>
