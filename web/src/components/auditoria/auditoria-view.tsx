@@ -4,10 +4,9 @@
  * sin red: SHA-256 del zip y de cada archivo, el hash recalculado y el encadenado de cada entrada,
  * y el último punto de control contra la bitácora. Del contenido de las filas solo queda si su hash cuadró.
  */
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useId, useRef, useState } from "react";
-import { ArrowLeft, Check, Copy, FileArchive, LogOut, X } from "lucide-react";
+import { Check, Copy, FileArchive, LogOut, X } from "lucide-react";
 import { ArcoGlyph } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -20,13 +19,12 @@ import { IdentidadChip } from "@/components/panel/shell/identidad";
 import { nodeLabel } from "@/lib/arco/labels";
 import { PaqueteInvalido, bitacorasDe, compararPunto, puntosDe, ultimoPunto, veredicto, verificarEncadenado, type Bitacora, type ResultadoCadena, type ResultadoPunto, type Veredicto } from "@/lib/auditoria/cadena";
 import { ZipInvalido, leerZip } from "@/lib/auditoria/unzip";
-import { rutaCambioRol } from "@/lib/sesion/navegacion";
 import { cerrarSesion, useSesion } from "@/lib/sesion/sesion";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------- marco
 
-/** Encabezado propio, sin el shell del funcionario: marca, volver al acceso (demo), identidad y Salir. La guarda decide quién entra. */
+/** Encabezado propio, sin el shell del funcionario: marca, identidad (su menú lleva al selector de roles en demo) y Salir. La guarda decide quién entra. */
 export function AuditoriaMarco({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const sesion = useSesion();
@@ -38,12 +36,7 @@ export function AuditoriaMarco({ children }: { children: React.ReactNode }) {
           <span className="text-[17px] font-semibold tracking-[-0.01em]">Auditoría</span>
           {sesion && (
             <div className="ml-auto flex min-w-0 items-center gap-0 sm:gap-1.5">
-              {rutaCambioRol(sesion) && (
-                <Button variant="ghost" size="sm" className="h-8 gap-1.5" nativeButton={false} render={<Link href={rutaCambioRol(sesion)!} />}>
-                  <ArrowLeft className="size-4" aria-hidden />
-                  <span className="max-sm:sr-only">Cambiar de rol (demo)</span>
-                </Button>
-              )}
+              {/* cambiar de rol (demo) está en el menú del chip: "Ir al selector de roles" */}
               <IdentidadChip />
               <Button
                 variant="ghost"
