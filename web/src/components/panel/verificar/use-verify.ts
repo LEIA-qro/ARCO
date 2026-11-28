@@ -10,7 +10,8 @@ import { CUSTODIANS, maskCurp, PURPOSE, verifyApplicant, VerifyFailed, type Cust
 import { addTramite, markReview, type TramiteSummary } from "../lib/panel-state";
 
 export type Field = "folio" | "curp" | "cuenta";
-export type Step = 0 | 1 | 2 | 3; // 0 nada · 1 sellada · 2 enviada · 3 contestada
+/** 0 nada · 1 enviada (esperando) · 3 contestada. El 2 ya no se usa: el avance no se mide. */
+export type Step = 0 | 1 | 2 | 3;
 
 export interface Row {
   custodian: CustodianId;
@@ -62,6 +63,9 @@ export interface VerifyController {
   tramiteId: string | null;
   reviewMarked: boolean;
   pressing: boolean;
+  /** programa con el que se pregunta (de `sesion.purpose_codes`); null = la cuenta no tiene ninguno */
+  purpose: string | null;
+  setPurpose(p: string | null): void;
   setField(f: Field, v: string): void;
   newFolio(): void;
   submit(): Promise<void>;
@@ -87,6 +91,13 @@ export function useVerify(): VerifyController {
   const [tramiteId, setTramiteId] = useState<string | null>(null);
   const [reviewMarked, setReviewMarked] = useState(false);
   const [pressing, setPressing] = useState(false);
+  // el escenario no tiene sesión de operador: pregunta con el programa de SEJUVE
+  const [purpose, setPurposeState] = useState<string | null>(PURPOSE);
+  const purposeRef = useRef<string | null>(PURPOSE);
+  const setPurpose = useCallback((p: string | null) => {
+    purposeRef.current = p;
+    setPurposeState(p);
+  }, []);
   const vals = useRef({ folio, curp, cuenta });
   vals.current = { folio, curp, cuenta };
   const busy = useRef(false);
@@ -112,6 +123,8 @@ export function useVerify(): VerifyController {
 
   const submit = useCallback(async () => {
     if (busy.current) return;
+    const purpose_code = purposeRef.current;
+    if (!purpose_code) return;
     if (!validate()) return;
     busy.current = true;
     const { folio, curp, cuenta } = vals.current;
@@ -126,12 +139,10 @@ export function useVerify(): VerifyController {
       current = current.map((r) => (r.custodian === c ? { ...r, ...patch } : r));
       setRows(current);
     };
-    const t = setTimeout(() => CUSTODIANS.forEach((c) => update(c, { step: 2 })), 320);
     try {
-      await verifyApplicant({ folio, purpose_code: PURPOSE, curp, cuenta_cea: cuenta || null }, (c, o) => {
+      await verifyApplicant({ folio, purpose_code, curp, cuenta_cea: cuenta || null }, (c, o) => {
         update(c, { step: 3, outcome: o });
       });
-      clearTimeout(t);
       const sum = summarize(current);
       setSummary(sum);
       const masked = maskCurp(curp);
@@ -152,7 +163,6 @@ export function useVerify(): VerifyController {
       });
       setPhase("listo");
     } catch (e) {
-      clearTimeout(t);
       setRows([]);
       if (e instanceof VerifyFailed) {
         if (e.failure.kind === "forma") {
@@ -220,6 +230,8 @@ export function useVerify(): VerifyController {
     tramiteId,
     reviewMarked,
     pressing,
+    purpose,
+    setPurpose,
     setField,
     newFolio: () => setField("folio", newFolio()),
     submit,
