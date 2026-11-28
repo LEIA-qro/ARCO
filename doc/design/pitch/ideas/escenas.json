@@ -1145,6 +1145,71 @@
           ],
           "elegida_por": [],
           "recomendada": false
+        },
+        {
+          "id": "piloto-g",
+          "nombre": "Años y calle",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes. La cifra de X-Road con 1,345 marcas, una por año laboral; luego una calle a la que las dependencias se enganchan una por una, cada conector encima de su sistema.",
+          "pasa": [
+            "Cuenta la cifra y se encienden las marcas",
+            "Bajan los conectores uno por uno; las que ya están siguen preguntando"
+          ],
+          "pieza_real": "conector de que-es-c",
+          "costo": "medio",
+          "riesgo": "Seis recintos en fila: los nombres largos van en dos renglones.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "piloto-h",
+          "nombre": "El mismo plano",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes sobre un solo plano. De lejos, un país entero conectado y la cifra de X-Road; la cámara baja a un edificio, el conector se monta encima, y se aleja a la cuadra donde se suman una por una.",
+          "pasa": [
+            "El país conectado y la cifra",
+            "La cámara baja a Registro Civil y se monta el conector",
+            "Se aleja: SEJUVE, CEA y Finanzas se suman"
+          ],
+          "pieza_real": "conector de que-es-c, en planta",
+          "costo": "alto",
+          "riesgo": "El plano de lejos es de Estonia y el de cerca de Querétaro: se dice con el rótulo «Esquema».",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "piloto-i",
+          "nombre": "Cifra y cuenta",
+          "tipo": "datos",
+          "se_ve": "Dos partes, solo tipografía. La cifra de X-Road enorme; se encoge a la esquina y entra otra cuenta: dependencias conectadas, que sube mientras el conector cae sobre el renglón de cada una.",
+          "pasa": [
+            "Sube la cifra, signo por signo",
+            "La cifra a la esquina; la lista se conecta una por una y la cuenta sube"
+          ],
+          "pieza_real": "ninguna",
+          "costo": "bajo",
+          "riesgo": "La cuenta de cuatro es la de la demo: lleva rótulo «Ejemplo».",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "piloto-j",
+          "nombre": "La retícula",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes sobre una retícula. Un país con todas las casillas encendidas y la cifra de X-Road; se apaga, se acerca a doce casillas con nombre y se encienden una por una, el conector encima de cada sistema.",
+          "pasa": [
+            "La cifra y la retícula encendida",
+            "Se apaga, se acerca y se encienden cuatro"
+          ],
+          "pieza_real": "ninguna",
+          "costo": "medio",
+          "riesgo": "Sin frase en la parte 2: el «encima» depende de que se lea el conector sobre el borde.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
         }
       ],
       "porque": "Tres pantallas simples que siguen la voz palabra por palabra; las siluetas se leen en medio segundo sin inventar geografía.",

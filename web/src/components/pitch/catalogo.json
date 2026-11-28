@@ -403,6 +403,34 @@
           "tipo": "mundo",
           "se_ve": "El mapa del estado con un municipio de cada cinco iluminado o teñido al 21 %.",
           "recomendada": false
+        },
+        {
+          "id": "piloto-g",
+          "nombre": "Años y calle",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes. La cifra de X-Road con 1,345 marcas, una por año laboral; luego una calle a la que las dependencias se enganchan una por una, cada conector encima de su sistema.",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-h",
+          "nombre": "El mismo plano",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes sobre un solo plano. De lejos, un país entero conectado y la cifra de X-Road; la cámara baja a un edificio, el conector se monta encima, y se aleja a la cuadra donde se suman una por una.",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-i",
+          "nombre": "Cifra y cuenta",
+          "tipo": "datos",
+          "se_ve": "Dos partes, solo tipografía. La cifra de X-Road enorme; se encoge a la esquina y entra otra cuenta: dependencias conectadas, que sube mientras el conector cae sobre el renglón de cada una.",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-j",
+          "nombre": "La retícula",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes sobre una retícula. Un país con todas las casillas encendidas y la cifra de X-Road; se apaga, se acerca a doce casillas con nombre y se encienden una por una, el conector encima de cada sistema.",
+          "recomendada": false
         }
       ]
     },
