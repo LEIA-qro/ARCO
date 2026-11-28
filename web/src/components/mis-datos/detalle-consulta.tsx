@@ -1,5 +1,5 @@
 "use client";
-/** Paso 3: una consulta completa, en pantalla propia, y debajo qué puede hacer la persona. */
+/** Paso 3: una consulta completa, en pantalla propia, y debajo qué puede hacer la persona (denunciarla, entre otras). */
 import { ChevronLeft } from "lucide-react";
 import { forwardRef } from "react";
 import { cn } from "cn";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { contactoDe } from "@/lib/rastreador/contactos";
 import { nodeLabel } from "@/lib/arco/labels";
 import { T, fechaLegible, frase } from "@/lib/rastreador/textos";
+import type { AcuseDenuncia } from "@/lib/rastreador/denuncia";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
 import { BOTON_TEXTO, TITULO } from "./estilos";
 import { QuePuedoHacer } from "./que-puedo-hacer";
@@ -24,11 +25,16 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
 interface Props {
   consulta: ConsultaCiudadana;
   curpMascara: string;
+  acuse: AcuseDenuncia | null;
+  /** hay una denuncia a medias de esta consulta: "No reconozco" se abre */
+  conBorrador: boolean;
   onAtras: () => void;
   onSalir: () => void;
+  onDenunciar: () => void;
+  onVerAcuse: () => void;
 }
 
-export const DetalleConsulta = forwardRef<HTMLHeadingElement, Props>(function DetalleConsulta({ consulta: c, curpMascara, onAtras, onSalir }, tituloRef) {
+export const DetalleConsulta = forwardRef<HTMLHeadingElement, Props>(function DetalleConsulta({ consulta: c, curpMascara, acuse, conBorrador, onAtras, onSalir, onDenunciar, onVerAcuse }, tituloRef) {
   const f = frase(c);
   const pregunta = c.pregunta.charAt(0).toUpperCase() + c.pregunta.slice(1);
   return (
@@ -64,7 +70,7 @@ export const DetalleConsulta = forwardRef<HTMLHeadingElement, Props>(function De
         <h2 id="md-que-hacer" className="text-xl font-semibold tracking-[-0.01em] text-foreground">
           {T.queHacer}
         </h2>
-        <QuePuedoHacer consulta={c} />
+        <QuePuedoHacer consulta={c} acuse={acuse} onDenunciar={onDenunciar} onVerAcuse={onVerAcuse} abrirNoReconozco={conBorrador || !!acuse} />
       </section>
     </div>
   );
