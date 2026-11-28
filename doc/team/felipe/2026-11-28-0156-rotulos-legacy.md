@@ -41,3 +41,21 @@ No aplica.
 - Felipe decide cuál estilo se queda. Si se queda el anterior, definir si el pin dice "FINANZAS" o "SECRETARÍA DE FINANZAS".
 - En la portada a 1366 el rótulo de Registro Civil y el de Finanzas a veces caen debajo del pin, sobre su edificio encendido (no caben a la derecha y a la izquierda está la curva).
 - No se revisó el movimiento en vivo (solo instantes fijos): falta ver que los rótulos no brinquen durante el vuelo.
+
+## Actualización 02:20: sin contorno, cuatro variantes por URL
+A Felipe no le gustó el borde oscuro alrededor del texto (ni el halo de 6 px del anterior ni el trazo de la maqueta). Se quitó y quedó conmutables por URL en `neon/vuelo/halo.ts`, para los dos estilos y los dos modos, también en "FIRMADO" / "RECHAZÓ":
+- `?halo=sombra` (por omisión): sin trazo; sombra difusa en dos pasadas (13 px ×3 y 4 px ×2, color `#04080b`).
+- `?halo=placa`: placa redondeada `#070b0f` al 64 %, relleno 7×4 px, radio 7, sin borde.
+- `?halo=velo`: degradado radial oscuro detrás del rótulo, sin forma de placa.
+- `?halo=ninguno`: texto a secas. `?halo=trazo`: el contorno original de cada estilo, como referencia (con `rotulos=neon&halo=trazo` la captura del pitch es idéntica byte a byte a la original).
+
+Decisiones:
+- La sombra se pinta una vez por texto (clave: fuente, interletra, línea base, dpr, texto) a un lienzo chico y cada cuadro se copia con `drawImage`; el texto va encima con `fillText`, nítido. No se guarda mientras la fuente no carga.
+- Primero se pintan todos los fondos y después todos los textos, para que una placa no tape la sigla vecina.
+
+Medición (Brave sin ventana, 1366×768, `/acceso/?movimiento=completo`, 360 cuadros): 16.67 ms de media, p95 16.70, 0 cuadros de más de 20 ms con `ninguno`, `trazo`, `sombra` y `placa` (la corrida de `velo` no dio lectura). En una prueba sintética con rasterizado por software, 17 rótulos cuestan ~0.75 ms por cuadro tanto con `shadowBlur` directo como con la caché: ahí la caché no se nota; no se pudo medir con GPU real.
+
+```
+<scratchpad>/neon/rotulos/fotos-halo.sh    # sombra, placa, velo, ninguno: portada bloqueo y firmado, login t=20, pitch bloqueo-b t=6 a 1366; portada bloqueo a 1920
+cd web && npx tsc --noEmit && npm test && npm run build
+```

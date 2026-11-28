@@ -17,6 +17,7 @@ import type { Area } from "../../camara";
 import { cajaDe, colocar, type Caja, type Colocado, type Rotulo } from "../../rotulos";
 import { SEDES, type Lado } from "../../sedes";
 import type { Marca } from "./escena";
+import { escribir, fondoRotulo } from "./halo";
 import { SEDES_VUELO, type SedeVuelo } from "./sedes-vuelo";
 
 /**
@@ -37,7 +38,8 @@ const papelDe = (id: SedeVuelo): Papel => PAPEL[id] ?? "presencia";
 
 /** colores del tema oscuro del mapa anterior (la maqueta neon siempre es oscura) */
 const TINTA = { fuerte: "#F3F4F5", presencia: "#AAB3BE", halo: "#17181A" } as const;
-const HALO = 6;
+/** ancho del contorno original (solo con `?halo=trazo`) */
+const HALO_LEGACY = 6;
 const INTERLETRA = 0.01;
 
 const LADOS_DEFECTO: readonly Lado[] = ["der", "arriba", "abajo", "izq"];
@@ -87,9 +89,6 @@ export function rotularLegacy(c: CanvasRenderingContext2D, pines: PinRotulado[],
   const local = (q: { x: number; y: number }) => ({ x: q.x, y: q.y - y0 });
   c.save();
   c.textBaseline = "alphabetic";
-  c.lineJoin = "round";
-  c.lineWidth = HALO;
-  c.strokeStyle = TINTA.halo;
 
   const fuente = (f: number, sub = false) => {
     c.font = "600 " + f + "px " + (sub ? memoria.sans : font);
@@ -141,29 +140,33 @@ export function rotularLegacy(c: CanvasRenderingContext2D, pines: PinRotulado[],
 
   const cajas: Caja[] = [];
   memoria.lado.clear();
-  rotulos.forEach((r, i) => {
-    const p = colocados.get(r.id);
-    if (!p) return;
-    const { marca: n } = pines[i];
-    const lado = ladoDe(p, r);
-    if (lado) memoria.lado.set(n.id, lado);
-    const x = p.x, y = p.y + y0;
-    c.globalAlpha = n.tenue ?? 1;
-    c.textAlign = p.anchor === "start" ? "left" : p.anchor === "end" ? "right" : "center";
-    fuente(r.f);
-    c.strokeText(r.texto, x, y);
-    c.fillStyle = papelDe(n.id) === "presencia" ? TINTA.presencia : TINTA.fuerte;
-    c.fillText(r.texto, x, y);
-    if (r.sub && n.sub) {
-      fuente(r.sub.f, true);
-      const ys = y + r.sub.f * 1.25;
-      c.strokeText(r.sub.texto, x, ys);
-      c.fillStyle = n.sub.color;
-      c.fillText(r.sub.texto, x, ys);
-    }
-    const caja = cajaDe2(r, p);
-    cajas.push({ ...caja, y0: caja.y0 + y0, y1: caja.y1 + y0 });
-  });
+  const trazo = { ancho: HALO_LEGACY, color: TINTA.halo };
+  // primero todos los fondos (placa o velo) y después todos los textos: ningún fondo tapa una sigla vecina
+  for (const texto of [false, true]) {
+    rotulos.forEach((r, i) => {
+      const p = colocados.get(r.id);
+      if (!p) return;
+      const { marca: n } = pines[i];
+      const x = p.x, y = p.y + y0;
+      c.globalAlpha = n.tenue ?? 1;
+      if (!texto) {
+        const w = ancho(r), x0 = p.anchor === "end" ? x - w : p.anchor === "middle" ? x - w / 2 : x;
+        fondoRotulo(c, { x0, x1: x0 + w, y0: y - r.f * 0.78, y1: y + (r.sub ? r.sub.f * 1.25 : 0) + r.f * 0.12 });
+        return;
+      }
+      const lado = ladoDe(p, r);
+      if (lado) memoria.lado.set(n.id, lado);
+      c.textAlign = p.anchor === "start" ? "left" : p.anchor === "end" ? "right" : "center";
+      fuente(r.f);
+      escribir(c, r.texto, x, y, r.f, papelDe(n.id) === "presencia" ? TINTA.presencia : TINTA.fuerte, trazo);
+      if (r.sub && n.sub) {
+        fuente(r.sub.f, true);
+        escribir(c, r.sub.texto, x, y + r.sub.f * 1.25, r.sub.f, n.sub.color, trazo);
+      }
+      const caja = cajaDe2(r, p);
+      cajas.push({ ...caja, y0: caja.y0 + y0, y1: caja.y1 + y0 });
+    });
+  }
   c.restore();
   return cajas;
 }

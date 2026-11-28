@@ -6,6 +6,7 @@ import { pintarCanto, pintarCiudad2D, prepararTerreno } from "./maqueta";
 import { prepararCiudad, type Ciudad } from "./urbanismo";
 import { prepararVolumenes } from "./volumenes";
 import { prepararCamara, mezclar as mezcla, type Lente } from "./camara";
+import { escribir, fondoRotulo } from "./halo";
 import { rotularLegacy, rotulosLegacy, type PinRotulado } from "./rotulos-legacy";
 import { crearRecorrido, elevacion, iluminacion, progreso, relieve, suave, VUELO, type EstadoLuz, type Vuelo } from "./partitura";
 
@@ -185,18 +186,13 @@ export function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area
         c.lineTo(x, y - Math.sign(dy) * (f / 2 + 2));
         c.stroke();
       }
-      c.lineWidth = 3;
-      c.lineJoin = "round";
-      c.strokeStyle = "#0b151de0";
-      c.strokeText(SEDES_VUELO[n.id].rotulo, x, y);
-      c.fillStyle = "#e0e7ed";
-      c.fillText(SEDES_VUELO[n.id].rotulo, x, y);
+      const trazo = { ancho: 3, color: "#0b151de0" };
+      fondoRotulo(c, { x0: x - w / 2, x1: x + w / 2, y0: y - f / 2, y1: y + f / 2 + extra });
+      escribir(c, SEDES_VUELO[n.id].rotulo, x, y, f, "#e0e7ed", trazo);
       if (n.sub) {
         const ys = y + f / 2 + 2 + fs / 2;
         c.font = "600 " + fs + "px " + font;
-        c.strokeText(n.sub.texto, x, ys);
-        c.fillStyle = n.sub.color;
-        c.fillText(n.sub.texto, x, ys);
+        escribir(c, n.sub.texto, x, ys, fs, n.sub.color, trazo);
       }
       break;
     }
