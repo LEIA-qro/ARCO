@@ -39,7 +39,7 @@ export const CONTACTOS: Record<NodeId, ContactoDependencia> = {
   },
   finanzas: {
     nombre: "Secretaría de Finanzas",
-    unidad: "Unidad de Transparencia de Finanzas",
+    unidad: "Unidad de Transparencia de la Secretaría de Finanzas",
     contacto: null,
     plazo: null,
   },
