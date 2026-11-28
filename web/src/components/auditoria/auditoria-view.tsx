@@ -229,16 +229,33 @@ function Resultado({ rev }: { rev: Revision }) {
   );
 }
 
+/** "Falta la entrada 10" · "Faltan las entradas 10 y 11" · "Faltan las entradas 10 a 12" (las que faltan siempre son seguidas). */
+function faltanEntradas(desde: number, hasta: number): string {
+  if (desde === hasta) return `Falta la entrada ${desde}`;
+  return `Faltan las entradas ${desde} ${hasta === desde + 1 ? "y" : "a"} ${hasta}`;
+}
+
+/** En las frases se dice "entrada N"; "seq" queda para los rótulos (titular y punto de control), como en el archivo. */
+function porQue({ v, cadena, punto }: RevisionBitacora): string {
+  if (v.ok) return cadena.revisadas ? "Cada entrada apunta al hash de la anterior." : "La bitácora no tiene entradas.";
+  if (!cadena.ok) {
+    const { ruptura: r, faltan, motivo } = cadena;
+    const hueco = faltan.length ? faltanEntradas(faltan[0], faltan[faltan.length - 1]) : null;
+    if (motivo === "orden") return `La entrada ${r} está repetida o fuera de orden.`;
+    if (motivo === "hueco") return `${hueco} en la numeración.`;
+    return hueco ? `${hueco}, y la entrada ${r} no apunta al hash de la anterior.` : `La entrada ${r} no apunta al hash de la anterior.`;
+  }
+  if (!punto || punto.estado === "coincide") return "";
+  const seq = punto.punto.seq;
+  if (punto.estado === "distinto") return `La entrada ${seq} tiene otro hash que el del punto de control.`;
+  // se cortó el final: el punto de control conoce entradas que la bitácora ya no trae
+  if (seq > cadena.ultimo) return `${faltanEntradas(cadena.ultimo + 1, seq)}: el punto de control registró la ${seq} y la bitácora ${cadena.revisadas ? `termina en la ${cadena.ultimo}` : "está vacía"}.`;
+  return `El punto de control registró la entrada ${seq} y la bitácora ya no la tiene.`;
+}
+
 function VeredictoBitacora({ x, titulo }: { x: RevisionBitacora; titulo: string | null }) {
   const { v, cadena, punto } = x;
-  let porque: string;
-  if (v.ok) porque = cadena.revisadas ? "Cada entrada apunta al hash de la anterior." : "La bitácora no tiene entradas.";
-  else if (v.por === "cadena" && !cadena.ok)
-    porque =
-      cadena.motivo === "orden"
-        ? `El seq ${cadena.ruptura} está repetido o fuera de orden.`
-        : `${cadena.faltan.length ? `Falta la entrada ${cadena.faltan.join(", ")}: ` : ""}la ${cadena.ruptura} no apunta al hash de la anterior.`;
-  else porque = punto?.estado === "distinto" ? `La entrada ${punto.punto.seq} tiene otro hash que el del punto de control.` : `El punto de control registró la seq ${punto?.punto.seq} y la bitácora ya no la tiene.`;
+  const porque = porQue(x);
   return (
     <div role="status" className={cn("border-l-4 py-1 pl-5", v.ok ? "border-ok" : "border-blocked")}>
       {titulo && <p className="text-sm font-medium text-muted-foreground">{titulo}</p>}
@@ -249,7 +266,7 @@ function VeredictoBitacora({ x, titulo }: { x: RevisionBitacora; titulo: string 
           ? "El paquete no trae punto de control."
           : punto.estado === "coincide"
             ? `Último punto de control: seq ${punto.punto.seq}, coincide${punto.posteriores ? ` (${punto.posteriores} ${punto.posteriores === 1 ? "entrada posterior" : "entradas posteriores"})` : " con la última entrada"}.`
-            : `Último punto de control: seq ${punto.punto.seq}, no coincide.`}
+            : `Último punto de control: seq ${punto.punto.seq}, ${punto.estado === "falta" ? "falta en la bitácora" : "con otro hash"}.`}
       </p>
     </div>
   );
