@@ -15,7 +15,9 @@ import { FIRMANTE_LABELS, useSesion } from "@/lib/sesion/sesion";
 import { cn } from "@/lib/utils";
 import { Desfase } from "../shell/desfase";
 
-const CAMPOS: Record<PoliticaFirmada["subject_fields"][number], string> = { curp: "CURP", cuenta_cea: "Número de cuenta CEA" };
+const CAMPOS: Record<PoliticaFirmada["subject_fields"][number], string> = { curp: "CURP", cuenta_cea: "número de cuenta CEA" };
+
+const Y = new Intl.ListFormat("es", { type: "conjunction" });
 
 const fecha = (s: number) => new Date(s * 1000).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 
@@ -50,11 +52,13 @@ function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
   const firmaron = firmantesDeConfig();
   if (!grupo) return <p className="text-[15px] font-medium text-blocked">{nodeLabel(p.custodian)} no tiene grupo de firmantes: la política se rechaza.</p>;
   const n = grupo.filter((f) => firmaron.includes(f)).length;
-  const mia = yo && grupo.includes(yo) ? firmaron.includes(yo) : null;
+  const enGrupo = yo !== null && grupo.includes(yo);
+  const mia = enGrupo ? firmaron.includes(yo) : null;
   return (
     <div className="space-y-2">
       <p className="text-[15px] font-semibold">
-        {n} de {grupo.length} · {n >= QUORUM_MINIMO ? <span className="text-ok">quórum completo</span> : <span className="text-blocked">sin quórum</span>}
+        {n} de {grupo.length} <span className="font-normal text-muted-foreground">(mínimo {QUORUM_MINIMO})</span> ·{" "}
+        {n >= QUORUM_MINIMO ? <span className="text-ok">quórum completo</span> : <span className="text-blocked">sin quórum</span>}
       </p>
       <ul className="flex flex-wrap gap-1.5">
         {grupo.map((f) => {
@@ -65,7 +69,9 @@ function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
               className={cn(
                 "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-sm",
                 ok ? "border-ok/40 text-ok" : "border-dashed text-muted-foreground",
-                f === yo && "border-foreground font-semibold text-foreground ring-1 ring-foreground",
+                // La propia se marca con peso y borde del mismo color de su estado (verde = firmada), sin
+                // anillo: el anillo se confundía con el foco y tapaba el verde.
+                f === yo && "border-current font-semibold",
               )}
             >
               {ok ? <Check className="size-3.5" /> : <CircleDashed className="size-3.5" />}
@@ -76,6 +82,7 @@ function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
         })}
       </ul>
       {mia !== null && <p className={cn("text-sm font-medium", mia ? "text-ok" : "text-signal-ink")}>Tú: {mia ? "firmada" : "pendiente"}</p>}
+      {yo && !enGrupo && <p className="text-sm text-muted-foreground">Tú: no eres de este grupo</p>}
     </div>
   );
 }
@@ -175,12 +182,19 @@ export function PoliticasView() {
   const yo = sesion?.rol === "firmante" ? sesion.firmante : null;
   const dep = sesion?.dependencia ?? null;
   const lista = yo ? CONFIG_FIRMADA.policies : dep ? politicasDe(dep) : [];
-  const firmaron = firmantesDeConfig().map((f) => FIRMANTE_LABELS[f]);
+  const firmaron = firmantesDeConfig();
+  // Quién no ha firmado: todo el que está en algún grupo de quórum y no aparece en las firmas.
+  const sinFirmar = [...new Set(Object.values(QUORUM).flat())].filter((f) => !firmaron.includes(f));
+  const nombres = (fs: FirmanteId[]) => Y.format(fs.map((f) => FIRMANTE_LABELS[f]));
   return (
     <div className="space-y-6 px-5 py-6 md:px-8 md:py-8">
       <section className="space-y-3">
         <Vigencia />
-        {yo && <p className="text-[15px] text-muted-foreground">Firmada por {firmaron.join(" y ")}.</p>}
+        {yo && (
+          <p className="text-[15px] text-muted-foreground">
+            Firmada por {nombres(firmaron)}.{sinFirmar.length > 0 && ` Sin firmar: ${nombres(sinFirmar)}.`}
+          </p>
+        )}
         {yo && <TuFirma yo={yo} />}
         <Desfase id="config-estatica" />
       </section>
