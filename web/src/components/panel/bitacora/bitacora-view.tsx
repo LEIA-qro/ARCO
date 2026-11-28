@@ -2,14 +2,12 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, CornerDownRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { groupTransactions } from "@/lib/arco/derive";
-import { isoLabel, nodeLabel, purposeLabel, reasonLabel } from "@/lib/arco/labels";
+import { nodeLabel, purposeLabel, reasonLabel } from "@/lib/arco/labels";
 import type { AuditEntry } from "@/lib/arco/types";
 import { IsoControlList } from "../evidencia/evidence";
 import { fmtHora, usePanelEvents } from "../lib/hooks";
@@ -64,7 +62,7 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
   const seen = useRef<Set<number> | null>(null);
   if (seen.current === null && entries.length) seen.current = new Set(entries.map((e) => e.seq));
 
-  const rows = useMemo(() => {
+  const matched = useMemo(() => {
     const qq = q.trim().toLowerCase();
     return [...entries]
       .reverse()
@@ -82,9 +80,9 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
           if (!hay.includes(qq)) return false;
         }
         return true;
-      })
-      .slice(0, 200);
+      });
   }, [entries, filter, q, iso, isoByTx]);
+  const rows = matched.slice(0, 200);
 
   const selTx = sel && txOf(sel) ? txs.find((t) => t.tx_id === txOf(sel)) ?? null : null;
   const hub = getPanelStore().source === "hub";
@@ -109,7 +107,10 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
                 {iso} ✕
               </button>
             )}
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar tx_id, seudónimo o hash" className="ml-auto h-9 w-64 font-mono text-sm" aria-label="Buscar en la bitácora" />
+            <span className="ml-auto font-mono text-sm text-muted-foreground tabular">
+              {matched.length} de {entries.length}
+            </span>
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="tx_id, seudónimo o hash" className="h-9 w-60 font-mono text-sm" aria-label="Buscar en la bitácora" />
           </div>
           <div className="overflow-x-auto rounded-lg border">
             <Table className="text-[13px]">
@@ -123,19 +124,16 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
                   <TableHead>Motivo</TableHead>
                   <TableHead className="hidden lg:table-cell">Funcionario</TableHead>
                   <TableHead className="hidden 2xl:table-cell">Seudónimo</TableHead>
-                  <TableHead className="hidden xl:table-cell">Controles</TableHead>
                   <TableHead>Hash</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((e) => {
                   const fresh = seen.current !== null && !seen.current.has(e.seq) && !reduce;
-                  const t = txOf(e);
                   const reason = "reason" in e ? e.reason : null;
                   return (
                     <motion.tr
                       key={e.seq}
-                      layout={fresh ? "position" : false}
                       initial={fresh ? { backgroundColor: "var(--accent)" } : false}
                       animate={{ backgroundColor: "rgba(0,0,0,0)" }}
                       transition={{ duration: 0.7 }}
@@ -152,40 +150,20 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
                       <TableCell>{peerOf(e) ? nodeLabel(peerOf(e)) : "—"}</TableCell>
                       <TableCell>
                         <DecisionBadge e={e} />
-                        {alertOf(e) && <span className="ml-1.5 rounded-sm bg-signal px-1 font-mono text-[10px] font-semibold text-brand uppercase">alerta</span>}
+                        {alertOf(e) && <span className="ml-1.5 rounded-sm bg-signal px-1 font-mono text-[10px] font-semibold text-signal-foreground uppercase">alerta</span>}
                       </TableCell>
-                      <TableCell className="max-w-[16rem] truncate">
-                        {reason ? (
-                          <>
-                            {reasonLabel(reason)} <span className="font-mono text-[11px] text-muted-foreground">{reason}</span>
-                          </>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
+                      <TableCell className="max-w-[14rem] truncate" title={reason ? reasonLabel(reason) : undefined}>
+                        {reason ? reasonLabel(reason) : <span className="text-muted-foreground">—</span>}
                       </TableCell>
                       <TableCell className="hidden font-mono lg:table-cell">{"officer_ref" in e && e.officer_ref ? e.officer_ref : "—"}</TableCell>
                       <TableCell className="hidden font-mono 2xl:table-cell">{"subject_pseudonym" in e ? `${e.subject_pseudonym.slice(0, 10)}…` : "—"}</TableCell>
-                      <TableCell className="hidden xl:table-cell">
-                        <span className="flex gap-1">
-                          {(t ? isoByTx.get(t) ?? [] : []).slice(0, 3).map((c) => (
-                            <Tooltip key={c}>
-                              <TooltipTrigger render={<span />}>
-                                <Badge variant="outline" className="font-mono text-[10px]">
-                                  {c}
-                                </Badge>
-                              </TooltipTrigger>
-                              <TooltipContent>{isoLabel(c)}</TooltipContent>
-                            </Tooltip>
-                          ))}
-                        </span>
-                      </TableCell>
                       <TableCell className="font-mono text-muted-foreground">{e.hash.slice(0, 8)}</TableCell>
                     </motion.tr>
                   );
                 })}
                 {rows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={10} className="py-10 text-center text-muted-foreground">
+                    <TableCell colSpan={9} className="py-10 text-center text-muted-foreground">
                       {entries.length ? "Nada con ese filtro." : hub ? "Cargando la bitácora del nodo…" : "La bitácora está vacía."}
                     </TableCell>
                   </TableRow>
@@ -193,7 +171,6 @@ export function BitacoraView({ node = "sejuve" }: { node?: LedgerNode }) {
               </TableBody>
             </Table>
           </div>
-          <p className="mt-2 font-mono text-xs text-muted-foreground">{entries.length} entradas</p>
         </section>
         <aside>
           <h2 className="mb-2 text-[15px] font-semibold">Controles ISO con evidencia</h2>

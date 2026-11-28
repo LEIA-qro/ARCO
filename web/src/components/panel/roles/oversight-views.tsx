@@ -1,6 +1,5 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -8,8 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { isoLabel, nodeLabel, reasonLabel } from "@/lib/arco/labels";
+import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
 import { alertTitle } from "../lib/alerts";
 import { fmtHora, useNow } from "../lib/hooks";
 import { ledgerEntries, useLedgerVersion } from "../lib/ledger";
@@ -142,8 +140,6 @@ function AlertTable({ items, onOpen, onAttend }: { items: AlertItem[]; onOpen?: 
           <TableRow className="bg-muted/50">
             <TableHead>Hora</TableHead>
             <TableHead>Qué pasó</TableHead>
-            <TableHead>Código</TableHead>
-            <TableHead className="hidden lg:table-cell">Controles</TableHead>
             <TableHead>Estado</TableHead>
           </TableRow>
         </TableHeader>
@@ -155,26 +151,11 @@ function AlertTable({ items, onOpen, onAttend }: { items: AlertItem[]; onOpen?: 
                 <span className="font-medium">{alertTitle(a)}</span>
                 {a.note && <span className="block text-sm text-muted-foreground">Nota: {a.note}</span>}
               </TableCell>
-              <TableCell className="font-mono text-xs">{a.code}</TableCell>
-              <TableCell className="hidden lg:table-cell">
-                <span className="flex gap-1">
-                  {a.iso.map((c) => (
-                    <Tooltip key={c}>
-                      <TooltipTrigger render={<span />}>
-                        <Badge variant="outline" className="font-mono text-[10px]">
-                          {c}
-                        </Badge>
-                      </TooltipTrigger>
-                      <TooltipContent>{isoLabel(c)}</TooltipContent>
-                    </Tooltip>
-                  ))}
-                </span>
-              </TableCell>
               <TableCell onClick={(e) => e.stopPropagation()}>
                 {a.attended ? (
                   <span className="text-muted-foreground">Atendida</span>
                 ) : (
-                  <Button size="sm" className="bg-signal text-brand hover:bg-signal/85" onClick={() => onAttend(a)}>
+                  <Button size="sm" className="bg-signal text-signal-foreground hover:brightness-110" onClick={() => onAttend(a)}>
                     Atender
                   </Button>
                 )}
@@ -221,19 +202,14 @@ export function IncidentesView({ technical = false }: { technical?: boolean }) {
             <>
               <SheetHeader className="border-b">
                 <SheetTitle className="text-xl">{alertTitle(open)}</SheetTitle>
-                <SheetDescription>
-                  {reasonLabel(open.code)} · <span className="font-mono">{open.code}</span>
-                </SheetDescription>
+                <SheetDescription>{reasonLabel(open.code)}</SheetDescription>
               </SheetHeader>
               <div className="space-y-4 px-4 text-[15px]">
                 <p>
                   <strong>{nodeLabel(open.node)}</strong> lo registró{open.peer ? ` y también ${nodeLabel(open.peer)}` : ""}
                   {open.tx_id ? ", con el mismo tx_id." : "."}
                 </p>
-                {open.tx_id && <p className="font-mono text-xs break-all">tx {open.tx_id}</p>}
-                <p className="border-l-4 border-border pl-3 text-sm text-muted-foreground">
-                  {open.type === "alerta" ? "No se leyó ningún dato personal." : "Sin datos personales: el sobre se rechazó sin abrirse."}
-                </p>
+                {open.tx_id && <p className="font-mono text-xs break-all text-muted-foreground">tx_id {open.tx_id}</p>}
               </div>
             </>
           )}

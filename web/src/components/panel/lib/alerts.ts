@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { isoLabel, nodeLabel, reasonLabel } from "@/lib/arco/labels";
+import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
 import type { HubEvent } from "@/lib/arco/types";
 import { usePanelEvents } from "./hooks";
 import { addAlert, getPanelState, type AlertItem } from "./panel-state";
@@ -62,9 +62,8 @@ export function useAlertWatcher() {
       const { role, demo } = getPanelState();
       const forRole = demo || role === "supervisor" || role === "dpo" || (role === "admin" && a.type === "incidente");
       if (!forRole) continue;
-      const iso = a.iso.find((c) => c !== "A.8.15") ?? a.iso[0];
       toast.error(alertTitle(a), {
-        description: `${reasonLabel(a.code)}${iso ? ` · ${iso} ${isoLabel(iso)}` : ""} · quedó en la bitácora`,
+        description: `${reasonLabel(a.code)} · quedó en la bitácora`,
         duration: 6000,
         toasterId: "panel",
       });
