@@ -4,5 +4,10 @@
  */
 import type { Escena } from "../../tipos";
 import { consultaA } from "./consulta-a";
+import { consultaB } from "./consulta-b";
+import { consultaC } from "./consulta-c";
+import { consultaD } from "./consulta-d";
+import { consultaE } from "./consulta-e";
+import { consultaF } from "./consulta-f";
 
-export const escenas: Escena[] = [consultaA];
+export const escenas: Escena[] = [consultaA, consultaB, consultaC, consultaD, consultaE, consultaF];
