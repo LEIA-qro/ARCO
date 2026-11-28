@@ -14,6 +14,16 @@ import { Desfase } from "../shell/desfase";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Titular de una cadena rota. Si falta una entrada se dice cuál (la cadena y el testigo coinciden);
+ * "Ruptura en seq N" queda para cuando no falta ninguna y la N es la entrada alterada.
+ */
+export function titularRuptura(r: Pick<ChainResult, "breakAt" | "missing">): string {
+  if (r.missing.length === 1) return `Falta la entrada ${r.missing[0]}`;
+  if (r.missing.length > 1) return `Faltan las entradas ${r.missing.join(", ")}`;
+  return `Ruptura en seq ${r.breakAt}`;
+}
+
 export interface IntegrityController {
   /** nodo cuya cadena se revisa */
   node: LedgerNode;
@@ -122,7 +132,7 @@ export function ChainRibbon({ node = "sejuve", result, sweeping, max = 28 }: { n
   const H = 96;
   const cy = 44;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={result ? (result.ok ? `Cadena íntegra del ${result.first} al ${result.last}` : `Ruptura en seq ${result.breakAt}`) : "Cadena de la bitácora"}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={result ? (result.ok ? `Cadena íntegra del ${result.first} al ${result.last}` : titularRuptura(result)) : "Cadena de la bitácora"}>
       <line x1={0} x2={W} y1={cy} y2={cy} stroke="var(--border)" strokeWidth={2} />
       {shown.map((x, i) => {
         const lx = i * linkW + 4;
@@ -212,11 +222,13 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
             </>
           ) : (
             <>
-              <p className="text-2xl font-semibold tracking-tight text-blocked">Ruptura en seq {r.breakAt}</p>
+              <p className="text-2xl font-semibold tracking-tight text-blocked">{titularRuptura(r)}</p>
               <p className="mt-1 text-[15px]">
                 {r.by === "testigo"
-                  ? `Falta la entrada ${r.missing.join(", ")}: el testigo externo la tenía registrada.`
-                  : `${r.missing.length ? `Falta la entrada ${r.missing.join(", ")}: ` : ""}el hash de la ${r.breakAt} no coincide con el de la anterior.`}
+                  ? `El testigo externo ${r.missing.length > 1 ? "las tenía registradas" : "la tenía registrada"}.`
+                  : r.missing.length
+                    ? `La entrada ${r.breakAt} apunta a una que ya no está.`
+                    : `El hash de la entrada ${r.breakAt} no coincide con el de la anterior.`}
                 {!compact && c.checkedAt && <span className="text-muted-foreground"> Revisada a las {fmtHora(c.checkedAt)}.</span>}
                 {despues}
               </p>
