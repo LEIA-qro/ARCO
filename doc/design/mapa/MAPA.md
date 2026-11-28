@@ -1,5 +1,7 @@
 # Mapa de Querétaro para el display de acceso
 
+> **Histórico (2026-11-28).** El mapa vigente ya no es el diorama 2D que se plantea aquí: inicio, Acceso y pitch dibujan la maqueta neon de `web/src/components/mapa/neon/` (ver `web/STACK.md`, sección "Mapa de Querétaro"). Los datos y el razonamiento de proyección siguen sirviendo de referencia.
+
 Informe y plan para cambiar la partitura del equipo 2 por un **mapa del Estado de Querétaro** en diorama 2D con ilusión de 3D. Aquí se resuelve el mapa. Las sedes y sus coordenadas las investiga otro agente; las que aparecen en las vistas previas son **ilustrativas** y van marcadas con `*`.
 
 Contenido de esta carpeta:
