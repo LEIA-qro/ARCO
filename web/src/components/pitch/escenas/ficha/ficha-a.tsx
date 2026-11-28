@@ -25,7 +25,6 @@
  * Logos: `./logos.ts` (de simple-icons, `scripts/pitch-logos.mjs`), en el color del texto. AWS no está en
  * simple-icons: va como palabra. El glifo de SEJUVE es el de `../piloto/dependencias`.
  */
-import { ClipboardList } from "lucide-react";
 import { motion, type MotionValue } from "motion/react";
 import type { ReactNode } from "react";
 import { cn } from "cn";
@@ -93,13 +92,12 @@ function Sistema() {
   );
 }
 
-/** la bitácora de cada dependencia: un registro, sin cadena de bloques dibujada (Felipe la quitó del pitch) */
+/** la bitácora de cada dependencia: solo la palabra (sin ícono ni cadena dibujada; declutter 28-nov) */
 function Bitacora({ x, o }: { x: number; o: MotionValue<number> }) {
   return (
-    <motion.div className="absolute flex items-center gap-4" style={{ left: x, top: BITACORA_Y, opacity: o }}>
-      <ClipboardList className="size-9 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-      <span className="text-[32px] leading-none font-medium tracking-tight">Bitácora</span>
-    </motion.div>
+    <motion.p className="absolute text-[32px] leading-none font-medium tracking-tight" style={{ left: x, top: BITACORA_Y, opacity: o }}>
+      Bitácora
+    </motion.p>
   );
 }
 
@@ -157,8 +155,7 @@ function FichaA() {
       <motion.div className="absolute inset-0" style={{ opacity: recintos }}>
         <Recinto x={SEJUVE.x}>
           <p className="absolute top-[34px] left-[44px] text-[48px] leading-none font-semibold tracking-tight">SEJUVE</p>
-          <p className="absolute top-[98px] left-[44px] text-[30px] leading-none text-muted-foreground">pregunta</p>
-          <GlifoSejuve className="absolute top-[146px] left-[40px] text-muted-foreground/70" width={96} height={96} strokeWidth={1.6} aria-hidden="true" />
+          <GlifoSejuve className="absolute top-[130px] left-[40px] text-muted-foreground/70" width={96} height={96} strokeWidth={1.6} aria-hidden="true" />
         </Recinto>
         <Recinto x={DUENA.x}>
           <p className="absolute top-[34px] left-[100px] text-[48px] leading-none font-semibold tracking-tight">Registro Civil</p>
@@ -172,9 +169,6 @@ function FichaA() {
         className="absolute h-[4px] origin-left rounded-full bg-signal/70"
         style={{ left: X_CON_D + CON.d / 2 + 8, top: CON.y - 2, width: SISTEMA.x - (X_CON_D + CON.d / 2 + 8) - 12, scaleX: lectura }}
       />
-      <motion.p className="absolute text-[28px] leading-none text-muted-foreground" style={{ left: X_CON_D + CON.d / 2 + 14, top: CON.y + 18, opacity: lectura }}>
-        solo lectura
-      </motion.p>
 
       {/* la calle: la pregunta va, el sí o no firmado vuelve */}
       <motion.div className="absolute h-[4px] origin-left rounded-full bg-signal" style={{ left: CALLE.x0, top: CALLE.ida - 2, width: ancho - 10, scaleX: ida }} />
@@ -186,14 +180,12 @@ function FichaA() {
         <path d="M22 0L0 13L22 26Z" className="fill-ok" />
       </motion.svg>
 
-      <motion.div className="absolute text-center" style={{ left: CALLE.x0, width: ancho, top: CALLE.ida - 108, opacity: idaTexto }}>
-        <p className="text-[34px] leading-none font-semibold tracking-tight">Pregunta de sí o no</p>
-        <p className="mt-[10px] text-[28px] leading-none text-muted-foreground">con su finalidad, en una política firmada</p>
-      </motion.div>
-      <motion.div className="absolute text-center" style={{ left: CALLE.x0, width: ancho, top: CALLE.vuelta + 30, opacity: vueltaTexto }}>
-        <p className="text-[34px] leading-none font-semibold tracking-tight text-ok">Sí o no, firmado</p>
-        <p className="mt-[10px] text-[28px] leading-none text-muted-foreground">por la dependencia que tiene el dato</p>
-      </motion.div>
+      <motion.p className="absolute text-center text-[34px] leading-none font-semibold tracking-tight" style={{ left: CALLE.x0, width: ancho, top: CALLE.ida - 66, opacity: idaTexto }}>
+        Pregunta de sí o no
+      </motion.p>
+      <motion.p className="absolute text-center text-[34px] leading-none font-semibold tracking-tight text-ok" style={{ left: CALLE.x0, width: ancho, top: CALLE.vuelta + 32, opacity: vueltaTexto }}>
+        Sí o no, firmado
+      </motion.p>
 
       {/* los conectores, sobre la frontera */}
       {[X_CON_S, X_CON_D].map((x) => (
@@ -203,7 +195,7 @@ function FichaA() {
       ))}
 
       {/* las bitácoras (la caja punteada del hub y sus ligas salieron: Felipe, 2026-11-28) */}
-      <Bitacora x={SEJUVE.x + 4} o={red} />
+      <Bitacora x={SEJUVE.x + 44} o={red} />
       <Bitacora x={DUENA.x + 100} o={red} />
 
       {/* ---------- stack y criptografía ---------- */}
