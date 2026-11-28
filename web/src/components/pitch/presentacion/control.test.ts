@@ -139,10 +139,9 @@ describe("mando de la presentación", () => {
     const { control, correr, capas } = arnes(i, ultimo(i));
     correr(6000);
     expect(capas()).toContain(`espera:${ESCENAS_PITCH[i + 1].id}`);
-    control.anterior();
+    control.anterior(); // a la espera anterior de la misma escena, fuera de la zona de pre-carga
     correr(200);
-    control.anterior();
-    correr(200);
+    expect(control.estado().i).toBe(i);
     expect(capas()).toEqual([`actual:${ESCENAS_PITCH[i].id}`]);
   });
 });
