@@ -38,5 +38,9 @@ A.8.5 y A.8.15: los fallos de autenticación quedan en bitácora firmada y evide
 La evidencia incluye los intentos fallidos y bloqueos de autenticación sin credenciales.
 
 ## Pendiente
-Alondra revisará antes de autorizar PR o push. Los registros históricos no se reescriben;
+Alondra autorizó push, PR y squash merge si todo el CI pasa y no hay conflictos.
+Antes del PR: `git pull --no-rebase --no-edit origin main` integró `d1c72b5` (#67)
+sin conflictos; añade sesión web real y bearer, sin cambiar el contrato de login.
+Se repitieron pytest (168 passed, 1 skipped), Ruff y `git diff --check`: correctos.
+Comprobar otra vez main y CI antes del merge. Los registros históricos no se reescriben;
 el fix clasifica los nuevos eventos. No se modificó el exportador de Perea.
