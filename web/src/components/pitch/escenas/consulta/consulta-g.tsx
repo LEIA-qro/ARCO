@@ -29,7 +29,7 @@
  * con el mismo desenlace «bloqueado» que el producto pinta cuando un custodio rechaza por política
  * (ver `panel-real/verificar.tsx`). Arnés y límites: `panel-real/arnes.tsx` y el README del pitch.
  */
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { Field } from "@/components/panel/verificar/use-verify";
 import { useDiscreto, useEscena, useValor } from "../../motor/contexto";
 import { clamp01 } from "../../motor/curvas";
@@ -38,6 +38,7 @@ import { Camara, CursorFantasma, Rotulo, entreRegiones, escrito, type Parada } f
 import type { Cuadro, Escena } from "../../tipos";
 import { CODIGO_PRUEBA, HALO_MAPA, LoginReal, USUARIO_PRUEBA, type FaseAcceso, type FocoAcceso, type PuntosAcceso } from "../acceso-real";
 import { ALTO_MIS_DATOS, ANILLO, CuerpoDenuncia, CuerpoIncidencia, CuerpoVerificar, ESCALA_INCIDENCIA, INCIDENCIA_ABIERTA, PaginaReal, SEL_MIS_DATOS, SEL_VERIFICAR, SESION_FUNCIONARIA, SOLO_FORMULARIO, SOLO_INCIDENCIA, TRAMITE, controladorGuion, useConsultasDeLaPersona, usePuntos, type CajaPunto } from "../panel-real";
+import { CIERRE, estadoCierre, tiempoCierre } from "./cierre";
 import { Capa } from "./comun";
 
 const BEATS = [
@@ -48,10 +49,14 @@ const BEATS = [
   { dur: 3.2, hold: 9 }, //    4 · «Verificar»; llegan los dos sí
   { dur: 3.0, hold: 15 }, //   5 · plano completo; Finanzas: bloqueada
   { dur: 2.6 }, //             6 · /mis-datos/: quién consultó (una incidencia); la tarjeta se despliega (encadena)
-  { dur: 1.2, delay: 1.6, hold: 1.5 }, // 7 · clic en «Denunciar esta consulta»: el formulario real de denuncia
+  { dur: 1.2, delay: 1.6 }, // 7 · clic en «Denunciar esta consulta»: el formulario real de denuncia (encadena)
+  // 8 · el formulario, quieto. Existe para absorber un clic adelantado de quien presenta: si da clic
+  //     mientras el cursor todavía no llega al botón, el motor pasa aquí (sigue en la escena) y completa
+  //     el clic y el cruce en orden, en vez de saltar a la escena siguiente sin haber mostrado la denuncia.
+  { dur: 0.1, hold: 1.4 },
 ] as const;
 /** índice de cada beat */
-const B = { acceso: 0, entra: 1, dentro: 2, teclea: 3, verifica: 4, finanzas: 5, misDatos: 6, denuncia: 7 } as const;
+const B = { acceso: 0, entra: 1, dentro: 2, teclea: 3, verifica: 4, finanzas: 5, misDatos: 6, denuncia: 7, formulario: 8 } as const;
 
 // ---------------------------------------------------------------- el acceso (beats 0 y 1)
 
@@ -227,23 +232,24 @@ function ruta(p: Partial<Record<keyof typeof SEL_VERIFICAR, CajaPunto>>): Parada
 
 // ---------------------------------------------------------------- el cierre en «Mis datos» (beats 6 y 7)
 
-/** segundos del beat 6 (la tarjeta) y del 7 (la denuncia) */
-const D = { abre: 1.5, abierta: 2.1, denunciar: 0.4, seVa: [0.5, 0.9], llega: [0.6, 1.0] } as const;
-const abreTarjeta = (c: Cuadro) => c.rampa(B.misDatos, D.abre, D.abierta, "inOut");
-/** el cursor del cierre corre sobre el tiempo de animación de los beats 6 y 7 */
-const tCierre = (c: Cuadro) => c.en(B.misDatos) + c.en(B.denuncia);
+// Una sola línea de tiempo (`./cierre.ts`, con su prueba): lo que se ve sale siempre en orden, pase lo
+// que pase con los clics de quien presenta.
+const tau = (c: Cuadro) => tiempoCierre(c.en(B.misDatos), c.en(B.denuncia));
+const cierre = (c: Cuadro) => estadoCierre(tau(c));
 
 function rutaCierre(p: Partial<Record<keyof typeof SEL_MIS_DATOS, CajaPunto>>): Parada[] {
-  const fila = p.fila ? { x: p.fila.x + p.fila.w * 0.36, y: p.fila.y + 30 } : FUERA;
-  const boton = p.denunciar ? { x: p.denunciar.x + p.denunciar.w * 0.2, y: p.denunciar.y + 14 } : fila;
-  const t7 = BEATS[B.misDatos].dur;
+  const entra = { x: 1700, y: 1180 };
+  // sin medida todavía, el cursor se queda donde está: nunca viaja a un punto inventado a media ruta
+  const fila = p.fila ? { x: p.fila.x + p.fila.w * 0.36, y: p.fila.y + 30 } : entra;
+  // el botón queda justo debajo de la fila, dentro de la misma tarjeta: si aún no se midió, se calcula desde ella
+  const boton = p.denunciar ? { x: p.denunciar.x + p.denunciar.w * 0.2, y: p.denunciar.y + 14 } : p.fila ? { x: p.fila.x + p.fila.w * 0.2, y: p.fila.y + p.fila.h / 2 + 70 } : entra;
   return [
-    { x: 1700, y: 1180, t: 0.8 },
-    { ...fila, t: D.abre - 0.1 },
-    { ...fila, t: D.abre, clic: true },
-    { ...fila, t: t7 },
-    { ...boton, t: t7 + D.denunciar - 0.05 },
-    { ...boton, t: t7 + D.denunciar, clic: true },
+    { ...entra, t: 0.8 },
+    { ...fila, t: CIERRE.abre - 0.1 },
+    { ...fila, t: CIERRE.abre, clic: true },
+    { ...fila, t: CIERRE.dur6 },
+    { ...boton, t: CIERRE.dur6 + CIERRE.denunciar - 0.05 },
+    { ...boton, t: CIERRE.dur6 + CIERRE.denunciar, clic: true },
   ];
 }
 
@@ -276,8 +282,11 @@ function ConsultaG() {
   // la página del ciudadano se monta cuando se acerca su turno (y con `?t=` desde el principio si toca)
   const consultas = useConsultasDeLaPersona();
   const conMisDatos = beat >= B.finanzas;
-  const abierta = useDiscreto((q) => q.p(B.misDatos) > 0 && q.en(B.misDatos) >= D.abre);
-  const puntosCierre = usePuntos("mis-datos", SEL_MIS_DATOS, [conMisDatos, consultas.length, abierta, beat]);
+  const abierta = useDiscreto((q) => cierre(q).clicTarjeta);
+  // el botón es un injerto que llega después de montar la página: al llegar se vuelve a medir
+  const [injertos, setInjertos] = useState(0);
+  const alInjertar = useCallback(() => setInjertos((n) => n + 1), []);
+  const puntosCierre = usePuntos("mis-datos", SEL_MIS_DATOS, [conMisDatos, consultas.length, abierta, beat, injertos]);
   const paradasCierre = useMemo(() => rutaCierre(puntosCierre), [puntosCierre]);
   // el acceso (y su mapa en WebGL) se desmonta en cuanto el panel ya está a la vista
   const conAcceso = beat <= B.dentro;
@@ -300,14 +309,14 @@ function ConsultaG() {
       {conMisDatos && (
         <Capa o={(q) => q.rampa(B.misDatos, T.corte[0] + 0.15, T.corte[1], "inOut")}>
           {/* la lista con la única incidencia y el perfil; la tarjeta se despliega en su sitio */}
-          <Capa o={(q) => 1 - q.rampa(B.denuncia, D.seVa[0], D.seVa[1], "inOut")}>
+          <Capa o={(q) => cierre(q).lista}>
             <PaginaReal nombre="mis-datos" ruta="/mis-datos" sesion={null} marco="libre" escala={ESCALA_INCIDENCIA} className={`${ALTO_MIS_DATOS} ${SOLO_INCIDENCIA} ${abierta ? INCIDENCIA_ABIERTA : ""}`}>
-              <CuerpoIncidencia consultas={consultas} abre={abreTarjeta} />
+              <CuerpoIncidencia consultas={consultas} abre={(q) => cierre(q).abre} alInjertar={alInjertar} />
             </PaginaReal>
-            <CursorFantasma ruta={paradasCierre} tiempo={tCierre} />
+            <CursorFantasma ruta={paradasCierre} tiempo={tau} />
           </Capa>
           {/* «Denunciar esta consulta» lleva aquí en el producto: el formulario real, sin llenar */}
-          <Capa o={(q) => q.rampa(B.denuncia, D.llega[0], D.llega[1], "inOut")}>
+          <Capa o={(q) => cierre(q).formulario}>
             <PaginaReal nombre="mis-datos-denuncia" ruta="/mis-datos" sesion={null} marco="libre" escala={ESCALA_INCIDENCIA} className={`${ALTO_MIS_DATOS} ${SOLO_FORMULARIO}`}>
               <CuerpoDenuncia consultas={consultas} />
             </PaginaReal>
@@ -341,5 +350,6 @@ export const consultaG: Escena = {
     "(clic) ¿Y si una cuenta comprometida o un error intenta consultar algo fuera de sus facultades? ARCO lo frena antes de que salga un solo dato y deja evidencia en ambas instituciones.",
     "(clic) Finalmente, cualquier ciudadano puede entrar a ver quién consultó su información…",
     "…y denunciar cualquier abuso al instante.",
+    "(queda el formulario de denuncia; el clic pasa a la siguiente escena)",
   ],
 };
