@@ -13,6 +13,7 @@
  * Nada de esto re-renderiza una escena: el cursor, el indicador y el negro se escriben por ref, y el
  * avance de beat lo lleva el reloj de la escena. React solo repinta cuando cambia el juego de capas.
  */
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArcoLockup } from "@/components/brand/logo";
@@ -242,11 +243,26 @@ function Escenario({ arranque }: { arranque: Arranque }) {
         </Lienzo>
         <div ref={negro} hidden aria-hidden="true" className="fixed inset-0 z-40 bg-black" />
         {!control.congelada && (
-          <div
-            ref={indicador}
-            aria-live="off"
-            className="pointer-events-none fixed top-3 left-3 z-50 rounded-md bg-black/70 px-3 py-1.5 font-mono text-[13px] text-white/85 tabular-nums opacity-0 transition-opacity duration-300 empty:hidden group-data-activo/pitch:opacity-100 group-data-aviso/pitch:opacity-100"
-          />
+          <div className="pointer-events-none fixed top-3 left-3 z-50 flex items-center gap-2">
+            {/* salir: solo aparece (y solo se puede pulsar) cuando se mueve el puntero */}
+            <Link
+              href="/"
+              prefetch={false}
+              tabIndex={-1}
+              aria-label="Salir de la presentación"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="pointer-events-none inline-flex items-center gap-1.5 rounded-md bg-black/70 py-1.5 pr-3 pl-2 text-[13px] text-white/85 opacity-0 transition-opacity duration-300 hover:bg-black/90 hover:text-white group-data-activo/pitch:pointer-events-auto group-data-activo/pitch:opacity-100"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              Salir
+            </Link>
+            <div
+              ref={indicador}
+              aria-live="off"
+              className="rounded-md bg-black/70 px-3 py-1.5 font-mono text-[13px] text-white/85 tabular-nums opacity-0 transition-opacity duration-300 empty:hidden group-data-activo/pitch:opacity-100 group-data-aviso/pitch:opacity-100"
+            />
+          </div>
         )}
         {enInicio && (
           <nav

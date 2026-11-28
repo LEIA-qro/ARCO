@@ -1,5 +1,6 @@
 """Issue #113 trust/key/backdoor suite; no sockets or public network are used."""
 import json
+import os
 
 import httpx
 import pytest
@@ -21,6 +22,7 @@ def use_mock(context, handler):
     context.client = httpx.Client(transport=httpx.MockTransport(handler), timeout=10)
 
 
+@pytest.mark.skipif(os.name != "posix", reason="Los modos 0600 solo existen en POSIX; en Windows chmod no protege (BLUEPRINT §1)")
 def test_key_permissions_are_owner_only(context):
     # KEY-01 quedó arreglado en #123: el material privado se escribe con 0600.
     outcome = key_exposure.permissions(context)
