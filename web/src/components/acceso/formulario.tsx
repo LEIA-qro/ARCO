@@ -72,7 +72,7 @@ export const INICIAL: S = {
   bloqueado: false,
   mayus: false,
   captcha: null,
-  captchaTipo: "imagen",
+  captchaTipo: "altcha",
   captchaFallo: null,
   enfocarCaptcha: false,
 };
@@ -316,13 +316,12 @@ export function FormularioAcceso({
                   onChange={(valor) => dispatch({ type: "captcha", valor })}
                   disabled={bloqueado || s.enviando}
                   verificando={s.enviando}
-                  tipoInicial={s.captchaTipo}
                   enfocarAlCargar={s.enfocarCaptcha && !forzado}
                   error={
                     s.captchaFallo
                       ? textoFalloCaptcha(s.captchaFallo, s.captchaTipo)
                       : s.vacios.captcha
-                        ? s.captchaTipo === "imagen" ? TC.vacioImagen : TC.vacioTexto
+                        ? TC.vacio
                         : null
                   }
                 />

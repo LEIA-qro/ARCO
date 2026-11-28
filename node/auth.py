@@ -34,7 +34,7 @@ class Login(Strict):
     totp: str = Field(pattern=r"^[0-9]{6}$", repr=False)
     # Additive (issue #91): checked and consumed by node/app.py before any credential is touched.
     captcha_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{22,128}$", repr=False)
-    captcha_answer: str | None = Field(default=None, min_length=1, max_length=32, repr=False)
+    captcha_answer: str | None = Field(default=None, min_length=1, max_length=4096, repr=False)  # ALTCHA payload
 
 
 class Auth:

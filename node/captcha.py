@@ -1,27 +1,31 @@
-"""Self-hosted CAPTCHA (issue #91): server-generated challenges, single use, 120 s, in memory.
+"""CAPTCHA (issue #91): ALTCHA, an open-source proof-of-work CAPTCHA, run entirely by the node.
 
-Two kinds, both built and checked here with the standard library only:
-- `imagen`: a 3 x 3 grid of pictures and "Selecciona todas las imágenes con …". Each picture is
-  drawn for that challenge by node/captcha_png.py (one object of node/captcha_figuras.py, never
-  the same pixels twice) and is never used again. Between 2 and 4 of the 9 show the object asked
-  for; the answer is the exact set of their positions ("0,4,7"), with no tolerance: every set of
-  2, 3 or 4 tiles is equally likely, so a blind guess is right once in 246 (0.41 %).
-- `texto`: the accessible alternative, a Spanish arithmetic question. A bot reads it as easily as
-  a screen reader does, so it gets a much stricter issuance limit. That is an accessibility
-  trade-off, stated as such.
+The node issues an ALTCHA challenge (https://altcha.org, library `altcha` on PyPI, MIT), signed
+with an HMAC key that exists only in this process. The browser's `<altcha-widget>` (npm `altcha`,
+bundled in web/, no CDN) finds the proof of work in a Web Worker and sends back the payload. No
+third party ever sees the visitor: nothing leaves the machine, so it works offline too.
 
-This is friction against cheap automation, not a strong control: MFA and the 5-failure lockout
-(node/auth.py) stay the real defence of the officer login. A vision model can name the objects,
-and a solved CAPTCHA is enough to spend someone else's 5 attempts (the lockout is per account).
+Algorithm: PBKDF2/SHA-256 with COST iterations per attempt and a 1-byte prefix (~256 attempts
+on average); about half a second in a browser, the same for every challenge. A wrong, altered or
+foreign payload fails the HMAC or the proof; an expired one fails ALTCHA's `expiresAt` and ours.
+
+What stays the same around it: each challenge has a single-use `challenge_id` bound to its
+purpose ("login" or "tracker") and lives TTL seconds; the payload must belong to that exact
+challenge (its HMAC signature is stored and compared), so a solved payload can't be replayed or
+moved to another challenge. Issuance has a per-client rate limit, memory is bounded per client
+and in total, `verify` turns a solved challenge into a single-use pass for the tracker (#26), and
+the local automation exemption for attacks/ and tests is unchanged.
+
+This is friction against cheap automation, not a strong control: a script can pay the proof of
+work too. MFA and the 5-failure lockout (node/auth.py) stay the real defence of the officer login.
 
 State lives in process memory behind a lock, like the sessions: challenges and passes are keyed
-by the SHA-256 of their token, and only the answer is kept (no picture is stored). Memory is
-bounded: each client holds at most MAX_PENDING live challenges (a new one evicts its own oldest),
-and when the global cap is reached the oldest challenge of the client holding the most is evicted,
-so a flood from some clients can't deny challenges to the rest. Expired challenges stop counting
-at once (a bounded list remembers them for a while, to answer EXPIRED instead of USED). Each
-client also has an issuance rate limit, charged before anything is drawn. Nothing personal is
-stored; answers are compared in constant time and never logged.
+by the SHA-256 of their token, and only the expected signature is kept. Memory is bounded: each
+client holds at most MAX_PENDING live challenges (a new one evicts its own oldest), and when the
+global cap is reached the oldest challenge of the client holding the most is evicted, so a flood
+from some clients can't deny challenges to the rest. Expired challenges stop counting at once (a
+bounded list remembers them for a while, to answer EXPIRED instead of USED). Nothing personal is
+stored; signatures are compared in constant time and payloads are never logged.
 """
 import hashlib
 import hmac
@@ -30,10 +34,12 @@ import os
 import secrets
 import sys
 import threading
+import time
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 from typing import Literal
 
+import altcha
 from fastapi import HTTPException
 from pydantic import Field
 
@@ -41,37 +47,30 @@ from common import config
 from common.schemas import Strict
 from common.util import now
 
-from . import captcha_png
-from .captcha_figuras import CATEGORIAS, FIGURAS
-
 TTL = 120
 GRACE = 300  # an expired challenge is remembered this long so it answers EXPIRED, not USED
 TOKEN_RE = r"^[A-Za-z0-9_-]{22,128}$"
-ANSWER_MAX = 32
-# (challenges, seconds) per client. `texto` is machine-readable, so it gets far fewer.
-ISSUE_LIMITS = {"imagen": (20, 60), "texto": (5, 300)}
+ANSWER_MAX = 4096    # an ALTCHA payload: base64 of the challenge plus the solution (~700 bytes)
+ALGORITHM = "PBKDF2/SHA-256"
+COST = 20_000        # PBKDF2 iterations per attempt
+# (challenges, seconds) per client.
+ISSUE_LIMITS = {"altcha": (20, 60)}
 MAX_LIVE = 2000      # live challenges kept at once (all clients); beyond it, eviction, never 429
 MAX_PENDING = 10     # live challenges per client; a new one evicts that client's oldest
 MAX_EXPIRED = 2000   # expired challenges remembered for GRACE (oldest forgotten first)
 MAX_PASSES = 2000
 MAX_CLIENTS = 5000
-TILES = 9            # 3 x 3
-TARGETS = (2, 3, 4)  # how many tiles show the object asked for
-# Every subset of those sizes is equally likely, so the best blind guess is 1 / GUESSES.
-GUESSES = sum(math.comb(TILES, k) for k in TARGETS)  # 36 + 84 + 126 = 246
-PROMPT = "Selecciona todas las imágenes con "
-_system = secrets.SystemRandom()
 AUTOMATION_ENV = "ARCO_CAPTCHA_AUTOMATION"
 AUTOMATION_HEADER = "x-arco-automation"
 CODES = ("CAPTCHA_REQUIRED", "CAPTCHA_INVALID", "CAPTCHA_EXPIRED", "CAPTCHA_USED")
 
 Purpose = Literal["login", "tracker"]
-Kind = Literal["imagen", "texto"]
+Kind = Literal["altcha"]
 
 
 class ChallengeRequest(Strict):
     purpose: Purpose
-    kind: Kind = "imagen"
+    kind: Kind = "altcha"
 
 
 class CaptchaVerifyRequest(Strict):
@@ -80,11 +79,11 @@ class CaptchaVerifyRequest(Strict):
     purpose: Literal["tracker"]
 
 
-@dataclass(frozen=True)
+@dataclass
 class _Challenge:
     purpose: str
     kind: str
-    answer: bytes = field(repr=False)
+    answer: bytes = field(repr=False)  # the HMAC signature of the ALTCHA challenge
     expires: float
     client: str = field(repr=False)
 
@@ -93,14 +92,24 @@ def _digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _signature(payload: str) -> bytes:
+    """The challenge signature inside an ALTCHA payload; b"" if it isn't one."""
+    try:
+        return (altcha.Payload.from_base64(payload).challenge.signature or "").encode()
+    except Exception:  # anything that isn't a well-formed payload
+        return b""
+
+
 class Captcha:
     def __init__(self, clock=None, *, max_live: int = MAX_LIVE, max_pending: int = MAX_PENDING,
                  max_expired: int = MAX_EXPIRED, max_passes: int = MAX_PASSES,
-                 max_clients: int = MAX_CLIENTS, automation_key: str | None = None):
+                 max_clients: int = MAX_CLIENTS, automation_key: str | None = None, cost: int = COST):
         self.clock = clock or now
         self.max_live, self.max_pending, self.max_expired = max_live, max_pending, max_expired
         self.max_passes, self.max_clients = max_passes, max_clients
         self.automation_key = automation_key  # set only by setup_automation() or by tests
+        self.cost = cost
+        self._hmac_key = secrets.token_bytes(32)  # this process only: a restart voids old challenges
         # Insertion order is issuance order, and TTL is constant: the first entry expires first.
         self._challenges: dict[str, _Challenge] = {}
         self._pending: dict[str, OrderedDict] = {}  # client -> digests of its live challenges
@@ -113,23 +122,19 @@ class Captcha:
     def issue(self, purpose: str, kind: str, client: str) -> dict:
         if purpose not in ("login", "tracker") or kind not in ISSUE_LIMITS:
             raise ValueError("unknown purpose or kind")
-        with self._lock:  # charge before drawing anything: a refused client costs no CPU
+        with self._lock:  # charge before signing anything: a refused client costs no CPU
             t = self.clock()
             self._purge(t)
             retry = self._charge(client, kind, t)
         if retry:
             raise HTTPException(429, "RATE_LIMIT", headers={"Retry-After": str(retry)})
-        if kind == "imagen":
-            target, tiles, answer = grid()
-            body = {"image": None, "prompt": PROMPT + FIGURAS[target]["nombre"], "target": FIGURAS[target]["nombre"],
-                    "images": [captcha_png.data_uri(png) for png in captcha_png.render_tiles(tiles)]}
-        else:
-            prompt, answer = arithmetic()
-            body = {"image": None, "prompt": prompt, "target": None, "images": None}
+        challenge = altcha.create_challenge(ALGORITHM, self.cost, expires_at=int(time.time()) + TTL,
+                                            hmac_secret=self._hmac_key, data={"purpose": purpose})
         challenge_id = secrets.token_urlsafe(24)  # 192 bits
         with self._lock:
-            self._store(_digest(challenge_id), _Challenge(purpose, kind, answer.encode(), t + TTL, client))
-        return {"challenge_id": challenge_id, "kind": kind, **body, "expires_in": TTL}
+            self._store(_digest(challenge_id),
+                        _Challenge(purpose, kind, challenge.signature.encode(), t + TTL, client))
+        return {"challenge_id": challenge_id, "kind": kind, "challenge": challenge.to_dict(), "expires_in": TTL}
 
     def _store(self, digest: str, entry: _Challenge) -> None:
         while len(self._pending.get(entry.client, ())) >= self.max_pending:  # its own oldest makes room
@@ -197,7 +202,16 @@ class Captcha:
             raise HTTPException(400, "CAPTCHA_USED")  # used, unknown, evicted or for another purpose
         if entry.expires <= self.clock():
             raise HTTPException(400, "CAPTCHA_EXPIRED")
-        if not hmac.compare_digest(normalize(answer, entry.kind).encode(), entry.answer):
+        # The payload must be the one for this challenge (not another solved one) and must verify.
+        if not hmac.compare_digest(_signature(answer), entry.answer):
+            raise HTTPException(400, "CAPTCHA_INVALID")
+        try:
+            result = altcha.verify_solution(answer, self._hmac_key)
+        except Exception:
+            raise HTTPException(400, "CAPTCHA_INVALID") from None
+        if result.expired:
+            raise HTTPException(400, "CAPTCHA_EXPIRED")
+        if not result.verified:
             raise HTTPException(400, "CAPTCHA_INVALID")
 
     def verify(self, challenge_id: str, answer: str, purpose: str) -> dict:
@@ -284,38 +298,3 @@ def setup_automation(node_id: str) -> str | None:
           f"({AUTOMATION_ENV}=1). Solo para pruebas y demo local; la web sigue pidiendo CAPTCHA.",
           file=sys.stderr, flush=True)
     return key
-
-
-# ---------------------------------------------------------------------- answers
-_WORDS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez",
-          "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho"]
-
-
-def arithmetic() -> tuple[str, str]:
-    a, b = secrets.randbelow(9) + 1, secrets.randbelow(9) + 1
-    if secrets.randbelow(2):
-        return f"¿Cuánto es {_WORDS[a]} más {_WORDS[b]}?", str(a + b)
-    a, b = max(a, b), min(a, b)
-    return f"¿Cuánto es {_WORDS[a]} menos {_WORDS[b]}?", str(a - b)
-
-
-def grid() -> tuple[str, list[str], str]:
-    """A new image challenge: (object asked for, the object on each tile, canonical answer)."""
-    target = secrets.choice(CATEGORIAS)
-    count = _system.choices(TARGETS, weights=[math.comb(TILES, k) for k in TARGETS])[0]
-    chosen = sorted(_system.sample(range(TILES), count))
-    others = [c for c in CATEGORIAS if c != target]
-    tiles = [target if i in chosen else secrets.choice(others) for i in range(TILES)]
-    return target, tiles, ",".join(map(str, chosen))
-
-
-def normalize(answer: str, kind: str) -> str:
-    text = "".join(answer.split())
-    if kind == "imagen":  # "7,0,4" -> "0,4,7"; anything that isn't a set of tiles can't match
-        parts = text.split(",")
-        if not all(len(p) == 1 and p.isascii() and p.isdigit() and int(p) < TILES for p in parts) \
-                or len(set(parts)) != len(parts):
-            return ""
-        return ",".join(sorted(parts))
-    text = text.lower().replace("dieciseis", "dieciséis")
-    return str(_WORDS.index(text)) if text in _WORDS else text

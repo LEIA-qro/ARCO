@@ -79,7 +79,7 @@ export function Portal() {
   const [ver, setVer] = useState<Ver | null>(null);
   const [fallaDenuncia, setFallaDenuncia] = useState(false);
   const [captcha, setCaptcha] = useState<EstadoCaptcha | null>(null);
-  const [captchaTipo, setCaptchaTipo] = useState<TipoCaptcha>("imagen");
+  const [captchaTipo, setCaptchaTipo] = useState<TipoCaptcha>("altcha");
   const [captchaError, setCaptchaError] = useState<FalloCaptcha | "VACIO" | null>(null);
   /** cambia para montar el CAPTCHA de nuevo (al borrar todo) */
   const [captchaSerie, setCaptchaSerie] = useState(0);
@@ -404,10 +404,7 @@ export function Portal() {
               }}
               disabled={enviando}
               verificando={enviando}
-              tipoInicial={captchaTipo}
-              error={captchaError === "VACIO" ? (captchaTipo === "imagen" ? TC.vacioImagen : TC.vacioTexto) : captchaError ? textoFalloCaptcha(captchaError, captchaTipo) : null}
-              claseEntrada={ENTRADA}
-              claseEtiqueta="text-[15px]"
+              error={captchaError === "VACIO" ? TC.vacio : captchaError ? textoFalloCaptcha(captchaError, captchaTipo) : null}
               rotulo={
                 <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
                   <Info className="size-4 text-signal-ink" aria-hidden="true" />
