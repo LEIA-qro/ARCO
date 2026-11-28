@@ -19,7 +19,8 @@ import { EvidencePanel, IsoControlList, useEvidence, type EvidenceController } f
 import { IntegrityPanel, useIntegrity, type IntegrityController } from "../integridad/integrity";
 import { tamperDelete } from "../lib/ledger";
 import { usePanelEvents, usePanelHubStatus, useQueryParam } from "../lib/hooks";
-import { resetDemoSession, setPanelState, setRole, usePanelState } from "../lib/panel-state";
+import { actuarComo } from "@/lib/sesion/sesion";
+import { resetDemoSession, usePanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
 import { Partitura } from "../partitura/partitura";
 import { KpiStrip } from "../red/kpi-strip";
@@ -122,11 +123,9 @@ export function DemoStage() {
       setStep(i);
       setCaption(STEPS[i].caption);
       const who = STEPS[i].who;
-      if (who === "operadora") {
-        setRole("operador");
-      } else if (who === "cliente") {
-        setPanelState({ role: "operador", persona: "cliente_alterado" });
-      } else if (who === "dpo") setRole("dpo");
+      if (who === "operadora") actuarComo("operador");
+      else if (who === "cliente") actuarComo("operador", "Cliente alterado");
+      else if (who === "dpo") actuarComo("dpo");
 
       if (i === 1) {
         setFocus(null);
@@ -204,7 +203,7 @@ export function DemoStage() {
     setTampered(null);
     setFocus(null);
     refs.current.verify.reset();
-    setPanelState({ persona: "rol" });
+    actuarComo(null);
   }, []);
 
   // clicker del presentador
@@ -234,7 +233,7 @@ export function DemoStage() {
     void start();
   }, [paso, start]);
 
-  useEffect(() => () => setPanelState({ persona: "rol" }), []);
+  useEffect(() => () => actuarComo(null), []);
 
   return (
     <div className="flex h-[calc(100svh-5.5rem)] min-h-[600px] flex-col">
@@ -298,7 +297,6 @@ export function DemoStage() {
           )}
         </div>
       </footer>
-      <span className="sr-only">{s.role}</span>
     </div>
   );
 }

@@ -1,53 +1,51 @@
 /**
- * Capa de acceso, tipada y LOCAL. El hub todavía no tiene autenticación (#16), así que esta capa
- * simula, de forma determinista, los endpoints que propone doc/design/login/DISENO.md §3.5:
+ * Capa de acceso, tipada. Dos implementaciones con la misma interfaz:
  *
- *   GET  /api/auth/config   → { demo, validacion }
- *   POST /api/auth/login    → sesión | 401 CREDENCIALES | 423 BLOQUEADO      (variante "una" petición)
- *   POST /api/auth/login    → { desafio } y POST /api/auth/totp → sesión      (variante "dos")
- *   POST /api/auth/demo     → sesión (solo con la bandera de demo)
- *   GET  /api/health        → { ok: true }
+ * - `createHubAcceso()`: el backend real (node/auth.py vía el proxy del hub). Una sola petición
+ *   `POST /api/officer/auth/login { username, password, totp }`; la salud es
+ *   `GET /api/officer/auth/session` sin token (401 = el servidor contesta). Sin Modo demo: el backend
+ *   no tiene `/api/auth/demo`.
+ * - `createSimulacion()`: simulación determinista para `fuente=mock`, con las mismas reglas que el
+ *   servidor (C29, #16): 5 intentos fallidos → bloqueo de 5 min, por usuario escrito y aunque no
+ *   exista; contraseña o código malos dan la misma respuesta; un código fallido cuenta como intento.
  *
- * Cuando exista el backend, se escribe otro `AccesoServicio` con `fetch` y la pantalla no cambia.
+ * `crearAcceso()` elige según la fuente del panel (`?fuente=hub`). La sesión que devuelven es la de
+ * `@/lib/sesion/sesion`.
  *
- * Reglas que la simulación cumple igual que el servidor (C29, #16):
- * - 5 intentos fallidos → bloqueo de 5 min. El contador es por usuario escrito y cuenta IGUAL si el
- *   usuario no existe; si no, el bloqueo revelaría qué usuarios existen.
- * - En la variante de una petición, contraseña mala y código malo dan la misma respuesta.
- * - Un código fallido cuenta como intento.
- *
- * Para provocar cada estado en revisión (nada de esto se muestra en pantalla):
- * - Usuarios: sejuve.op01, sejuve.sup01, sejuve.dpo, rc.admin. Contraseña: `verificar-sin-copiar`.
- *   Código válido: `135790`.
+ * Para provocar cada estado en la simulación (nada de esto se muestra en pantalla):
+ * - Usuarios: sejuve_op01, sejuve_sup01, sejuve_dpo, rc_admin (el backend exige
+ *   `^[a-z][a-z0-9_]{2,31}$`). Contraseña: `verificar-sin-copiar`. Código válido: `135790`.
  * - Código `000000` → el servidor no contesta (sin conexión). Código `999999` → error no previsto.
  * - Cinco intentos fallidos con cualquier usuario → cuenta bloqueada.
  * - `?hub=caido` en la URL → el hub no responde a nada (indicador al pie y alerta al enviar).
- * - `?validacion=dos` → variante de dos peticiones (estado propio "código incorrecto").
- * - `?modo-demo=no` → el servidor arrancó sin la bandera de demo (no hay pestaña).
+ * - `?modo-demo=no` → sin pestaña de Modo demo.
  */
-import { ROLES, type RoleId } from "./roles";
+import { isArcoApiError, login as hubLogin, session as hubSession } from "@/lib/arco/client";
+import type { Dependencia, FirmanteId, RolId } from "@/lib/permisos/tipos";
+import { desdeLogin, guardarSesion as guardar, sesionDemo, type Sesion as SesionArco } from "@/lib/sesion/sesion";
+import { readSource } from "@/components/panel/lib/source";
+import { eleccionDemo } from "./eleccion-demo";
 
-export type Validacion = "una" | "dos";
+/** Solo queda la variante de una petición (el backend valida usuario, contraseña y código juntos). */
+export type Validacion = "una";
 
 export interface AuthConfig {
   demo: boolean;
   validacion: Validacion;
 }
 
-export interface Sesion {
-  rol: RoleId;
-  dependencia: string;
-  nombre_visible: string;
-  aterrizaje: string;
-  demo: boolean;
-}
+export type Sesion = SesionArco;
 
 /** Lista permitida: solo estos códigos tienen texto propio en la pantalla. */
-export const AUTH_ERROR_CODES = ["CREDENCIALES", "CODIGO", "BLOQUEADO", "DEMO_NO_DISPONIBLE", "SIN_CONEXION", "GENERICO"] as const;
+export const AUTH_ERROR_CODES = ["CREDENCIALES", "BLOQUEADO", "DEMO_NO_DISPONIBLE", "SIN_CONEXION", "GENERICO"] as const;
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
 
 export class AuthError extends Error {
-  constructor(public readonly code: AuthErrorCode) {
+  constructor(
+    public readonly code: AuthErrorCode,
+    /** segundos de `Retry-After` en un bloqueo, si el servidor lo dijo */
+    public readonly retryAfterS: number | null = null,
+  ) {
     super(code);
     this.name = "AuthError";
   }
@@ -62,24 +60,59 @@ export function authErrorCode(e: unknown): AuthErrorCode {
 export interface AccesoServicio {
   config(): Promise<AuthConfig>;
   health(): Promise<boolean>;
-  /** variante "una": usuario, contraseña y código en una sola petición */
+  /** usuario, contraseña y código en una sola petición */
   login(body: { usuario: string; contrasena: string; codigo: string }): Promise<Sesion>;
-  /** variante "dos", paso 1: valida la contraseña y entrega un desafío de un solo uso */
-  loginPaso1(body: { usuario: string; contrasena: string }): Promise<{ desafio: string }>;
-  /** variante "dos", paso 2 */
-  loginPaso2(body: { desafio: string; codigo: string }): Promise<Sesion>;
-  demo(rol: RoleId): Promise<Sesion>;
+  /** Modo demo. Sin `dep`/`firmante`, toma lo elegido en el selector (`eleccion-demo.ts`). */
+  demo(rol: RolId, dep?: Dependencia | null, firmante?: FirmanteId): Promise<Sesion>;
   /**
    * Solo la simulación: lo que ya se sabe sin esperar la red (bandera de demo y salud del hub), para
-   * pintar el primer cuadro completo. Un servicio real con `fetch` no lo implementa.
+   * pintar el primer cuadro completo. El servicio real no lo implementa.
    */
   instantanea?(): { config: AuthConfig; salud: boolean };
+}
+
+// ---------------------------------------------------------------- backend real
+
+/** Errores del backend → códigos de la pantalla (ESPEC §2.4). */
+export function errorDeHub(e: unknown): AuthError {
+  if (!isArcoApiError(e)) return new AuthError("GENERICO");
+  if (e.kind === "red" || e.kind === "timeout") return new AuthError("SIN_CONEXION");
+  if (e.kind !== "http") return new AuthError("GENERICO");
+  if (e.status === 429) return new AuthError("BLOQUEADO", e.retryAfterS);
+  // 422: el usuario no tiene la forma que exige el backend; se responde igual que credenciales malas
+  if (e.status === 401 || e.status === 422) return new AuthError("CREDENCIALES");
+  if (e.status === 502 || e.status === 504) return new AuthError("SIN_CONEXION");
+  return new AuthError("GENERICO");
+}
+
+export function createHubAcceso(opts: { now?: () => number } = {}): AccesoServicio {
+  const now = opts.now ?? Date.now;
+  return {
+    config: () => Promise.resolve({ demo: false, validacion: "una" }),
+    health: async () => {
+      try {
+        await hubSession({ auth: false, timeoutMs: 2000 });
+        return true;
+      } catch (e) {
+        return isArcoApiError(e) && e.kind === "http" && e.status === 401;
+      }
+    },
+    login: async ({ usuario, contrasena, codigo }) => {
+      try {
+        return desdeLogin(await hubLogin({ username: usuario.trim(), password: contrasena, totp: codigo }), now());
+      } catch (e) {
+        throw errorDeHub(e);
+      }
+    },
+    demo: () => Promise.reject(new AuthError("DEMO_NO_DISPONIBLE")),
+  };
 }
 
 // ---------------------------------------------------------------- simulación
 
 export interface SimOptions {
   demo?: boolean;
+  /** se acepta por compatibilidad; solo existe "una" */
   validacion?: Validacion;
   hubCaido?: boolean;
   /** latencia de una petición de acceso (ms) */
@@ -94,20 +127,22 @@ const CODIGO_ERROR = "999999";
 const MAX_INTENTOS = 5;
 const BLOQUEO_MS = 5 * 60_000;
 
-const CUENTAS: Record<string, RoleId> = Object.fromEntries(
-  Object.values(ROLES).map((r) => [r.usuarioDemo, r.id]),
-);
+/** Cuentas de la simulación: las mismas que se provisionarían con `python -m node.auth`. */
+export const CUENTAS_SIMULADAS: Record<string, { rol: RolId; dependencia: Dependencia }> = {
+  sejuve_op01: { rol: "operador", dependencia: "sejuve" },
+  sejuve_sup01: { rol: "supervisor", dependencia: "sejuve" },
+  sejuve_dpo: { rol: "dpo", dependencia: "sejuve" },
+  rc_admin: { rol: "admin", dependencia: "registro_civil" },
+};
 
-function sesionDe(rol: RoleId, demo: boolean): Sesion {
-  const r = ROLES[rol];
-  return { rol, dependencia: r.dependencia, nombre_visible: r.nombre, aterrizaje: r.aterrizaje, demo };
+/** Lo que devolvería el backend para esa cuenta: origen "backend", sin token (no hay servidor). */
+function sesionSimulada(c: { rol: RolId; dependencia: Dependencia }, ahora: number): Sesion {
+  return { ...sesionDemo(c.rol, c.dependencia), origen: "backend", etiquetaDemo: null, expira: ahora + 1800_000 };
 }
 
-export function createSimAcceso(opts: SimOptions = {}): AccesoServicio {
-  const { demo = true, validacion = "una", hubCaido = false, latenciaMs = 750, now = Date.now } = opts;
+export function createSimulacion(opts: SimOptions = {}): AccesoServicio {
+  const { demo = true, hubCaido = false, latenciaMs = 750, now = Date.now } = opts;
   const intentos = new Map<string, { fallos: number; hasta: number }>();
-  const desafios = new Map<string, string>();
-  let n = 0;
 
   const espera = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   const clave = (u: string) => u.trim().toLowerCase();
@@ -120,10 +155,10 @@ export function createSimAcceso(opts: SimOptions = {}): AccesoServicio {
 
   function revisarBloqueo(u: string) {
     const s = intentos.get(clave(u));
-    if (s && s.hasta > now()) throw new AuthError("BLOQUEADO");
+    if (s && s.hasta > now()) throw new AuthError("BLOQUEADO", Math.ceil((s.hasta - now()) / 1000));
   }
 
-  function fallo(u: string, code: AuthErrorCode): never {
+  function fallo(u: string): never {
     const k = clave(u);
     const s = intentos.get(k) ?? { fallos: 0, hasta: 0 };
     s.fallos += 1;
@@ -131,25 +166,15 @@ export function createSimAcceso(opts: SimOptions = {}): AccesoServicio {
       s.fallos = 0;
       s.hasta = now() + BLOQUEO_MS;
       intentos.set(k, s);
-      throw new AuthError("BLOQUEADO");
+      throw new AuthError("BLOQUEADO", BLOQUEO_MS / 1000);
     }
     intentos.set(k, s);
-    throw new AuthError(code);
-  }
-
-  function exito(u: string): RoleId {
-    intentos.delete(clave(u));
-    return CUENTAS[clave(u)];
-  }
-
-  function codigoEspecial(codigo: string) {
-    if (codigo === CODIGO_SIN_RED) throw new AuthError("SIN_CONEXION");
-    if (codigo === CODIGO_ERROR) throw new Error("500");
+    throw new AuthError("CREDENCIALES");
   }
 
   return {
-    instantanea: () => ({ config: { demo, validacion }, salud: !hubCaido }),
-    config: () => red(120, () => ({ demo, validacion })),
+    instantanea: () => ({ config: { demo, validacion: "una" }, salud: !hubCaido }),
+    config: () => red(120, () => ({ demo, validacion: "una" as const })),
     health: () =>
       espera(160).then(
         () => !hubCaido,
@@ -158,53 +183,38 @@ export function createSimAcceso(opts: SimOptions = {}): AccesoServicio {
 
     login: ({ usuario, contrasena, codigo }) =>
       red(latenciaMs, () => {
-        codigoEspecial(codigo);
+        if (codigo === CODIGO_SIN_RED) throw new AuthError("SIN_CONEXION");
+        if (codigo === CODIGO_ERROR) throw new Error("500");
         revisarBloqueo(usuario);
-        const existe = clave(usuario) in CUENTAS;
-        if (!existe || contrasena !== CONTRASENA || codigo !== CODIGO_VALIDO) fallo(usuario, "CREDENCIALES");
-        return sesionDe(exito(usuario), false);
+        const cuenta = CUENTAS_SIMULADAS[clave(usuario)];
+        if (!cuenta || contrasena !== CONTRASENA || codigo !== CODIGO_VALIDO) fallo(usuario);
+        intentos.delete(clave(usuario));
+        return sesionSimulada(cuenta, now());
       }),
 
-    loginPaso1: ({ usuario, contrasena }) =>
-      red(latenciaMs, () => {
-        revisarBloqueo(usuario);
-        if (!(clave(usuario) in CUENTAS) || contrasena !== CONTRASENA) fallo(usuario, "CREDENCIALES");
-        const desafio = `d${++n}`;
-        desafios.set(desafio, usuario);
-        return { desafio };
-      }),
-
-    loginPaso2: ({ desafio, codigo }) =>
-      red(latenciaMs, () => {
-        codigoEspecial(codigo);
-        const usuario = desafios.get(desafio);
-        if (!usuario) throw new AuthError("GENERICO");
-        revisarBloqueo(usuario);
-        if (codigo !== CODIGO_VALIDO) fallo(usuario, "CODIGO");
-        desafios.delete(desafio);
-        return sesionDe(exito(usuario), false);
-      }),
-
-    demo: (rol) =>
+    demo: (rol, dep, firmante) =>
       red(Math.round(latenciaMs * 0.6), () => {
         if (!demo) throw new AuthError("DEMO_NO_DISPONIBLE");
-        return sesionDe(rol, true);
+        const e = eleccionDemo(rol);
+        return sesionDemo(rol, dep ?? e.dependencia, firmante ?? e.firmante ?? undefined);
       }),
   };
 }
 
-// ---------------------------------------------------------------- sesión en el navegador
+/** El servicio que corresponde a la fuente del panel: hub real con `?fuente=hub`, si no la simulación. */
+export function crearAcceso(opts: SimOptions = {}): AccesoServicio {
+  return readSource() === "hub" ? createHubAcceso() : createSimulacion(opts);
+}
 
 /**
- * Hasta que exista la cookie HttpOnly del hub, la sesión simulada se deja en sessionStorage para que
- * el panel sepa qué rol entró. No guarda contraseña ni código: solo rol y si es Modo demo.
+ * @deprecated Nombre que usa `pantalla.tsx` (otra rama la está reemplazando). Elige la fuente igual
+ * que `crearAcceso()`; la simulación pura es `createSimulacion()`.
  */
-export const SESION_KEY = "arco.sesion";
+export const createSimAcceso = crearAcceso;
 
-export function guardarSesion(s: Sesion) {
-  try {
-    sessionStorage.setItem(SESION_KEY, JSON.stringify(s));
-  } catch {
-    /* modo privado o almacenamiento lleno: el panel pedirá entrar de nuevo */
-  }
+// ---------------------------------------------------------------- sesión en el navegador
+
+/** La sesión vive en `@/lib/sesion/sesion` (token solo en memoria). */
+export function guardarSesion(s: Sesion): void {
+  guardar(s);
 }

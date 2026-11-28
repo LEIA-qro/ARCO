@@ -3,10 +3,12 @@
  *
  * Producto:   ?motivo=expirada|salida · ?volver=/panel/… · ?demo=<rol> (selecciona, no entra sola)
  * Revisión y ensayo (la captura no puede hacer clic, así que cada estado se abre por URL):
- *   ?estado=codigo | vacio | vacio-codigo | mayus | validando | credenciales | credenciales-paso1 |
- *           codigo-incorrecto | bloqueada | sin-conexion | generico | demo | entrando | demo-no-disponible
- *   ?hub=caido · ?validacion=dos · ?modo-demo=no · ?movimiento=reducido
+ *   ?estado=codigo | vacio | vacio-codigo | mayus | validando | credenciales | bloqueada |
+ *           sin-conexion | generico | demo | entrando | demo-no-disponible
+ *   ?hub=caido · ?modo-demo=no · ?movimiento=reducido
+ * Con `?fuente=hub` no hay Modo demo (el backend no tiene sesión de demo).
  */
+import { readSource } from "@/components/panel/lib/source";
 import { isRoleId, type RoleId } from "./roles";
 import type { Validacion } from "./servicio";
 
@@ -17,8 +19,6 @@ export const ESTADOS = [
   "mayus",
   "validando",
   "credenciales",
-  "credenciales-paso1",
-  "codigo-incorrecto",
   "bloqueada",
   "sin-conexion",
   "generico",
@@ -50,7 +50,7 @@ export const REVISION_VACIA: Revision = {
   movimientoReducido: false,
 };
 
-export function leerRevision(search: string): Revision {
+export function leerRevision(search: string, fuente: "mock" | "hub" = readSource()): Revision {
   const q = new URLSearchParams(search);
   const motivo = q.get("motivo");
   const estado = q.get("estado");
@@ -59,11 +59,11 @@ export function leerRevision(search: string): Revision {
   return {
     motivo: motivo === "expirada" || motivo === "salida" ? motivo : null,
     volver: q.get("volver"),
-    demoRol: isRoleId(demo) ? demo : null,
+    demoRol: isRoleId(demo) && fuente === "mock" ? demo : null,
     estado: forzado,
     hubCaido: q.get("hub") === "caido" || forzado === "sin-conexion",
-    validacion: q.get("validacion") === "dos" || forzado === "credenciales-paso1" || forzado === "codigo-incorrecto" ? "dos" : "una",
-    demoActivo: q.get("modo-demo") !== "no" && forzado !== "demo-no-disponible",
+    validacion: "una",
+    demoActivo: fuente === "mock" && q.get("modo-demo") !== "no" && forzado !== "demo-no-disponible",
     movimientoReducido: q.get("movimiento") === "reducido",
   };
 }

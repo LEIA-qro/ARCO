@@ -1,4 +1,4 @@
-import { EquipoView } from "@/components/panel/roles/oversight-views";
+import { EquipoView } from "@/components/panel/equipo/equipo-view";
 
 export default function Page() {
   return <EquipoView />;
