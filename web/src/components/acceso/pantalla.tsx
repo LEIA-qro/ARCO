@@ -148,7 +148,7 @@ export function PantallaAcceso() {
               {pestana === "demo" && (
               <div role="tabpanel" aria-label={T.demoTab}>
                 <div className="flex flex-col gap-4">
-                  <div className="flex items-center gap-2.5 rounded-md bg-signal px-3 py-1.5 text-sm font-semibold text-brand">
+                  <div className="flex items-center gap-2.5 rounded-md bg-signal px-3 py-1.5 text-sm font-semibold text-signal-foreground">
                     <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
                     Modo demo · datos ficticios
                   </div>
