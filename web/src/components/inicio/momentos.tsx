@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Copy, CreditCard, ShieldX } from "lucide-react";
+import { BadgeCheck, Copy, ShieldX } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "cn";
 import { ArcoLockup } from "@/components/brand/logo";
@@ -156,8 +156,8 @@ export function MomentoArco() {
       <h2 className={TITULO}>ARCO conecta a las dependencias.</h2>
       <Frase className={APOYO}>Una pregunta y la otra contesta sí o no, firmado. Ningún documento viaja.</Frase>
       <p className={cn(TARJETA, "flex items-center gap-3 self-start px-4 py-3 text-base text-foreground md:text-lg")}>
-        <CreditCard aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-        Como la terminal de un comercio: solo recibe «aprobado».
+        <BadgeCheck aria-hidden className="size-5 shrink-0 text-ok" />
+        SEJUVE confirma la edad con Registro Civil, sin pedir papeles.
       </p>
     </Bloque>
   );
