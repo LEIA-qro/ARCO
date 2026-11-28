@@ -4,11 +4,14 @@ Always: nosniff, X-Frame-Options: DENY, Referrer-Policy: no-referrer,
 Cache-Control: no-store on API responses. HSTS only on TLS listeners (peer).
 CSP: 'unsafe-inline' in script-src only until the web build ships its hashes.
 """
+import shutil
+import subprocess
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from common import config, headers
+from common import config, headers, internal
 from hub import app as hub_app
 from node import app as node_app
 from registry.app import create_app
@@ -19,7 +22,8 @@ BASE = headers._BASE  # the three headers every response must carry
 def test_hub_responses_carry_headers():
     client = TestClient(hub_app.app)
     event = {"ts": 0, "node": "sejuve", "kind": "verify"}
-    api = client.post("/internal/event", json=event)  # API response: no-store too
+    api = client.post("/internal/event", json=event,  # API response: no-store too
+                      headers={internal.HEADER: internal.secret()})
     assert api.status_code == 200
     for name, value in BASE.items():
         assert api.headers[name] == value
@@ -91,6 +95,28 @@ def test_csp_tightens_when_the_build_ships_hashes(tmp_path, monkeypatch):
     script_src = headers.hub_csp().split("script-src ")[1].split(";")[0]
     assert script_src == "'self' 'sha256-AAA=' 'sha256-BBB='"
     assert "unsafe-inline" not in script_src  # strict CSP, no code change needed
+
+
+def test_hub_csp_allows_the_same_origin_map_worker_and_nothing_inline_for_objects():
+    csp = headers.hub_csp()
+    for directive in ("worker-src 'self'", "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'"):
+        assert directive in csp.split("; ")
+
+
+def test_csp_reads_the_file_the_web_build_writes(tmp_path, monkeypatch):
+    """web/scripts/csp-hashes.mjs: one quoted 'sha256-…' per line, trailing newline (issue #97)."""
+    out = tmp_path / "out"
+    (out / "panel").mkdir(parents=True)
+    (out / "index.html").write_text("<script src='/a.js'></script><script>alert(1)</script>", encoding="utf-8")
+    (out / "panel" / "index.html").write_text("<script>alert(1)</script>", encoding="utf-8")
+    script = config.ROOT / "web" / "scripts" / "csp-hashes.mjs"
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    subprocess.run(["node", str(script), str(out)], check=True, capture_output=True)
+    monkeypatch.setattr(headers, "HASHES_FILE", out / "csp-hashes.txt")
+    monkeypatch.setattr(headers, "WEB_OUT", out)
+    script_src = headers.hub_csp().split("script-src ")[1].split(";")[0]
+    assert script_src == "'self' 'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='"
 
 
 def test_csp_falls_back_without_hashes(tmp_path, monkeypatch):
