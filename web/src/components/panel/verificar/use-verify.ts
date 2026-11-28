@@ -67,6 +67,8 @@ export interface VerifyController {
   /** folio con el que se consultó el resultado a la vista (el campo se puede editar después) */
   folioConsultado: string | null;
   tramiteId: string | null;
+  /** false en el Escenario y el pitch: no escribe en "Mis trámites" ni cuenta en la cuota (ni la frena el límite) */
+  registra: boolean;
   reviewMarked: boolean;
   pressing: boolean;
   /** programa con el que se pregunta (de `sesion.purpose_codes`); null = la cuenta no tiene ninguno */
@@ -83,7 +85,7 @@ export interface VerifyController {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function useVerify(): VerifyController {
+export function useVerify({ registra = true }: { registra?: boolean } = {}): VerifyController {
   const [folio, setFolio] = useState("");
   const [curp, setCurp] = useState("");
   const [cuenta, setCuenta] = useState("");
@@ -164,9 +166,13 @@ export function useVerify(): VerifyController {
       setRows(current);
     };
     try {
-      await verifyApplicant({ folio, purpose_code, curp, cuenta_cea: cuenta || null }, (c, o) => {
-        update(c, { step: 3, outcome: o });
-      });
+      await verifyApplicant(
+        { folio, purpose_code, curp, cuenta_cea: cuenta || null },
+        (c, o) => {
+          update(c, { step: 3, outcome: o });
+        },
+        { cuota: registra },
+      );
       const sum = summarize(current);
       setSummary(sum);
       const masked = maskCurp(curp);
@@ -178,7 +184,7 @@ export function useVerify(): VerifyController {
       setCurpRetenida(true);
       const id = `${folio}:${Date.now()}`;
       setTramiteId(id);
-      addTramite({
+      if (registra) addTramite({
         id,
         at: Date.now(),
         folio,
@@ -208,7 +214,7 @@ export function useVerify(): VerifyController {
     } finally {
       busy.current = false;
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [registra]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reset = useCallback((keepFolio = false) => {
     if (!keepFolio) setFolio("");
@@ -260,6 +266,7 @@ export function useVerify(): VerifyController {
     curpRetenida,
     folioConsultado,
     tramiteId,
+    registra,
     reviewMarked,
     pressing,
     purpose,
@@ -269,7 +276,7 @@ export function useVerify(): VerifyController {
     submit,
     reset,
     markForReview: () => {
-      if (tramiteId) markReview(tramiteId, true);
+      if (tramiteId && registra) markReview(tramiteId, true);
       setReviewMarked(true);
     },
     typeInto,

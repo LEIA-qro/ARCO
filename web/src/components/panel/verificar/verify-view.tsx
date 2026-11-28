@@ -176,7 +176,8 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
   const s = usePanelState();
   // al abrir (o tras recargar) con una espera ya vencida: se libera de una vez
   useEffect(() => liberarLimiteVencido(), []);
-  const locked = !c.purpose || c.failure?.kind === "vencida" || limiteVigente(s.limitUntil);
+  // el límite es de la operadora: el Escenario (registra=false) no lo gasta ni lo respeta
+  const locked = !c.purpose || c.failure?.kind === "vencida" || (c.registra && limiteVigente(s.limitUntil));
   const busy = c.phase === "consultando";
   return (
     <form
@@ -402,7 +403,7 @@ function limiteVigente(limitUntil: number | null): limitUntil is number {
 
 /** El límite de la hora está corriendo: por el último intento o porque ya venía de antes (recarga). */
 function limiteActivo(c: VerifyController, limitUntil: number | null): limitUntil is number {
-  return limiteVigente(limitUntil) && (c.failure?.kind === "limite" || c.rows.length === 0);
+  return c.registra && limiteVigente(limitUntil) && (c.failure?.kind === "limite" || c.rows.length === 0);
 }
 
 export function VerifyResult({ c, compact = false }: { c: VerifyController; compact?: boolean }) {

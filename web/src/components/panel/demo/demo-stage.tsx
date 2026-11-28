@@ -4,6 +4,8 @@
  * vistas reales (formulario de la operadora, integridad, evidencia); la partitura reacciona a los
  * eventos que esas acciones generan. Avanza solo con sus tiempos; → / espacio / PageDown adelantan
  * el paso en curso (lo terminan rápido, nunca lo deshacen). Nunca retrocede sobre algo ya enviado.
+ * No deja rastros: su verificación no entra a "Mis trámites" ni gasta la cuota de la operadora, y
+ * salir o "Reiniciar" cancela el paso en curso (`guion.ts`).
  */
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -27,10 +29,9 @@ import { getPanelStore } from "../lib/source";
 import { Partitura } from "../partitura/partitura";
 import { KpiStrip } from "../red/kpi-strip";
 import { Desfase } from "../shell/desfase";
+import { Cancelado, esperar, sigueViva, type ControlGuion } from "./guion";
 import { useVerify, type VerifyController } from "../verificar/use-verify";
 import { VerifyForm, VerifyResult } from "../verificar/verify-view";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Who = "nadie" | "operadora" | "ciberseguridad" | "dpo";
 
@@ -60,7 +61,8 @@ interface Attack {
 export function DemoStage() {
   const events = usePanelEvents();
   const s = usePanelState();
-  const verify = useVerify();
+  // la verificación del guion no escribe en "Mis trámites" ni cuenta en la cuota de la operadora
+  const verify = useVerify({ registra: false });
   const integ = useIntegrity();
   const evid = useEvidence();
   const [step, setStep] = useState(0);
@@ -84,7 +86,7 @@ export function DemoStage() {
   // las acciones del guion siempre ven los controladores más recientes
   const refs = useRef({ verify, integ, evid });
   refs.current = { verify, integ, evid };
-  const ctl = useRef({ skip: false, paused: false, target: 0, epoch: 0 });
+  const ctl = useRef<ControlGuion>({ skip: false, paused: false, target: 0, epoch: 0 });
   const attackTx = useRef<string | null>(null);
 
   // el escenario no lleva tráfico de fondo: solo lo que hace el guion
@@ -92,16 +94,6 @@ export function DemoStage() {
     const store = getPanelStore();
     store.setAmbient(false);
     return () => store.setAmbient(true);
-  }, []);
-
-  const wait = useCallback(async (ms: number) => {
-    const epoch = ctl.current.epoch;
-    let left = ms;
-    while (left > 0) {
-      if (ctl.current.skip || ctl.current.epoch !== epoch) return;
-      await sleep(50);
-      if (!ctl.current.paused) left -= 50;
-    }
   }, []);
 
   const fast = () => ctl.current.skip;
@@ -120,8 +112,12 @@ export function DemoStage() {
     }
   }, []);
 
+  // `epoch` es la de la corrida: si cambia (salir, Reiniciar), la siguiente espera lanza Cancelado
   const runStep = useCallback(
-    async (i: number): Promise<void> => {
+    async (i: number, epoch: number): Promise<void> => {
+      const wait = (ms: number) => esperar(ctl.current, epoch, ms);
+      const vivo = () => sigueViva(ctl.current, epoch);
+      vivo();
       ctl.current.skip = i < ctl.current.target;
       setStep(i);
       setCaption(STEPS[i].caption);
@@ -135,15 +131,19 @@ export function DemoStage() {
         await wait(900);
         const c = refs.current.verify;
         await c.typeInto("folio", newFolio(), fast() ? 0 : 25);
+        vivo();
         await c.typeInto("curp", MOCK_APPLICANTS.elegible.curp, fast() ? 0 : 25);
+        vivo();
         await c.typeInto("cuenta", MOCK_APPLICANTS.elegible.cuenta_cea, fast() ? 0 : 25);
         await wait(500);
         await refs.current.verify.press();
+        vivo();
         await wait(9000);
       } else if (i === 2) {
         setFocus(null);
         await wait(1400);
         await doAttack();
+        vivo();
         await wait(11000);
       } else if (i === 3) {
         await wait(1500);
@@ -153,18 +153,20 @@ export function DemoStage() {
         await wait(4500);
         setCaption("La cadena se rompe, la bitácora de Finanzas no coincide, y lo detectamos.");
         await refs.current.integ.press(fast());
+        vivo();
         await wait(9000);
       } else if (i === 4) {
         setFocus(null);
         await wait(2500);
         await refs.current.evid.press(fast());
+        vivo();
         await wait(10000);
       } else if (i === LAST) {
         // deja asentar lo último que llegó antes de detener la partitura
         await wait(1200);
       }
     },
-    [wait, doAttack],
+    [doAttack],
   );
 
   const start = useCallback(async () => {
@@ -178,11 +180,13 @@ export function DemoStage() {
     setEndedAt(null);
     setAttack({ status: "listo" });
     refs.current.verify.reset();
-    for (let i = 1; i <= LAST; i++) {
-      if (ctl.current.epoch !== epoch) return;
-      await runStep(i);
+    try {
+      for (let i = 1; i <= LAST; i++) await runStep(i, epoch);
+    } catch (e) {
+      // salir o Reiniciar a media corrida: el paso se detiene ahí, y reset/desmontar ya limpiaron
+      if (e instanceof Cancelado) return;
+      throw e;
     }
-    if (ctl.current.epoch !== epoch) return;
     setEndedAt(Date.now());
     setRunning(false);
   }, [running, runStep]);

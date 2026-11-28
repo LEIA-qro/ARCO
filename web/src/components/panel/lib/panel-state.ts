@@ -180,8 +180,7 @@ export function resetDemoSession() {
     tampered: [],
     chainChecks: [],
     alerts: [],
-    quotaUsed: 0,
-    limitUntil: null,
+    // la cuota y el límite son de la operadora: el Escenario no los gasta (useVerify registra=false) ni los borra
     mock: { offline: [], policyDeny: [], configExpired: false, nodeDown: false },
   });
 }

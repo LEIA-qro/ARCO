@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { addAlert, attendAlerts, getPanelState, resetDemoSession } from "./panel-state";
+import { addAlert, attendAlerts, getPanelState, resetDemoSession, setPanelState } from "./panel-state";
 
 describe("cuota de la sesión", () => {
   it("arranca en 0", () => {
     expect(getPanelState().quotaUsed).toBe(0);
   });
-  it("reiniciar el escenario la deja en 0", () => {
+  it("correr el escenario no toca la cuota ni el límite de la operadora", () => {
+    const until = Date.now() + 60_000;
+    setPanelState({ quotaUsed: 7, limitUntil: until });
     resetDemoSession();
-    expect(getPanelState().quotaUsed).toBe(0);
-    expect(getPanelState().limitUntil).toBeNull();
+    expect(getPanelState().quotaUsed).toBe(7);
+    expect(getPanelState().limitUntil).toBe(until);
+    setPanelState({ quotaUsed: 0, limitUntil: null });
   });
 });
 

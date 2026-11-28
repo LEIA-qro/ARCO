@@ -125,19 +125,19 @@ export function liberarLimiteVencido() {
   setPanelState(getPanelStore().source === "mock" ? { limitUntil: null, quotaUsed: 0 } : { limitUntil: null });
 }
 
-async function mockVerify(req: VerifyRequest, onPartial: (c: CustodianId, o: CustodianOutcome) => void) {
+async function mockVerify(req: VerifyRequest, onPartial: (c: CustodianId, o: CustodianOutcome) => void, cuota: boolean) {
   liberarLimiteVencido();
   const s = getPanelState();
   const store = getPanelStore();
   await sleep(180);
   if (s.mock.nodeDown) throw new VerifyFailed({ kind: "sin_conexion" });
   if (s.mock.configExpired) throw new VerifyFailed({ kind: "vencida", code: "CONFIG_EXPIRED" });
-  if (s.quotaUsed >= s.quotaLimit) {
+  if (cuota && s.quotaUsed >= s.quotaLimit) {
     await store.inject(localDenyEvents("RATE_LIMIT"), 120);
     setPanelState({ limitUntil: Date.now() + 12 * 60_000 });
     throw new VerifyFailed({ kind: "limite", retryAfterS: 12 * 60 });
   }
-  setPanelState((x) => ({ quotaUsed: x.quotaUsed + 1 }));
+  if (cuota) setPanelState((x) => ({ quotaUsed: x.quotaUsed + 1 }));
   await store.inject([ev({ node: "sejuve", kind: "verify", iso: ["A.5.15"] })]);
   await Promise.all(
     CUSTODIANS.map(async (c, k) => {
@@ -170,10 +170,10 @@ function toFailure(e: unknown): VerifyFailure {
   return { kind: "error", message: e.message };
 }
 
-async function hubVerify(req: VerifyRequest, onPartial: (c: CustodianId, o: CustodianOutcome) => void) {
+async function hubVerify(req: VerifyRequest, onPartial: (c: CustodianId, o: CustodianOutcome) => void, cuota: boolean) {
   try {
     const r = await verify(req);
-    setPanelState((x) => ({ quotaUsed: x.quotaUsed + 1 }));
+    if (cuota) setPanelState((x) => ({ quotaUsed: x.quotaUsed + 1 }));
     for (const c of CUSTODIANS) onPartial(c, fromResult(r.results[c as NodeId]));
   } catch (e) {
     const f = toFailure(e);
@@ -187,8 +187,12 @@ async function hubVerify(req: VerifyRequest, onPartial: (c: CustodianId, o: Cust
   }
 }
 
-export function verifyApplicant(req: VerifyRequest, onPartial: (c: CustodianId, o: CustodianOutcome) => void): Promise<void> {
-  return getPanelStore().source === "hub" ? hubVerify(req, onPartial) : mockVerify(req, onPartial);
+/**
+ * `cuota: false` (el Escenario): no cuenta en la cuota de la operadora ni la frena su límite. Con el
+ * hub el nodo de SEJUVE lleva su propia cuenta; esa no se puede saltar desde aquí.
+ */
+export function verifyApplicant(req: VerifyRequest, onPartial: (c: CustodianId, o: CustodianOutcome) => void, { cuota = true }: { cuota?: boolean } = {}): Promise<void> {
+  return getPanelStore().source === "hub" ? hubVerify(req, onPartial, cuota) : mockVerify(req, onPartial, cuota);
 }
 
 /** Escena 2: el "cliente alterado" pregunta a Finanzas el adeudo de refrendo vehicular. */

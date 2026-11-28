@@ -72,6 +72,7 @@ export function controladorVerificar(e: EstadoVerificar): VerifyController {
     curpMasked: enResultado && e.curp ? maskCurp(e.curp) : null,
     curpRetenida: enResultado && Boolean(e.curp),
     tramiteId: null,
+    registra: false,
     reviewMarked: false,
     pressing: Boolean(e.oprimido),
     purpose: PROGRAMA_SEJUVE,
