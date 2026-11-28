@@ -72,3 +72,37 @@ def test_audit_never_contains_the_curp(arco):
     for node in arco["nodes"].values():
         for entry in node.audit.entries():
             assert ELIGIBLE["curp"] not in str(entry)
+
+
+def _custodian_down(arco, monkeypatch, down, exc):
+    from node import peers
+
+    async def post(node_id, path, payload, **kw):
+        if node_id == down:
+            raise exc
+        return await arco["post"](node_id, path, payload, **kw)
+
+    monkeypatch.setattr(peers, "post", post)
+
+
+def test_custodian_down_keeps_the_other_answer(arco, monkeypatch):
+    """BLUEPRINT §1 row 16: CEA down never costs Registro Civil's answer; the case goes to review."""
+    _custodian_down(arco, monkeypatch, "cea", httpx.ConnectError("connection refused"))
+    resp = call(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
+    assert resp.status_code == 200
+    results = resp.json()["results"]
+    assert results["registro_civil"]["result"] == {"edad_en_rango_18_29": True}
+    assert results["cea"]["status"] == "unavailable"
+    assert results["cea"]["reason"] == "CUSTODIAN_UNAVAILABLE"
+    entries = [e for e in arco["nodes"]["sejuve"].audit.entries() if e.get("peer") == "cea"]
+    assert [(e["direction"], e["decision"]) for e in entries] == [("out", "sent"), ("in", "unavailable")]
+
+
+def test_custodian_http_error_is_unavailable_not_a_crash(arco, monkeypatch):
+    request = httpx.Request("POST", "https://cea/v1/query")
+    error = httpx.HTTPStatusError("503", request=request, response=httpx.Response(503, request=request))
+    _custodian_down(arco, monkeypatch, "registro_civil", error)
+    results = call(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE}).json()["results"]
+    assert results["registro_civil"] == {"status": "unavailable", "reason": "CUSTODIAN_ERROR",
+                                         "tx_id": results["registro_civil"]["tx_id"]}
+    assert results["cea"]["result"] == {"cuenta_activa_en_municipio": True}

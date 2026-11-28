@@ -150,7 +150,14 @@ export interface CustodianSkipped {
   reason: "missing input";
 }
 
-export type CustodianResult = CustodianAllow | CustodianDeny | CustodianSkipped;
+/** `node/client.py` · query_custodian(): el custodio no contestó (caído, 5 s sin respuesta o error HTTP). Las demás respuestas sí llegan. */
+export interface CustodianUnavailable {
+  status: "unavailable";
+  reason: "CUSTODIAN_UNAVAILABLE" | "CUSTODIAN_ERROR";
+  tx_id: string;
+}
+
+export type CustodianResult = CustodianAllow | CustodianDeny | CustodianSkipped | CustodianUnavailable;
 
 /** `node/app.py` · verify_applicant(). Una llave por custodio con póliza para ese propósito. */
 export interface VerifyResponse {
