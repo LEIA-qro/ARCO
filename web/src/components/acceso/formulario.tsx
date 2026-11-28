@@ -3,25 +3,32 @@
  * Camino real: usuario + contraseña → código TOTP. Máquina de estados con useReducer.
  * El paso 1 no llama al servidor; el paso 2 manda los tres datos en una sola petición
  * (node/auth.py valida usuario, contraseña y código juntos y no dice cuál falló).
+ *
+ * CAPTCHA (issue 91): va en el paso 1 y no se vuelve a pedir en el 2; el desafío resuelto viaja en
+ * esa única petición. Se gasta en cada intento: tras cualquier fallo se regresa al paso 1 con uno
+ * nuevo, conservando lo escrito (usuario y contraseña; el código si sigue sirviendo). Si vence
+ * mientras la persona escribe el código, igual: paso 1, desafío nuevo, nada se borra.
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp";
 import { Spinner } from "@/components/ui/spinner";
+import { Captcha } from "@/components/captcha/captcha";
+import { TC, captchaListo, textoFalloCaptcha, type EstadoCaptcha, type FalloCaptcha, type TipoCaptcha } from "@/lib/arco/captcha";
 import { dur, ease } from "@/lib/motion";
 import { RegionError } from "./aviso";
 import { CampoContrasena } from "./campo-contrasena";
 import type { EstadoForzado } from "./revision";
-import { authErrorCode, type AccesoServicio, type Sesion } from "./servicio";
+import { AuthError, authErrorCode, type AccesoServicio, type Sesion } from "./servicio";
 import { T, type ErrorPantalla } from "./textos";
 import { BOTON_PRIMARIO } from "./estilos";
 
 type Paso = "credenciales" | "codigo";
-type Campo = "usuario" | "contrasena" | "codigo";
+type Campo = "usuario" | "contrasena" | "codigo" | "captcha";
 
 interface S {
   paso: Paso;
@@ -33,10 +40,18 @@ interface S {
   vacios: Partial<Record<Campo, boolean>>;
   bloqueado: boolean;
   mayus: boolean;
+  captcha: EstadoCaptcha | null;
+  /** el último tipo de desafío elegido (quien pidió la pregunta de texto la conserva) */
+  captchaTipo: TipoCaptcha;
+  captchaFallo: FalloCaptcha | null;
+  /** al volver al paso 1 por el CAPTCHA, el foco va a su campo */
+  enfocarCaptcha: boolean;
 }
 
 type A =
-  | { type: "set"; campo: Campo; valor: string }
+  | { type: "set"; campo: Exclude<Campo, "captcha">; valor: string }
+  | { type: "captcha"; valor: EstadoCaptcha | null }
+  | { type: "captchaFallo"; fallo: FalloCaptcha }
   | { type: "vacios"; vacios: S["vacios"] }
   | { type: "paso"; paso: Paso }
   | { type: "enviar" }
@@ -46,20 +61,54 @@ type A =
   | { type: "mayus"; activo: boolean }
   | { type: "forzar"; estado: Partial<S> };
 
-const INICIAL: S = { paso: "credenciales", usuario: "", contrasena: "", codigo: "", enviando: false, error: null, vacios: {}, bloqueado: false, mayus: false };
+export const INICIAL: S = {
+  paso: "credenciales",
+  usuario: "",
+  contrasena: "",
+  codigo: "",
+  enviando: false,
+  error: null,
+  vacios: {},
+  bloqueado: false,
+  mayus: false,
+  captcha: null,
+  captchaTipo: "imagen",
+  captchaFallo: null,
+  enfocarCaptcha: false,
+};
 
-function reducer(s: S, a: A): S {
+/** Exportado para `formulario.test.ts`. */
+export function reducer(s: S, a: A): S {
   switch (a.type) {
     case "set":
       return { ...s, [a.campo]: a.valor, vacios: { ...s.vacios, [a.campo]: false } };
+    case "captcha": {
+      // escribir borra el error; un desafío nuevo no (la persona tiene que ver por qué cambió)
+      const escribiendo = !!a.valor && a.valor.id === s.captcha?.id;
+      // si ya llegó un desafío nuevo, la conexión volvió: el aviso "sin conexión" sobra
+      const volvio = !!a.valor && !escribiendo && s.error === "SIN_CONEXION";
+      return {
+        ...s,
+        error: volvio ? null : s.error,
+        captcha: a.valor,
+        captchaTipo: a.valor?.kind ?? s.captchaTipo,
+        captchaFallo: escribiendo ? null : s.captchaFallo,
+        vacios: escribiendo ? { ...s.vacios, captcha: false } : s.vacios,
+      };
+    }
+    case "captchaFallo":
+      // vencido o rechazado: de vuelta al paso 1 con uno nuevo; no se borra nada de lo escrito
+      return { ...s, paso: "credenciales", enviando: false, error: null, captcha: null, captchaFallo: a.fallo, enfocarCaptcha: true };
     case "vacios":
       return { ...s, vacios: a.vacios };
     case "paso":
-      return { ...s, paso: a.paso, enviando: false, error: null, vacios: {}, codigo: "" };
+      // el código se conserva si se escribió antes de volver al paso 1 por el CAPTCHA
+      return { ...s, paso: a.paso, enviando: false, error: null, vacios: {}, enfocarCaptcha: false };
     case "enviar":
-      return { ...s, enviando: true, error: null };
+      return { ...s, enviando: true, error: null, captchaFallo: null };
     case "fallo": {
-      const base = { ...s, enviando: false, error: a.error };
+      // el desafío ya se gastó: cualquier fallo regresa al paso 1 con uno nuevo
+      const base = { ...s, enviando: false, error: a.error, paso: "credenciales" as const, captcha: null, enfocarCaptcha: true };
       if (a.error === "BLOQUEADO") return { ...base, bloqueado: true, codigo: "" };
       if (a.error === "CREDENCIALES") return { ...base, codigo: "" };
       return base;
@@ -103,6 +152,7 @@ function estadoForzado(e: EstadoForzado | null): Partial<S> | null {
 }
 
 const BLOQUEO_MS = 5 * 60_000;
+const ID_CAPTCHA = "acceso-captcha";
 
 export function FormularioAcceso({
   servicio,
@@ -122,6 +172,7 @@ export function FormularioAcceso({
   const contrasenaRef = useRef<HTMLInputElement>(null);
   const codigoRef = useRef<HTMLInputElement>(null);
   const [montado, setMontado] = useState(false);
+  const conCaptcha = !!servicio.captcha;
 
   useEffect(() => setMontado(true), []);
 
@@ -138,17 +189,21 @@ export function FormularioAcceso({
     if (s.paso === "codigo") codigoRef.current?.focus();
   }, [s.paso, montado, forzado]);
 
-  const enfocarError = useCallback((e: ErrorPantalla) => {
-    requestAnimationFrame(() => {
-      if (e === "CREDENCIALES") codigoRef.current?.focus();
-    });
-  }, []);
+  // si el desafío vence mientras la persona está en el paso del código, se pide otro sin esperar al envío
+  const vence = s.paso === "codigo" && conCaptcha && !forzado ? (s.captcha?.vence ?? null) : null;
+  useEffect(() => {
+    if (vence === null || s.enviando) return;
+    const t = setTimeout(() => dispatch({ type: "captchaFallo", fallo: "CAPTCHA_EXPIRED" }), Math.max(0, vence - Date.now() - 2000));
+    return () => clearTimeout(t);
+  }, [vence, s.enviando]);
 
   async function continuar() {
-    const vacios = { usuario: !s.usuario.trim(), contrasena: !s.contrasena };
-    if (vacios.usuario || vacios.contrasena) {
+    const vacios = { usuario: !s.usuario.trim(), contrasena: !s.contrasena, captcha: conCaptcha && !forzado && !captchaListo(s.captcha) };
+    if (vacios.usuario || vacios.contrasena || vacios.captcha) {
       dispatch({ type: "vacios", vacios });
-      (vacios.usuario ? usuarioRef : contrasenaRef).current?.focus();
+      if (vacios.usuario) usuarioRef.current?.focus();
+      else if (vacios.contrasena) contrasenaRef.current?.focus();
+      else document.getElementById(ID_CAPTCHA)?.querySelector<HTMLInputElement>("input")?.focus();
       return;
     }
     dispatch({ type: "paso", paso: "codigo" });
@@ -161,13 +216,18 @@ export function FormularioAcceso({
       codigoRef.current?.focus();
       return;
     }
+    const captcha = conCaptcha && !forzado ? s.captcha : null;
+    if (conCaptcha && !forzado && !captchaListo(captcha)) {
+      dispatch({ type: "captchaFallo", fallo: "CAPTCHA_EXPIRED" });
+      return;
+    }
     dispatch({ type: "enviar" });
     try {
-      onSesion(await servicio.login({ usuario: s.usuario.trim(), contrasena: s.contrasena, codigo }));
+      onSesion(await servicio.login({ usuario: s.usuario.trim(), contrasena: s.contrasena, codigo, captcha: captcha ? { id: captcha.id, respuesta: captcha.respuesta.trim() } : null }));
     } catch (e) {
       const err = authErrorCode(e);
-      dispatch({ type: "fallo", error: err });
-      enfocarError(err);
+      if (err === "CAPTCHA" && e instanceof AuthError) dispatch({ type: "captchaFallo", fallo: e.captcha ?? "CAPTCHA_INVALID" });
+      else dispatch({ type: "fallo", error: err });
     }
   }
 
@@ -246,6 +306,27 @@ export function FormularioAcceso({
                 </p>
               )}
             </Field>
+
+            {conCaptcha && (
+              <div id={ID_CAPTCHA}>
+                <Captcha
+                  purpose="login"
+                  fuente={servicio.captcha}
+                  value={s.captcha}
+                  onChange={(valor) => dispatch({ type: "captcha", valor })}
+                  disabled={bloqueado || s.enviando}
+                  tipoInicial={s.captchaTipo}
+                  enfocarAlCargar={s.enfocarCaptcha && !forzado}
+                  error={
+                    s.captchaFallo
+                      ? textoFalloCaptcha(s.captchaFallo, s.captchaTipo)
+                      : s.vacios.captcha
+                        ? s.captchaTipo === "imagen" ? TC.vacioImagen : TC.vacioTexto
+                        : null
+                  }
+                />
+              </div>
+            )}
 
             <RegionError error={s.error} onAccion={accion} className="empty:-mt-5" />
 

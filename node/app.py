@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from common import config, crypto, events, headers, jws, keys
+from common import config, crypto, events, headers, jws, keys, relay
 from common.audit import AuditLog
 from common.pseudonym import node_key, pseudonym
 from common.schemas import Assertion, Deny, Envelope, QueryRequest, VerifyRequest
@@ -18,6 +18,8 @@ from registry.trust import ConfigError, ConfigStore
 from . import policy, predicates
 from .alerts import ALERT_CODES, emit_alert
 from .auth import Auth, Login, current_officer
+from .captcha import (AUTOMATION_HEADER, Captcha, CaptchaVerifyRequest, ChallengeRequest,
+                      FailureThrottle, setup_automation)
 from .client import query_custodian
 from .expedientes import ExpedienteUnavailable, Expedientes, FolioError
 from .ratelimit import OfficerRateLimiter
@@ -80,7 +82,8 @@ def _bind_registry(app: FastAPI, node: Node) -> None:
         token = config.active_registry.set(node.registry)
         try:
             if request.url.path not in {"/api/registry/refresh", "/api/auth/login",
-                                        "/api/auth/session", "/api/auth/logout"}:
+                                        "/api/auth/session", "/api/auth/logout",
+                                        "/api/captcha/challenge", "/api/captcha/verify"}:
                 snapshot = node.registry.snapshot()  # expired config cannot authorize queries
                 if node.id not in snapshot["nodes"]:
                     raise ConfigError("CONFIG_NODE_REVOKED")
@@ -200,6 +203,8 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
 
     app = FastAPI(title=f"ARCO local · {node_id}", lifespan=lifespan)
     app.state.auth = Auth(node_id)
+    app.state.captcha = Captcha(automation_key=setup_automation(node_id))
+    app.state.captcha_reports = FailureThrottle()
     headers.add_security_headers(app)  # plain HTTP on 127.0.0.1: no HSTS here
     _bind_registry(app, node)
 
@@ -213,8 +218,44 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
         errors = [{k: e[k] for k in ("type", "loc", "msg") if k in e} for e in exc.errors()]
         return JSONResponse({"detail": errors}, status_code=422)
 
+    def client_key(request: Request) -> str:
+        # x-arco-client (the browser's address) counts only when the hub vouches for it with the
+        # hub-node secret (common/internal.py); any other caller is counted by its own address, whatever it claims (H3).
+        if relay.from_hub(request.headers.get(relay.RELAY_HEADER)):
+            return "hub|" + request.headers.get(relay.CLIENT_HEADER, "")[:64]
+        return "direct|" + (request.client.host if request.client else "?")
+
+    def captcha_failure(exc: HTTPException, request: Request) -> None:
+        # Only the code reaches the hub: never the answer, the challenge id or the username. And
+        # not every time: FailureThrottle keeps a script from flooding the incident feed (H7).
+        if app.state.captcha_reports.should_report(exc.detail, client_key(request)):
+            events.emit(node=node_id, kind="incident", reason=exc.detail, iso=["A.8.5"])
+
+    @app.post("/api/captcha/challenge")
+    def captcha_challenge(body: ChallengeRequest, request: Request) -> dict:
+        # Plain `def`: drawing the PNG is CPU work, so FastAPI runs it in its thread pool and the
+        # event loop keeps serving other requests meanwhile.
+        return app.state.captcha.issue(body.purpose, body.kind, client_key(request))
+
+    @app.post("/api/captcha/verify")
+    async def captcha_verify(body: CaptchaVerifyRequest, request: Request) -> dict:
+        try:
+            return app.state.captcha.verify(body.challenge_id, body.answer, body.purpose)
+        except HTTPException as exc:
+            if exc.status_code == 400:
+                captcha_failure(exc, request)
+            raise
+
     @app.post("/api/auth/login")
-    async def login(body: Login) -> dict:
+    async def login(body: Login, request: Request) -> dict:
+        # CAPTCHA first and consumed whatever happens next. If it fails, no credential is
+        # evaluated and the lockout counter is not touched: no oracle, no way around the lockout.
+        if not app.state.captcha.automation_ok(request.headers.get(AUTOMATION_HEADER)):
+            try:
+                app.state.captcha.check(body.captcha_id, body.captcha_answer, "login")
+            except HTTPException as exc:
+                captcha_failure(exc, request)
+                raise
         ref = "login:" + pseudonym(node.hmac_key, body.username)
         try:
             result = app.state.auth.login(body)

@@ -34,6 +34,7 @@ if sys.version_info < (3, 12):  # before any project import: they need 3.12 (dat
     ]))
 
 import io  # noqa: E402
+import os  # noqa: E402
 import shutil  # noqa: E402
 import socket  # noqa: E402
 import subprocess  # noqa: E402
@@ -121,12 +122,16 @@ def main() -> None:
     make_ca.ensure()  # mTLS material for the peer ports (issue #20); skip if already there
     commands = [[sys.executable, "-m", "uvicorn", "registry.app:app", "--host", "127.0.0.1",
                  "--port", str(ports["registry"]), "--log-level", "warning"],
+                # --no-proxy-headers: the hub decides itself whom to believe (common/relay.py)
                 [sys.executable, "-m", "uvicorn", "hub.app:app", "--host", "127.0.0.1",
-                 "--port", str(HUB_PORT), "--log-level", "warning"]]
+                 "--port", str(HUB_PORT), "--log-level", "warning", "--no-proxy-headers"]]
     commands += [[sys.executable, "-m", "node.main", node_id] for node_id in config.NODE_IDS]
     procs = [subprocess.Popen(cmd, cwd=ROOT) for cmd in commands]
     print(f"ARCO corriendo en {config.HUB_URL}  (Ctrl+C para detener)")
     print(f"Núcleo criptográfico: {native.BACKEND}")
+    if os.environ.get("ARCO_CAPTCHA_AUTOMATION") == "1":  # node/captcha.py · setup_automation
+        print("AVISO: exención de CAPTCHA para scripts ACTIVA (ARCO_CAPTCHA_AUTOMATION=1 en esta "
+              "terminal). Para una demo normal, ciérrala o quita la variable y vuelve a arrancar.")
     try:
         while True:
             time.sleep(1)
