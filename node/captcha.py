@@ -1,25 +1,27 @@
 """Self-hosted CAPTCHA (issue #91): server-generated challenges, single use, 120 s, in memory.
 
 Two kinds, both built and checked here with the standard library only:
-- `imagen`: 5 characters from an alphabet without look-alikes, drawn by node/captcha_png.py as a
-  bitmap (PNG): our own stroke glyphs with rotation, shear, offset and waves, plus noise. No
-  markup or geometry leaves the server, so the answer can't be read back from the structure.
+- `imagen`: a 3 x 3 grid of pictures and "Selecciona todas las imágenes con …". Each picture is
+  drawn for that challenge by node/captcha_png.py (one object of node/captcha_figuras.py, never
+  the same pixels twice) and is never used again. Between 2 and 4 of the 9 show the object asked
+  for; the answer is the exact set of their positions ("0,4,7"), with no tolerance: every set of
+  2, 3 or 4 tiles is equally likely, so a blind guess is right once in 246 (0.41 %).
 - `texto`: the accessible alternative, a Spanish arithmetic question. A bot reads it as easily as
   a screen reader does, so it gets a much stricter issuance limit. That is an accessibility
   trade-off, stated as such.
 
 This is friction against cheap automation, not a strong control: MFA and the 5-failure lockout
-(node/auth.py) stay the real defence of the officer login. An OCR model can read the image, and
-a solved CAPTCHA is enough to spend someone else's 5 attempts (the lockout is per account).
+(node/auth.py) stay the real defence of the officer login. A vision model can name the objects,
+and a solved CAPTCHA is enough to spend someone else's 5 attempts (the lockout is per account).
 
 State lives in process memory behind a lock, like the sessions: challenges and passes are keyed
-by the SHA-256 of their token. Memory is bounded: each client holds at most MAX_PENDING live
-challenges (a new one evicts its own oldest), and when the global cap is reached the oldest
-challenge of the client holding the most is evicted, so a flood from some clients can't deny
-challenges to the rest. Expired challenges stop counting at once (a bounded list remembers them
-for a while, to answer EXPIRED instead of USED). Each client also has an issuance rate limit,
-charged before anything is drawn. Nothing personal is stored; answers are compared in constant
-time and never logged.
+by the SHA-256 of their token, and only the answer is kept (no picture is stored). Memory is
+bounded: each client holds at most MAX_PENDING live challenges (a new one evicts its own oldest),
+and when the global cap is reached the oldest challenge of the client holding the most is evicted,
+so a flood from some clients can't deny challenges to the rest. Expired challenges stop counting
+at once (a bounded list remembers them for a while, to answer EXPIRED instead of USED). Each
+client also has an issuance rate limit, charged before anything is drawn. Nothing personal is
+stored; answers are compared in constant time and never logged.
 """
 import hashlib
 import hmac
@@ -40,6 +42,7 @@ from common.schemas import Strict
 from common.util import now
 
 from . import captcha_png
+from .captcha_figuras import CATEGORIAS, FIGURAS
 
 TTL = 120
 GRACE = 300  # an expired challenge is remembered this long so it answers EXPIRED, not USED
@@ -52,8 +55,12 @@ MAX_PENDING = 10     # live challenges per client; a new one evicts that client'
 MAX_EXPIRED = 2000   # expired challenges remembered for GRACE (oldest forgotten first)
 MAX_PASSES = 2000
 MAX_CLIENTS = 5000
-LENGTH = 5
-ALPHABET = "ACEFHKMNPRTUWXY3479"  # no 0/O/Q/D, 1/I/L/J, 2/Z, 5/S, 6/G, 8/B, V
+TILES = 9            # 3 x 3
+TARGETS = (2, 3, 4)  # how many tiles show the object asked for
+# Every subset of those sizes is equally likely, so the best blind guess is 1 / GUESSES.
+GUESSES = sum(math.comb(TILES, k) for k in TARGETS)  # 36 + 84 + 126 = 246
+PROMPT = "Selecciona todas las imágenes con "
+_system = secrets.SystemRandom()
 AUTOMATION_ENV = "ARCO_CAPTCHA_AUTOMATION"
 AUTOMATION_HEADER = "x-arco-automation"
 CODES = ("CAPTCHA_REQUIRED", "CAPTCHA_INVALID", "CAPTCHA_EXPIRED", "CAPTCHA_USED")
@@ -113,11 +120,12 @@ class Captcha:
         if retry:
             raise HTTPException(429, "RATE_LIMIT", headers={"Retry-After": str(retry)})
         if kind == "imagen":
-            answer = "".join(secrets.choice(ALPHABET) for _ in range(LENGTH))
-            body = {"image": captcha_png.render(answer, GLYPHS), "prompt": f"Escribe los {LENGTH} caracteres"}
+            target, tiles, answer = grid()
+            body = {"image": None, "prompt": PROMPT + FIGURAS[target]["nombre"], "target": FIGURAS[target]["nombre"],
+                    "images": [captcha_png.data_uri(png) for png in captcha_png.render_tiles(tiles)]}
         else:
             prompt, answer = arithmetic()
-            body = {"image": None, "prompt": prompt}
+            body = {"image": None, "prompt": prompt, "target": None, "images": None}
         challenge_id = secrets.token_urlsafe(24)  # 192 bits
         with self._lock:
             self._store(_digest(challenge_id), _Challenge(purpose, kind, answer.encode(), t + TTL, client))
@@ -291,37 +299,23 @@ def arithmetic() -> tuple[str, str]:
     return f"¿Cuánto es {_WORDS[a]} menos {_WORDS[b]}?", str(a - b)
 
 
+def grid() -> tuple[str, list[str], str]:
+    """A new image challenge: (object asked for, the object on each tile, canonical answer)."""
+    target = secrets.choice(CATEGORIAS)
+    count = _system.choices(TARGETS, weights=[math.comb(TILES, k) for k in TARGETS])[0]
+    chosen = sorted(_system.sample(range(TILES), count))
+    others = [c for c in CATEGORIAS if c != target]
+    tiles = [target if i in chosen else secrets.choice(others) for i in range(TILES)]
+    return target, tiles, ",".join(map(str, chosen))
+
+
 def normalize(answer: str, kind: str) -> str:
     text = "".join(answer.split())
-    if kind == "imagen":
-        return text.upper()
+    if kind == "imagen":  # "7,0,4" -> "0,4,7"; anything that isn't a set of tiles can't match
+        parts = text.split(",")
+        if not all(len(p) == 1 and p.isascii() and p.isdigit() and int(p) < TILES for p in parts) \
+                or len(set(parts)) != len(parts):
+            return ""
+        return ",".join(sorted(parts))
     text = text.lower().replace("dieciseis", "dieciséis")
     return str(_WORDS.index(text)) if text in _WORDS else text
-
-
-# ---------------------------------------------------------------------- glyphs
-# Glyphs as polylines on a 10 x 14 grid (y down). Our own strokes, no font: node/captcha_png.py
-# draws them into a bitmap.
-GLYPHS: dict[str, list[list[tuple[float, float]]]] = {
-    "A": [[(0, 14), (5, 0), (10, 14)], [(2, 8), (8, 8)]],
-    "C": [[(10, 2), (7, 0), (3, 0), (0, 3), (0, 11), (3, 14), (7, 14), (10, 12)]],
-    "E": [[(10, 0), (0, 0), (0, 14), (10, 14)], [(0, 7), (7, 7)]],
-    "F": [[(10, 0), (0, 0), (0, 14)], [(0, 7), (7, 7)]],
-    "H": [[(0, 0), (0, 14)], [(10, 0), (10, 14)], [(0, 7), (10, 7)]],
-    "K": [[(0, 0), (0, 14)], [(10, 0), (0, 8)], [(3, 6), (10, 14)]],
-    "M": [[(0, 14), (0, 0), (5, 8), (10, 0), (10, 14)]],
-    "N": [[(0, 14), (0, 0), (10, 14), (10, 0)]],
-    "P": [[(0, 14), (0, 0), (7, 0), (10, 2), (10, 5), (7, 7), (0, 7)]],
-    "R": [[(0, 14), (0, 0), (7, 0), (10, 2), (10, 5), (7, 7), (0, 7)], [(5, 7), (10, 14)]],
-    "T": [[(0, 0), (10, 0)], [(5, 0), (5, 14)]],
-    "U": [[(0, 0), (0, 11), (3, 14), (7, 14), (10, 11), (10, 0)]],
-    "W": [[(0, 0), (2, 14), (5, 6), (8, 14), (10, 0)]],
-    "X": [[(0, 0), (10, 14)], [(10, 0), (0, 14)]],
-    "Y": [[(0, 0), (5, 7), (10, 0)], [(5, 7), (5, 14)]],
-    "3": [[(0, 1), (3, 0), (8, 0), (10, 2), (10, 5), (7, 7), (3, 7)],
-          [(7, 7), (10, 9), (10, 12), (8, 14), (3, 14), (0, 13)]],
-    "4": [[(7, 14), (7, 0), (0, 10), (10, 10)]],
-    "7": [[(0, 0), (10, 0), (4, 14)]],
-    "9": [[(10, 7), (3, 7), (0, 5), (0, 2), (3, 0), (7, 0), (10, 2), (10, 10), (7, 14), (2, 14)]],
-}
-assert set(GLYPHS) == set(ALPHABET)

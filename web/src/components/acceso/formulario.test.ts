@@ -4,11 +4,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { ArcoApiError } from "@/lib/arco/client";
-import { crearSimuladorCaptcha, respuestaAleatoria } from "@/lib/arco/captcha-simulado";
+import { crearSimuladorCaptcha } from "@/lib/arco/captcha-simulado";
 import { INICIAL, reducer } from "./formulario";
 import { AuthError, createSimulacion, errorDeHub } from "./servicio";
 
-const captcha = { id: "d1", respuesta: "K7M3P", kind: "imagen" as const, vence: Date.now() + 120_000 };
+const captcha = { id: "d1", respuesta: "0,4,7", kind: "imagen" as const, vence: Date.now() + 120_000 };
 const credenciales = (s = INICIAL) =>
   [
     { type: "set", campo: "usuario", valor: "sejuve_op01" },
@@ -84,7 +84,7 @@ describe("servicio simulado con CAPTCHA", () => {
     // 6 CAPTCHA malos seguidos no bloquean la cuenta (no se evaluaron las credenciales)
     for (let i = 0; i < 6; i++) {
       const d = await sim.pedir("login", "imagen");
-      expect(await motivo(s.login({ ...ok, captcha: { id: d.challenge_id, respuesta: "ZZZZZ" } }))).toBe("CAPTCHA_INVALID");
+      expect(await motivo(s.login({ ...ok, captcha: { id: d.challenge_id, respuesta: "0,1,2,3,4,5,6,7,8" } }))).toBe("CAPTCHA_INVALID");
     }
     const bueno = await resolver(sim);
     expect(await motivo(s.login({ ...ok, captcha: bueno }))).toBe("OK");
@@ -92,7 +92,7 @@ describe("servicio simulado con CAPTCHA", () => {
     expect(await motivo(s.login({ ...ok, captcha: bueno }))).toBe("CAPTCHA_USED");
     // un desafío del rastreador no sirve para el login
     const ajeno = await sim.pedir("tracker", "imagen");
-    expect(await motivo(s.login({ ...ok, captcha: { id: ajeno.challenge_id, respuesta: respuestaAleatoria(() => 0) } }))).toBe("CAPTCHA_INVALID");
+    expect(await motivo(s.login({ ...ok, captcha: { id: ajeno.challenge_id, respuesta: "0,1" } }))).toBe("CAPTCHA_INVALID");
   });
 
   it("con el hub: los 400 del CAPTCHA llegan como AuthError CAPTCHA con su código", () => {

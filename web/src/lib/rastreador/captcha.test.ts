@@ -8,7 +8,7 @@ import { consultarConCaptcha } from "./captcha";
 import { EJEMPLOS } from "./simulado";
 
 const id = { curp: EJEMPLOS.conConsultas.curp, folio: EJEMPLOS.conConsultas.folio };
-const resuelto = { id: "d1", respuesta: " K7M3P ", kind: "imagen" as const, vence: Date.now() + 60_000 };
+const resuelto = { id: "d1", respuesta: " 0,4,7 ", kind: "imagen" as const, vence: Date.now() + 60_000 };
 
 function hub(status: number, body: unknown) {
   const pedidas: { url: string; cuerpo: string; headers: unknown }[] = [];
@@ -34,7 +34,7 @@ describe("identificación ciudadana con CAPTCHA", () => {
     await consultarConCaptcha({ fuente, buscar }, id, resuelto);
     expect(pedidas).toHaveLength(1);
     expect(pedidas[0].url).toBe("/api/officer/captcha/verify");
-    expect(JSON.parse(pedidas[0].cuerpo)).toEqual({ challenge_id: "d1", answer: "K7M3P", purpose: "tracker" });
+    expect(JSON.parse(pedidas[0].cuerpo)).toEqual({ challenge_id: "d1", answer: "0,4,7", purpose: "tracker" });
     const todo = JSON.stringify(pedidas);
     expect(todo).not.toContain(id.curp);
     expect(todo).not.toContain(id.folio);

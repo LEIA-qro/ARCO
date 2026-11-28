@@ -7,6 +7,7 @@
 // temporal) únicamente en el `run_all.py` que lanza; los nodos lo heredan y agregan una línea JSON
 // por cada desafío que emiten:
 //     {"challenge_id": "...", "purpose": "login"|"tracker", "kind": "imagen"|"texto", "answer": "..."}
+// En `imagen` la respuesta son las casillas correctas de la cuadrícula ("0,4,7"); en `texto`, la cifra.
 // El archivo se crea con permisos 0600. Un `python run_all.py` normal no tiene esa carpeta en su
 // ruta, así que no hay nada que encender.
 import { existsSync, readFileSync } from "node:fs";
@@ -55,6 +56,11 @@ export async function respuesta(ruta, id, ms = 3000) {
 /** Una respuesta que seguro es incorrecta para ese desafío. */
 export function incorrecta(correcta, kind) {
   if (kind === "texto") return String(Number(correcta) + 7);
+  if (/^\d(,\d)*$/.test(correcta)) {
+    // cuadrícula: las casillas correctas más una que no lo es
+    const elegidas = correcta.split(",");
+    return [...elegidas, [..."012345678"].find((i) => !elegidas.includes(i))].sort().join(",");
+  }
   const alfabeto = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   return [...correcta.toUpperCase()].map((c) => alfabeto[(alfabeto.indexOf(c) + 5) % alfabeto.length] ?? "Z").join("");
 }
