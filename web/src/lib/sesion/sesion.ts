@@ -12,7 +12,7 @@
  *
  * El escenario puede mostrar a otro actor en el indicador con `actuarComo()` sin tocar la sesión.
  */
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { logout, setAuth, type LoginResponse } from "@/lib/arco/client";
 import { propositosDe } from "@/lib/arco/config-firmada";
 import { NODE_IDS } from "@/lib/arco/types";
@@ -223,13 +223,24 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l);
 }
 
+/**
+ * Sesión puesta desde afuera para un subárbol (`<SesionInyectada value={…}>`): quien lo monta decide
+ * la sesión (o `null`, sin sesión) y la de la pestaña ni se lee ni se toca. Lo usa el arnés del pitch
+ * para montar el panel con una sesión de guion. Sin proveedor (`undefined`), todo sigue igual.
+ */
+export const SesionInyectada = createContext<Sesion | null | undefined>(undefined);
+
 export function useSesion(): Sesion | null {
-  return useSyncExternalStore(subscribe, sesionActual, () => null);
+  const inyectada = useContext(SesionInyectada);
+  const deLaPestana = useSyncExternalStore(subscribe, sesionActual, () => null);
+  return inyectada === undefined ? deLaPestana : inyectada;
 }
 
 /** false durante el render del servidor y la hidratación: la guarda no decide hasta que sea true. */
 export function useSesionCargada(): boolean {
-  return useSyncExternalStore(subscribe, () => cargada, () => false);
+  const inyectada = useContext(SesionInyectada);
+  const lista = useSyncExternalStore(subscribe, () => cargada, () => false);
+  return inyectada === undefined ? lista : true;
 }
 
 // ---------------------------------------------------------------- actor del escenario

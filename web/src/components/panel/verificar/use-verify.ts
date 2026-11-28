@@ -30,7 +30,8 @@ export interface Summary {
   short: TramiteSummary;
 }
 
-function summarize(rows: Row[]): Summary {
+/** El titular del resultado según lo que contestó cada custodio. */
+export function summarize(rows: Row[]): Summary {
   const o = rows.map((r) => r.outcome);
   const yes = o.filter((x) => x?.status === "allow" && x.value).length;
   const denied = o.filter((x) => x?.status === "deny").length;
