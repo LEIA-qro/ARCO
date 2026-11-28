@@ -5,7 +5,7 @@
  *
  * Dos capas: abajo X-Road (el camino: servidores de seguridad y un mensaje cifrado y firmado entre
  * instituciones); arriba ARCO (qué viaja: la pregunta de sí o no con su finalidad, el sí o no firmado,
- * las bitácoras, la evidencia y el rastreador ciudadano).
+ * y las bitácoras). Declutter 28-nov: sin íconos ni subtítulos; la evidencia y el rastreador salieron.
  *
  * REGLA DE VERDAD: no hemos probado ARCO sobre X-Road. Aquí solo se dice que ARCO «va encima» y que se
  * «complementan»; nunca «compatible», «integrado» ni «ya funciona con X-Road». Sin logos, sin nombres
@@ -15,13 +15,11 @@
  * (`node/policy.py`), respuesta JWS EdDSA (`common/jws.py`), bitácora en las dos puntas
  * (`common/audit.py`), paquete de evidencia (`evidence/export.py`), «¿Quién consultó mis datos?» (`/mis-datos`).
  */
-import { ClipboardList, FileArchive, Lock, Server, UserSearch } from "lucide-react";
 import { motion } from "motion/react";
 import { useValor } from "../motor/contexto";
 import { mezcla } from "../motor/curvas";
 import type { Cuadro, Escena } from "../tipos";
 import { ConectorArco } from "../escenas/conector";
-import { DEPENDENCIA } from "../escenas/piloto/dependencias";
 
 /** una sola entrada corta; después, quieta */
 const BEATS = [{ dur: 3, hold: 30 }] as const;
@@ -42,25 +40,20 @@ const TUBO = { x0: COL.s + SERV.w / 2, x1: COL.d - SERV.w / 2, y: 778, h: 44 };
 const REMATE_Y = 920;
 
 const r = (t0: number, t1: number) => (c: Cuadro) => c.rampa(0, t0, t1);
-const GlifoSejuve = DEPENDENCIA.SEJUVE.Glifo;
-const GlifoRC = DEPENDENCIA["Registro Civil"].Glifo;
-
-function Nombre({ x, Glifo, texto }: { x: number; Glifo: typeof GlifoSejuve; texto: string }) {
+function Nombre({ x, texto }: { x: number; texto: string }) {
   return (
-    <div className="absolute flex -translate-x-1/2 items-center gap-4 whitespace-nowrap" style={{ left: x, top: NOMBRE_Y }}>
-      <Glifo className="size-11 text-muted-foreground" strokeWidth={1.7} aria-hidden="true" />
-      <span className="text-[44px] leading-none font-semibold tracking-tight">{texto}</span>
-    </div>
+    <p className="absolute -translate-x-1/2 text-[44px] leading-none font-semibold tracking-tight whitespace-nowrap" style={{ left: x, top: NOMBRE_Y }}>
+      {texto}
+    </p>
   );
 }
 
 function Servidor({ x }: { x: number }) {
   return (
     <div
-      className="absolute flex items-center gap-5 rounded-[20px] border-[3px] border-foreground/45 bg-card px-7"
+      className="absolute flex items-center justify-center rounded-[20px] border-[3px] border-foreground/45 bg-card px-7 text-center"
       style={{ left: x - SERV.w / 2, top: SERV.y, width: SERV.w, height: SERV.h }}
     >
-      <Server className="size-10 shrink-0 text-muted-foreground" strokeWidth={1.7} aria-hidden="true" />
       <p className="text-[28px] leading-[1.1] font-medium">
         Servidor
         <br />
@@ -72,10 +65,9 @@ function Servidor({ x }: { x: number }) {
 
 function Bitacora({ x }: { x: number }) {
   return (
-    <div className="absolute flex -translate-x-1/2 items-center gap-3" style={{ left: x, top: 578 }}>
-      <ClipboardList className="size-8 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-      <span className="text-[30px] leading-none font-medium tracking-tight">Bitácora</span>
-    </div>
+    <p className="absolute -translate-x-1/2 text-[30px] leading-none font-medium tracking-tight" style={{ left: x, top: 578 }}>
+      Bitácora
+    </p>
   );
 }
 
@@ -110,20 +102,20 @@ function XroadEscena() {
       <motion.div className="absolute" style={{ left: 96, top: 96, opacity: titulo, y: tituloY }}>
         <h1 className="text-[64px] leading-none font-semibold tracking-[-0.025em]">¿Y X-Road?</h1>
         <p className="mt-[18px] text-[34px] leading-none text-muted-foreground">
-          ARCO va encima: X-Road es el camino; <span className="font-semibold text-foreground">ARCO decide qué viaja.</span>
+          X-Road es el camino; <span className="font-semibold text-foreground">ARCO decide qué viaja.</span>
         </p>
       </motion.div>
 
       <motion.div className="absolute inset-0" style={{ opacity: nombres }}>
-        <Nombre x={COL.s} Glifo={GlifoSejuve} texto="SEJUVE" />
-        <Nombre x={COL.d} Glifo={GlifoRC} texto="Registro Civil" />
+        <Nombre x={COL.s} texto="SEJUVE" />
+        <Nombre x={COL.d} texto="Registro Civil" />
       </motion.div>
 
       {/* ---------- abajo: X-Road, el camino ---------- */}
       <motion.div className="absolute inset-0" style={{ opacity: camino, y: caminoY }}>
         <div className="absolute rounded-[32px] border-[3px] border-foreground/25 bg-muted/50" style={{ left: 96, top: XR.y, width: 1728, height: XR.h }} />
         <p className="absolute w-full text-center text-[30px] leading-none font-semibold tracking-tight text-muted-foreground" style={{ top: XR.y + 18 }}>
-          X-Road · el camino
+          X-Road
         </p>
         <Servidor x={COL.s} />
         <Servidor x={COL.d} />
@@ -131,11 +123,8 @@ function XroadEscena() {
           className="absolute origin-left rounded-full border-[3px] border-foreground/40 bg-card"
           style={{ left: TUBO.x0, top: TUBO.y, width: TUBO.x1 - TUBO.x0, height: TUBO.h, scaleX: tubo }}
         />
-        <motion.div className="absolute flex -translate-x-1/2 items-center gap-3" style={{ left: 960, top: TUBO.y + 4, opacity: tuboTexto }}>
-          <Lock className="size-8 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
-        </motion.div>
         <motion.p className="absolute w-full text-center text-[28px] leading-none text-muted-foreground" style={{ top: TUBO.y + TUBO.h + 14, opacity: tuboTexto }}>
-          mensaje cifrado y firmado entre instituciones
+          cifrado y firmado
         </motion.p>
       </motion.div>
 
@@ -143,7 +132,7 @@ function XroadEscena() {
       <motion.div className="absolute inset-0" style={{ opacity: capa, y: capaY }}>
         <div className="absolute rounded-[32px] border-[3px] border-signal/45 bg-signal/[0.07]" style={{ left: 96, top: ARCO.y, width: 1728, height: ARCO.h }} />
         <p className="absolute w-full text-center text-[30px] leading-none font-semibold tracking-tight text-signal" style={{ top: ARCO.y + 20 }}>
-          ARCO · qué viaja
+          ARCO
         </p>
         {/* va encima: cada conector se apoya en el servidor de su institución */}
         <svg className="absolute inset-0" width={1920} height={1080} viewBox="0 0 1920 1080" aria-hidden="true">
@@ -169,10 +158,9 @@ function XroadEscena() {
         <path d="M22 0L0 13L22 26Z" className="fill-ok" />
       </motion.svg>
 
-      <motion.div className="absolute text-center" style={{ left: FLECHA.x0, width: ancho, top: 380, opacity: idaTexto }}>
-        <p className="text-[34px] leading-none font-semibold tracking-tight">Una pregunta de sí o no</p>
-        <p className="mt-[10px] text-[28px] leading-none text-muted-foreground">de una lista fija, con su finalidad en una política firmada</p>
-      </motion.div>
+      <motion.p className="absolute text-center text-[34px] leading-none font-semibold tracking-tight" style={{ left: FLECHA.x0, width: ancho, top: 412, opacity: idaTexto }}>
+        Pregunta de sí o no
+      </motion.p>
       <motion.p className="absolute text-center text-[34px] leading-none font-semibold tracking-tight text-ok" style={{ left: FLECHA.x0, width: ancho, top: 546, opacity: vueltaTexto }}>
         Solo un sí o no, firmado
       </motion.p>
@@ -180,16 +168,6 @@ function XroadEscena() {
       <motion.div className="absolute inset-0" style={{ opacity: resto }}>
         <Bitacora x={COL.s} />
         <Bitacora x={COL.d} />
-        <div className="absolute flex w-full justify-center gap-16" style={{ top: 604 }}>
-          <span className="flex items-center gap-3 text-[28px] leading-none">
-            <FileArchive className="size-8 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-            Paquete de evidencia
-          </span>
-          <span className="flex items-center gap-3 text-[28px] leading-none">
-            <UserSearch className="size-8 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-            El ciudadano ve quién consultó
-          </span>
-        </div>
       </motion.div>
 
       <motion.p className="absolute text-[40px] leading-none font-semibold tracking-[-0.015em]" style={{ left: 96, top: REMATE_Y, opacity: remate, y: remateY }}>
