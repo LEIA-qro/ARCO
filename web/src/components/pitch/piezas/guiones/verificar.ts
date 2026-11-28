@@ -60,6 +60,7 @@ export function controladorVerificar(e: EstadoVerificar): VerifyController {
   return {
     // al mostrar el resultado el panel borra la CURP y enseña la enmascarada
     folio: e.folio ?? "",
+    folioConsultado: enResultado ? (e.folio ?? null) : null,
     curp: enResultado ? "" : (e.curp ?? ""),
     cuenta: e.cuenta ?? "",
     scripted: e.escribiendo ?? null,
