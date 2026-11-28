@@ -332,7 +332,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
       </StatusIcon>
     );
     title = `No se consultó a ${name}: falta la cuenta.`;
-    body = <p className="text-[15px] text-muted-foreground">Agrégala y verifica de nuevo, o revisa el comprobante.</p>;
+    body = <p className="text-[15px] text-muted-foreground">Agrégala, escribe la CURP otra vez y verifica, o revisa el comprobante.</p>;
   }
   return (
     <motion.li
