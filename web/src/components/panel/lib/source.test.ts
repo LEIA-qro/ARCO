@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { scenarioEvents, seededRandom } from "@/lib/arco/mock";
-import { sinRespuestaDe } from "./source";
+import { enPresentacion, readSource, sinRespuestaDe } from "./source";
 
 const permitida = () => scenarioEvents("permitida", seededRandom(7), 1_795_820_000);
 
@@ -26,5 +26,36 @@ describe("tráfico de fondo con un custodio callado (escena CEA no responde)", (
   it("un ataque a Finanzas no cambia si el callado es CEA", () => {
     const evs = scenarioEvents("ataque", seededRandom(3), 1_795_820_000);
     expect(sinRespuestaDe(evs, ["cea"])).toEqual(evs);
+  });
+});
+
+describe("la presentación siempre va en simulación", () => {
+  const conVentana = (pathname: string, search: string, guardada: string | null, fn: () => void) => {
+    const g = globalThis as Record<string, unknown>;
+    const antes = { window: g.window, sessionStorage: g.sessionStorage };
+    const datos = new Map<string, string>(guardada ? [["arco.panel.fuente", guardada]] : []);
+    g.window = { location: { pathname, search } };
+    g.sessionStorage = { getItem: (k: string) => datos.get(k) ?? null, setItem: (k: string, v: string) => void datos.set(k, v), removeItem: (k: string) => void datos.delete(k) };
+    try {
+      fn();
+    } finally {
+      g.window = antes.window;
+      g.sessionStorage = antes.sessionStorage;
+    }
+  };
+
+  it("en /pitch/ ignora ?fuente=hub y la fuente recordada en la pestaña", () => {
+    conVentana("/pitch/", "?fuente=hub", "hub", () => {
+      expect(enPresentacion()).toBe(true);
+      expect(readSource()).toBe("mock");
+    });
+  });
+
+  it("en el panel la fuente recordada sigue valiendo (el producto no cambia)", () => {
+    conVentana("/panel/verificar/", "", "hub", () => {
+      expect(enPresentacion()).toBe(false);
+      expect(readSource()).toBe("hub");
+    });
+    conVentana("/panel/", "?fuente=hub", null, () => expect(readSource()).toBe("hub"));
   });
 });

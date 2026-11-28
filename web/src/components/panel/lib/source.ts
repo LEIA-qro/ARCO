@@ -26,8 +26,17 @@ export interface PanelHubStore extends HubStore {
 
 const STORAGE_KEY = "arco.panel.fuente";
 
+/**
+ * ¿La página es la presentación (`/pitch/…`)? Ahí las pantallas del panel van incrustadas en el lienzo:
+ * siempre simulación (nunca «Hub sin conexión» ni peticiones a `/events`, aunque la pestaña recuerde
+ * `?fuente=hub` de un ensayo) y la hora de Querétaro. En el resto del producto no cambia nada.
+ */
+export function enPresentacion(): boolean {
+  return typeof window !== "undefined" && window.location.pathname.startsWith("/pitch");
+}
+
 export function readSource(): DataSource {
-  if (typeof window === "undefined") return "mock";
+  if (typeof window === "undefined" || enPresentacion()) return "mock";
   try {
     const q = new URLSearchParams(window.location.search).get("fuente");
     if (q === "hub" || q === "mock") {
