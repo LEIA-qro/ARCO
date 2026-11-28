@@ -17,7 +17,7 @@ from registry.trust import ConfigError, ConfigStore
 from . import policy, predicates
 from .alerts import ALERT_CODES, emit_alert
 from .client import query_custodian
-from .expedientes import Expedientes, FolioError
+from .expedientes import ExpedienteUnavailable, Expedientes, FolioError
 from .ratelimit import OfficerRateLimiter
 
 
@@ -192,6 +192,10 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
 
     app = FastAPI(title=f"ARCO local · {node_id}", lifespan=lifespan)
     _bind_registry(app, node)
+
+    @app.exception_handler(ExpedienteUnavailable)
+    async def expediente_unavailable(_request, _exc):
+        return JSONResponse({"detail": "EXPEDIENTE_UNAVAILABLE"}, status_code=503)
 
     def officer_ref() -> str:
         # The current skeleton has no sessions (#16). A server-owned demo identity

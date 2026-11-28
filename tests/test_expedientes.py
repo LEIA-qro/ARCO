@@ -4,8 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 import pytest
 
-from common import config
+from common import config, jws
 from common.pseudonym import pseudonym
+from common.util import ub64
 from node.expedientes import Expedientes, FolioError
 
 FOLIO = "SEJ-2026-3f9a1c7e5b2d"
@@ -95,3 +96,51 @@ def test_api_rejects_closed_folio_and_binding_survives_node_restart(arco):
     closed = call(app, BODY)
     assert closed.status_code == 403 and closed.json()["detail"] == "FOLIO_MISSING"
     assert len(arco["sent"]) == 2
+
+
+@pytest.mark.parametrize("curp,eligible", [(CURP, True), ("XXAB900101MQTXXXA2", False)])
+def test_signed_evidence_is_archived_and_not_sent_to_ui_logs_or_events(arco, monkeypatch, curp, eligible):
+    emitted = []
+    monkeypatch.setattr("common.events.emit", lambda **event: emitted.append(event))
+    body = {**BODY, "curp": curp}
+    first, repeated = call(arco["local"], body), call(arco["local"], body)
+    assert first.status_code == repeated.status_code == 200
+    results = first.json()["results"]
+    assert results["registro_civil"]["result"]["edad_en_rango_18_29"] is eligible
+    with Expedientes("sejuve").connect() as db:
+        rows = db.execute("SELECT tx_id, custodian, assertion, subject_salt FROM aserciones "
+                          "WHERE folio = ?", (FOLIO,)).fetchall()
+    assert len(rows) == len({r[3] for r in rows}) == 4  # both custodians, both attempts, fresh salts
+    assert curp not in str(rows)
+    visible = str(first.json()) + str(repeated.json()) + str(emitted)
+    visible += str(arco["nodes"]["sejuve"].audit.entries())
+    for tx_id, custodian, token, salt in rows:
+        vk = ub64(arco["nodes"][custodian].keys.public()["ed25519_vk"])
+        claims = jws.verify(token, vk)
+        subject = {"curp": curp} if custodian == "registro_civil" else {"cuenta_cea": BODY["cuenta_cea"]}
+        assert claims["in_reply_to"] == tx_id
+        assert claims["subject_commit"] == jws.subject_commit(salt, subject)
+        assert claims["result"] == results[custodian]["result"]
+        assert token not in visible and salt not in visible
+    assert all(set(result) == {"status", "result", "tx_id"} for result in results.values())
+
+
+def test_denied_query_does_not_create_an_assertion(arco):
+    response = call(arco["local"], BODY, "/api/demo/unauthorized")
+    assert response.json()["code"] == "POLICY_NO_PURPOSE"
+    with arco["nodes"]["sejuve"].expedientes.connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM aserciones").fetchone()[0] == 0
+
+
+def test_archive_failure_returns_503_without_reporting_success(arco, monkeypatch):
+    emitted = []
+    monkeypatch.setattr("common.events.emit", lambda **event: emitted.append(event))
+    store = arco["nodes"]["sejuve"].expedientes
+    with store.connect() as db:
+        db.execute("CREATE TRIGGER reject_archive BEFORE INSERT ON aserciones "
+                   "BEGIN SELECT RAISE(ABORT, 'synthetic storage failure'); END")
+    failed = call(arco["local"], BODY)
+    assert failed.status_code == 503 and failed.json() == {"detail": "EXPEDIENTE_UNAVAILABLE"}
+    assert not any(e["node"] == "sejuve" and e["kind"] == "allow" for e in emitted)
+    with store.connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM aserciones").fetchone()[0] == 0

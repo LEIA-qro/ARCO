@@ -8,6 +8,7 @@ from common.util import new_id, now
 
 from . import peers
 from .alerts import ALERT_CODES, emit_alert
+from .expedientes import Expedientes
 
 
 async def query_custodian(*, me: str, custodian: str, purpose_code: str, policy_id: str,
@@ -52,10 +53,9 @@ async def query_custodian(*, me: str, custodian: str, purpose_code: str, policy_
     assertion = Assertion.model_validate(answer)
     if assertion.subject_commit != commit:
         raise ValueError("SUBJECT_COMMIT_MISMATCH")
+    Expedientes(me).archive(folio, req.jti, custodian, token, salt)
     audit.append({**base, "direction": "in", "decision": "allow",
                   "assertion_hash": crypto.envelope_hash(answer)})
     events.emit(node=me, kind="allow", peer=custodian, purpose_code=purpose_code,
                 decision="allow", tx_id=req.jti, iso=["A.5.14", "A.8.15", "A.8.24"])
-    # TODO(Alondra): file assertion + subject_salt in expedientes_activos instead of returning them
-    return {"status": "allow", "result": assertion.result, "tx_id": req.jti,
-            "assertion": token, "subject_salt": salt}
+    return {"status": "allow", "result": assertion.result, "tx_id": req.jti}
