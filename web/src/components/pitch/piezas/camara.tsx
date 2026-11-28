@@ -24,9 +24,13 @@ export function transformDe(r: Region): string {
   return `translate(${tx}px, ${ty}px) scale(${s})`;
 }
 
+/** cuadros quieta tras los que la cámara suelta su capa promovida (y el texto se vuelve a rasterizar nítido) */
+const QUIETA = 6;
+
 export function Camara({ region, children, className }: { region: (c: Cuadro) => Region; children: ReactNode; className?: string }) {
   const capa = useRef<HTMLDivElement>(null);
   const ultimo = useRef("");
+  const quieta = useRef(0);
   useCuadro((c) => {
     const el = capa.current;
     if (!el) return;
@@ -34,10 +38,18 @@ export function Camara({ region, children, className }: { region: (c: Cuadro) =>
     if (tr !== ultimo.current) {
       ultimo.current = tr;
       el.style.transform = tr;
+      // en movimiento, capa propia (barata: se mueve sin volver a pintar)
+      if (quieta.current >= QUIETA) el.style.willChange = "transform";
+      quieta.current = 0;
+    } else if (quieta.current < QUIETA && ++quieta.current === QUIETA) {
+      // quieta: sin la promoción, el navegador rasteriza el contenido a la escala final y el texto de
+      // las páginas reales se lee nítido en las esperas (con will-change fijo se quedaba con el raster
+      // del ×1 y al acercar se veía borroso)
+      el.style.willChange = "auto";
     }
   });
   return (
-    <div ref={capa} className={cn("absolute top-0 left-0 origin-top-left will-change-transform", className)} style={{ width: LIENZO.w, height: LIENZO.h }}>
+    <div ref={capa} className={cn("absolute top-0 left-0 origin-top-left", className)} style={{ width: LIENZO.w, height: LIENZO.h, willChange: "transform" }}>
       {children}
     </div>
   );

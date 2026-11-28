@@ -5,15 +5,17 @@
  * 3:00 y el plan por escena.
  *
  * No monta escenas: sigue a la ventana del público por `BroadcastChannel` (mismo origen, sin red) y le
- * manda órdenes (siguiente, anterior…). Sin ventana del público no hay nada que seguir: lo dice y
- * ofrece abrirla. El reloj se escribe por ref; React solo repinta al cambiar de posición o de aviso.
+ * manda órdenes (siguiente, anterior, negro, automático…). Sin ventana del público no hay nada que
+ * seguir: lo dice y ofrece abrirla donde iba. Con más de una abierta sigue a una sola (la que se está
+ * viendo; `elegirPublico`), solo a ella le manda las órdenes, y avisa. El reloj se escribe por ref;
+ * React solo repinta al cambiar de posición o de aviso.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { CATALOGO } from "../catalogo";
-import { abrirCanal, type EstadoPitch, type MensajePitch, type Orden } from "./canal";
-import { AVISO, PRESUPUESTO, minutos, planDe, siguientePosicion } from "./plan";
+import { abrirCanal, elegirPublico, type EstadoPitch, type MensajePitch, type Orden, type PublicoVisto } from "./canal";
+import { AVISO, PRESUPUESTO, hashDe, minutos, planDe, siguientePosicion } from "./plan";
 import { ESCENAS_PITCH, SECUENCIA } from "./secuencia";
 import { AVANZA, RETROCEDE, alternarPantallaCompleta } from "./teclas";
 import { useTemaPitch } from "./tema";
@@ -45,36 +47,52 @@ function Nota({ texto }: { texto: string }) {
   );
 }
 
+/** aviso cuando contestan dos o más ventanas del público (una pestaña de ensayo olvidada) */
+const UN_PUBLICO_MAS = "Hay más de una pantalla del público abierta";
+
 export function Presentador() {
   useTemaPitch();
   const [estado, setEstado] = useState<EstadoPitch | null>(null);
   const [conectada, setConectada] = useState(false);
+  const [publicos, setPublicos] = useState(0);
   const [tiempo, setTiempo] = useState<Tiempo>("espera");
   const canal = useRef<ReturnType<typeof abrirCanal>>(null);
-  const visto = useRef(0);
+  const vistos = useRef(new Map<string, PublicoVisto>());
+  const elegido = useRef<string | null>(null);
   const actual = useRef<EstadoPitch | null>(null);
   const reloj = useRef<HTMLSpanElement>(null);
   const resta = useRef<HTMLSpanElement>(null);
   const clic = useRef<HTMLSpanElement>(null);
 
-  const ordenar = useCallback((orden: Orden) => canal.current?.enviar({ tipo: "orden", orden }), []);
+  // solo la ventana que se sigue obedece (una pestaña de ensayo olvidada no se mueve)
+  const ordenar = useCallback((orden: Orden) => canal.current?.enviar({ tipo: "orden", orden, para: elegido.current ?? undefined }), []);
 
   useEffect(() => {
-    const recibir = (m: MensajePitch) => {
-      if (m.tipo !== "estado") return;
-      visto.current = Date.now();
-      setConectada(true);
+    const decidir = () => {
+      const { elegido: id, vivos } = elegirPublico(vistos.current, Date.now(), SILENCIO_MS);
+      elegido.current = id;
+      setPublicos(vivos);
+      setConectada(id !== null);
+      const m = id ? (vistos.current.get(id)?.estado ?? null) : null;
+      if (!m) return;
       const a = actual.current;
-      if (a && a.i === m.i && a.beat === m.beat && a.origen === m.origen && a.auto === m.auto) return;
+      if (a && a.id === m.id && a.i === m.i && a.beat === m.beat && a.origen === m.origen && a.auto === m.auto && a.negro === m.negro) return;
       actual.current = m;
       setEstado(m);
+    };
+    const recibir = (m: MensajePitch) => {
+      if (m.tipo !== "estado" || typeof m.id !== "string") return;
+      vistos.current.set(m.id, { estado: m, visto: Date.now() });
+      decidir();
     };
     const c = abrirCanal(recibir);
     canal.current = c;
     c?.enviar({ tipo: "hola" });
     const saludo = setInterval(() => {
       c?.enviar({ tipo: "hola" });
-      if (Date.now() - visto.current > SILENCIO_MS) setConectada(false);
+      // las que callaron salen de la cuenta
+      for (const [id, v] of vistos.current) if (Date.now() - v.visto > 3 * SILENCIO_MS) vistos.current.delete(id);
+      decidir();
     }, SALUDO_MS);
     return () => {
       clearInterval(saludo);
@@ -109,22 +127,47 @@ export function Presentador() {
   }, [estado]);
 
   useEffect(() => {
+    // como en /pitch/: un botón que tomó el foco con el ratón no se queda con el Enter ni el espacio
+    // del clicker (avanzar no puede convertirse en «Anterior»); solo si se llegó a él con Tab
+    let tabulando = false;
     const tecla = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.target instanceof HTMLElement && e.target.closest("a, button") && (e.key === "Enter" || e.key === " ")) return;
+      if (e.key === "Tab") tabulando = true;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      const enControl = e.target instanceof HTMLElement && e.target.closest("a, button");
+      if (enControl && tabulando && (k === "Enter" || k === " ")) return;
+      if (e.repeat) {
+        if (AVANZA.has(k) || RETROCEDE.has(k) || ["Home", "End", "r", "a", "b", ".", "f", "F5"].includes(k)) e.preventDefault();
+        return;
+      }
       if (AVANZA.has(k)) ordenar("siguiente");
       else if (RETROCEDE.has(k)) ordenar("anterior");
       else if (k === "Home") ordenar("inicio");
       else if (k === "End") ordenar("fin");
       else if (k === "r") ordenar("reiniciar");
+      else if (k === "b" || k === ".") ordenar("negro");
+      else if (k === "a") ordenar("auto");
       else if (k === "f") alternarPantallaCompleta();
       else if (k !== "F5") return;
       e.preventDefault();
+      if (enControl && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    };
+    const puntero = () => {
+      tabulando = false;
     };
     window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
+    window.addEventListener("pointerdown", puntero, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", tecla);
+      window.removeEventListener("pointerdown", puntero);
+    };
   }, [ordenar]);
+
+  /** un botón usado con el ratón suelta el foco: la siguiente tecla del clicker vuelve a ser del clicker */
+  const boton = (orden: Orden) => (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur();
+    ordenar(orden);
+  };
 
   const otraSecuencia = estado !== null && estado.secuencia.join() !== SECUENCIA.join();
   const i = estado && !otraSecuencia ? estado.i : -1;
@@ -144,7 +187,9 @@ export function Presentador() {
   }, [escena, i, beat]);
 
   return (
-    <main className="flex min-h-dvh flex-col bg-background text-foreground selection:bg-signal selection:text-signal-foreground">
+    // alto fijo de la ventana: una nota larga se encoge o se corta, pero «lo que sigue» y los botones
+    // nunca se salen de la pantalla (1366×768, 1280×720)
+    <main translate="no" className="flex h-dvh flex-col overflow-hidden bg-background text-foreground selection:bg-signal selection:text-signal-foreground">
       <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b px-6 pt-6 pb-5 lg:px-10">
         <div className="flex items-baseline gap-5">
           <h1 className="sr-only">Vista de presentador</h1>
@@ -173,16 +218,24 @@ export function Presentador() {
             </span>
           </span>
         </div>
-        <p className="flex items-center gap-3 text-base text-muted-foreground" aria-live="polite">
-          <span aria-hidden="true" className={cn("size-2.5 rounded-full", conectada ? "bg-ok" : "border border-muted-foreground")} />
-          {conectada ? (estado?.auto ? "Pantalla del público conectada · automático" : "Pantalla del público conectada") : "Sin pantalla del público"}
-        </p>
+        <div className="flex flex-col items-end gap-1.5" aria-live="polite">
+          <p className="flex items-center gap-3 text-base text-muted-foreground">
+            <span aria-hidden="true" className={cn("size-2.5 rounded-full", conectada ? "bg-ok" : "border border-muted-foreground")} />
+            {conectada ? `Pantalla del público conectada${estado?.auto ? " · automático" : ""}` : "Sin pantalla del público"}
+            {conectada && estado?.negro && <span className="rounded-md bg-foreground px-2 py-0.5 font-medium text-background">En negro</span>}
+          </p>
+          {publicos > 1 && (
+            <p className="text-base font-medium text-foreground">
+              {UN_PUBLICO_MAS} ({publicos}): sigo a la que se ve. Cierra las que sobran.
+            </p>
+          )}
+        </div>
       </header>
 
-      <div className="grid flex-1 gap-x-12 gap-y-8 px-6 py-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:px-10">
-        <section aria-label="Guion" className="flex min-w-0 flex-col">
+      <div className="grid min-h-0 flex-1 gap-x-12 gap-y-8 overflow-hidden px-6 py-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:px-10">
+        <section aria-label="Guion" className="flex min-h-0 min-w-0 flex-col overflow-hidden">
           {!conectada || otraSecuencia ? (
-            <SinPublico otraSecuencia={otraSecuencia} />
+            <SinPublico otraSecuencia={otraSecuencia} ultimo={actual.current} />
           ) : !escena ? (
             <>
               <p className="max-w-[26ch] text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.2] font-medium text-balance">Todo listo. La pantalla del público espera el primer clic.</p>
@@ -201,10 +254,16 @@ export function Presentador() {
                   paso {beat + 1} de {escena.beats.length}
                 </span>
               </p>
-              <p className="mt-4 max-w-[36ch] text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.22] font-medium text-pretty">
+              <p
+                className={cn(
+                  "mt-4 min-h-0 max-w-[36ch] overflow-hidden leading-[1.22] font-medium text-pretty",
+                  // una nota larga (el gancho, Finanzas) baja de cuerpo para caber en una laptop de 768 px de alto
+                  (guion.ahora?.length ?? 0) > 150 ? "text-[clamp(1.25rem,min(2.4vw,3.6vh),2.25rem)]" : "text-[clamp(1.5rem,min(3.4vw,5vh),2.75rem)]",
+                )}
+              >
                 {guion.ahora ? <Nota texto={guion.ahora} /> : "Sin nota para este paso."}
               </p>
-              <div className="mt-auto border-t pt-6">
+              <div className="mt-auto shrink-0 border-t pt-6">
                 <p className="text-lg text-muted-foreground">
                   {guion.sigue === null ? "Fin" : guion.sola ? "Entra sola" : "Al siguiente clic"}
                   {guion.otra && (
@@ -216,7 +275,7 @@ export function Presentador() {
                     </>
                   )}
                 </p>
-                <p className="mt-2 line-clamp-3 max-w-[60ch] text-2xl leading-snug text-muted-foreground">
+                <p className="mt-2 line-clamp-2 max-w-[60ch] text-[clamp(1.125rem,min(1.9vw,3vh),1.5rem)] leading-snug text-muted-foreground">
                   {guion.sigue ?? "El cierre se queda en pantalla para las preguntas."}
                 </p>
               </div>
@@ -224,7 +283,7 @@ export function Presentador() {
           )}
         </section>
 
-        <aside aria-label="Plan por escena" className="lg:border-l lg:pl-10">
+        <aside aria-label="Plan por escena" className="min-h-0 overflow-hidden lg:border-l lg:pl-10">
           <ol className="flex flex-col">
             {ESCENAS_PITCH.map((e, k) => {
               const t = PLAN.tramos[k];
@@ -252,20 +311,23 @@ export function Presentador() {
         </aside>
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-4 border-t px-6 py-4 lg:px-10">
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-t px-6 py-4 lg:px-10">
         <div className="flex gap-3">
-          <Button variant="outline" size="lg" className="h-12 px-5 text-base" disabled={!conectada} onClick={() => ordenar("anterior")}>
+          <Button variant="outline" size="lg" className="h-12 px-5 text-base" disabled={!conectada} onClick={boton("anterior")}>
             Anterior
           </Button>
-          <Button size="lg" className="h-12 min-w-44 px-6 text-base" disabled={!conectada} onClick={() => ordenar("siguiente")}>
+          <Button size="lg" className="h-12 min-w-44 px-6 text-base" disabled={!conectada} onClick={boton("siguiente")}>
             Siguiente
           </Button>
         </div>
         <div className="flex gap-1">
-          <Button variant="ghost" className="h-10 text-sm text-muted-foreground" disabled={!conectada || !escena} onClick={() => ordenar("reiniciar")}>
+          <Button variant="ghost" className="h-10 text-sm text-muted-foreground" disabled={!conectada} onClick={boton("negro")}>
+            {estado?.negro ? "Quitar el negro" : "Pantalla en negro"}
+          </Button>
+          <Button variant="ghost" className="h-10 text-sm text-muted-foreground" disabled={!conectada || !escena} onClick={boton("reiniciar")}>
             Reiniciar escena
           </Button>
-          <Button variant="ghost" className="h-10 text-sm text-muted-foreground" disabled={!conectada || !escena} onClick={() => ordenar("inicio")}>
+          <Button variant="ghost" className="h-10 text-sm text-muted-foreground" disabled={!conectada || !escena} onClick={boton("inicio")}>
             Volver al inicio
           </Button>
         </div>
@@ -274,7 +336,18 @@ export function Presentador() {
   );
 }
 
-function SinPublico({ otraSecuencia }: { otraSecuencia: boolean }) {
+/**
+ * La ventana del público se abre en su propia ventana (no en una pestaña de esta) y, si ya había
+ * empezado, donde iba: el hash da el punto y `?origen=` el reloj (la pestaña nueva no tiene el suyo).
+ */
+function abrirPublico(ultimo: EstadoPitch | null) {
+  const e = ultimo && ultimo.i >= 0 ? ESCENAS_PITCH[ultimo.i] : null;
+  const url = e && ultimo ? `/pitch/${ultimo.origen ? `?origen=${ultimo.origen}` : ""}${hashDe(e.id, ultimo.beat)}` : "/pitch/";
+  window.open(url, "arco-pitch", "popup,width=1280,height=720");
+}
+
+function SinPublico({ otraSecuencia, ultimo }: { otraSecuencia: boolean; ultimo: EstadoPitch | null }) {
+  const donde = ultimo && ultimo.i >= 0 ? ESCENAS_PITCH[ultimo.i] : null;
   return (
     <div className="flex flex-col items-start">
       <p className="max-w-[24ch] text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.2] font-medium text-balance">
@@ -286,8 +359,15 @@ function SinPublico({ otraSecuencia }: { otraSecuencia: boolean }) {
           : "Esta vista sigue a la ventana de la presentación en este mismo navegador. Ábrela, llévala al proyector y ponla en pantalla completa con F."}
       </p>
       {!otraSecuencia && (
-        <Button size="lg" className="mt-8 h-12 px-6 text-base" onClick={() => window.open("/pitch/", "arco-pitch")}>
-          Abrir la presentación
+        <Button
+          size="lg"
+          className="mt-8 h-12 px-6 text-base"
+          onClick={(e) => {
+            e.currentTarget.blur();
+            abrirPublico(ultimo);
+          }}
+        >
+          {donde ? `Abrir la presentación donde iba (${titulo(ultimo!.i)}, paso ${ultimo!.beat + 1})` : "Abrir la presentación"}
         </Button>
       )}
     </div>

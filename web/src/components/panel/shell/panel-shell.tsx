@@ -75,7 +75,12 @@ export function pendientesDe(rol: RolId, alerts: AlertItem[], dep: string | null
  * `barra`: fija la barra lateral (true expandida, false colapsada) sin leer ni guardar la preferencia
  * del navegador. Para montar el panel dentro de otra cosa (el pitch). Sin ella, todo sigue igual.
  */
-export function PanelShell({ children, barra }: { children: React.ReactNode; barra?: boolean }) {
+/**
+ * `incrustado`: el shell va dentro de otra página (el lienzo del pitch), no es la página. Sin ⌘K ni su
+ * paleta (se abriría fuera del lienzo), sin avisos flotantes y sin pre-cargar las rutas del menú (cero
+ * peticiones). Por omisión, el shell del producto tal cual.
+ */
+export function PanelShell({ children, barra, incrustado = false }: { children: React.ReactNode; barra?: boolean; incrustado?: boolean }) {
   const pathname = normalizarRuta(usePathname());
   const sesion = useSesion();
   const s = usePanelState();
@@ -107,6 +112,7 @@ export function PanelShell({ children, barra }: { children: React.ReactNode; bar
   );
 
   useEffect(() => {
+    if (incrustado) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -115,7 +121,7 @@ export function PanelShell({ children, barra }: { children: React.ReactNode; bar
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [incrustado]);
 
   const menu = sesion ? menuDe(sesion.rol) : [];
   const demo = sesion ? menuDemo(sesion) : [];
@@ -134,6 +140,7 @@ export function PanelShell({ children, barra }: { children: React.ReactNode; bar
         <SidebarHeader className="h-14 justify-center px-3 py-0">
           <Link
             href="/"
+            prefetch={incrustado ? false : undefined}
             aria-label="ARCO, ir a la página de inicio"
             className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center"
           >
@@ -142,11 +149,11 @@ export function PanelShell({ children, barra }: { children: React.ReactNode; bar
           </Link>
         </SidebarHeader>
         <MenuNav>
-          {menu.length > 0 && <NavGroup items={menu} pathname={pathname} pending={pending} />}
+          {menu.length > 0 && <NavGroup items={menu} pathname={pathname} pending={pending} incrustado={incrustado} />}
           {demo.length > 0 && (
             <>
               {menu.length > 0 && <SidebarSeparator className="hidden group-data-[collapsible=icon]:block" />}
-              <NavGroup label="Demo" items={demo} pathname={pathname} pending={0} />
+              <NavGroup label="Demo" items={demo} pathname={pathname} pending={0} incrustado={incrustado} />
             </>
           )}
         </MenuNav>
@@ -174,13 +181,13 @@ export function PanelShell({ children, barra }: { children: React.ReactNode; bar
           <GuardaVista pathname={pathname}>{children}</GuardaVista>
         </div>
       </SidebarInset>
-      <CommandPalette open={cmd} onOpenChange={setCmd} />
+      {!incrustado && <CommandPalette open={cmd} onOpenChange={setCmd} />}
       {/* useSearchParams en un export estático necesita su Suspense; solo este nodo se pinta en el cliente */}
       <Suspense fallback={null}>
         <SincronizaBusqueda />
       </Suspense>
       {/* abajo a la derecha, lejos de los botones de las filas; en el escenario arriba, porque abajo vive su subtítulo */}
-      {pathname === "/panel/demo" ? (
+      {incrustado ? null : pathname === "/panel/demo" ? (
         <Toaster id="panel" position="top-right" offset={{ top: 100, right: 16 }} mobileOffset={{ top: 96 }} closeButton />
       ) : (
         <Toaster id="panel" position="bottom-right" closeButton />
@@ -229,7 +236,7 @@ function MenuNav({ children }: { children: React.ReactNode }) {
   );
 }
 
-function NavGroup({ label, items, pathname, pending }: { label?: string; items: Vista[]; pathname: string; pending: number }) {
+function NavGroup({ label, items, pathname, pending, incrustado = false }: { label?: string; items: Vista[]; pathname: string; pending: number; incrustado?: boolean }) {
   return (
     <SidebarGroup>
       {label && <SidebarGroupLabel className="text-xs">{label}</SidebarGroupLabel>}
@@ -243,7 +250,7 @@ function NavGroup({ label, items, pathname, pending }: { label?: string; items: 
                 <SidebarMenuButton
                   isActive={active}
                   tooltip={cuenta > 0 ? `${v.titulo} · ${cuenta} sin atender` : v.titulo}
-                  render={<Link href={v.ruta} aria-current={active ? "page" : undefined} />}
+                  render={<Link href={v.ruta} prefetch={incrustado ? false : undefined} aria-current={active ? "page" : undefined} />}
                   className={cn(
                     "relative h-9 text-[15px]",
                     // indicador del activo: barra a la izquierda, también colapsada

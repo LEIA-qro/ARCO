@@ -72,7 +72,7 @@ const PASO_FILA = 178;
 
 /* ---- «Hoy»: las cuatro dependencias de la demo ---- */
 
-const DEPENDENCIAS = ["SEJUVE", "Registro Civil", "CEA", "Finanzas"] as const;
+const DEPENDENCIAS = ["SEJUVE", "Registro Civil", "CEA", "Secretaría de Finanzas"] as const;
 const CARPETA = { ancho: 264, alto: Math.round(264 * 0.74), y: 592, paso: 328 } as const;
 const carpetaX = (k: number) => ZONA.ancho / 2 + (k - 1.5) * CARPETA.paso;
 const HOJA_DENTRO = 84;
@@ -266,7 +266,8 @@ function ProblemaB() {
         {DEPENDENCIAS.map((d, k) => (
           <div key={d} className="absolute" style={{ left: carpetaX(k) - CARPETA.ancho / 2, top: CARPETA.y, width: CARPETA.ancho, height: CARPETA.alto }}>
             <FrenteCarpeta ancho={CARPETA.ancho} />
-            <p className="absolute inset-x-0 text-center text-[32px] leading-none font-medium whitespace-nowrap" style={{ top: CARPETA.alto * 0.625 }}>
+            {/* el nombre, centrado en el frente; «Secretaría de Finanzas» va en dos renglones */}
+            <p className="absolute inset-x-4 flex items-center justify-center text-center text-[30px] leading-[1.08] font-medium text-balance" style={{ top: CARPETA.alto * 0.47, bottom: CARPETA.alto * 0.07 }}>
               {d}
             </p>
           </div>

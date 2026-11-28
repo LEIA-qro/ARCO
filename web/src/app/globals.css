@@ -4,6 +4,53 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Cortes responsivos: los de siempre (mismos anchos que Tailwind, mismo orden) y, además, dentro de
+ * `[data-escritorio]` valen todos sin importar la ventana. Lo usa el lienzo del pitch (1920×1080 px
+ * escalado): las pantallas reales que monta se ven como en la ventana de 1920 px para la que se
+ * diseñaron aunque el proyector o la laptop tengan menos px CSS de ancho. Fuera del pitch no cambia nada.
+ */
+@custom-variant sm {
+    @media (width >= 40rem) {
+        @slot;
+    }
+    &:where([data-escritorio] *) {
+        @slot;
+    }
+}
+@custom-variant md {
+    @media (width >= 48rem) {
+        @slot;
+    }
+    &:where([data-escritorio] *) {
+        @slot;
+    }
+}
+@custom-variant lg {
+    @media (width >= 64rem) {
+        @slot;
+    }
+    &:where([data-escritorio] *) {
+        @slot;
+    }
+}
+@custom-variant xl {
+    @media (width >= 80rem) {
+        @slot;
+    }
+    &:where([data-escritorio] *) {
+        @slot;
+    }
+}
+@custom-variant 2xl {
+    @media (width >= 96rem) {
+        @slot;
+    }
+    &:where([data-escritorio] *) {
+        @slot;
+    }
+}
+
 @theme inline {
     --font-heading: var(--font-geist-sans);
     --font-sans: var(--font-geist-sans);
