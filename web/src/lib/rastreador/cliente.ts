@@ -4,7 +4,9 @@
  * la CURP va en el cuerpo, nunca en la URL, y la respuesta no se guarda en ningún almacenamiento.
  * En producción, antes de esta llamada va el CAPTCHA autoalojado (C32); aquí es solo esta nota.
  */
-import { crearSimulado, type OpcionesSimulado } from "./simulado";
+import type { NodeId } from "../arco/types";
+import type { AcuseDenuncia, Denuncia } from "./denuncia";
+import { crearDenunciaSimulada, crearSimulado, type OpcionesDenunciaSimulada, type OpcionesSimulado } from "./simulado";
 import type { ConsultaCiudadana, Identificacion } from "./tipos";
 
 export type BuscarConsultas = (id: Identificacion) => Promise<ConsultaCiudadana[]>;
@@ -17,3 +19,14 @@ export function crearCliente(opciones?: OpcionesSimulado): BuscarConsultas {
 }
 
 export const buscarConsultas: BuscarConsultas = crearCliente();
+
+/**
+ * Presenta la denuncia de una consulta. `solicitante` es la dependencia que preguntó: a su unidad se
+ * turna. Hoy es simulada (el acuse sale con `simulada: true`); el endpoint real irá con #26, con el
+ * cuerpo en POST y sin CURP: la consulta va por su referencia.
+ */
+export type PresentarDenuncia = (d: Denuncia, solicitante: NodeId) => Promise<AcuseDenuncia>;
+
+export function crearPresentarDenuncia(opciones?: OpcionesDenunciaSimulada): PresentarDenuncia {
+  return crearDenunciaSimulada(opciones);
+}

@@ -107,11 +107,19 @@ describe("privacidad y lenguaje del portal", () => {
     ...readdirSync(__dirname).filter((f) => !f.endsWith(".test.ts")).map((f) => join(__dirname, f)),
   ].filter((f) => /\.tsx?$/.test(f));
 
-  it("el portal no usa almacenamiento, historial ni la URL para la CURP", () => {
+  it("el portal no usa almacenamiento ni la URL para la CURP", () => {
     expect(fuentes.length).toBeGreaterThan(6);
     for (const f of fuentes) {
       const s = readFileSync(f, "utf8");
-      expect(s, f).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie|pushState|replaceState|router\.(push|replace)/);
+      expect(s, f).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie|router\.(push|replace)/);
+    }
+  });
+
+  it("solo historial.ts escribe en el historial (con escribirEstado: el nombre del paso, nada más)", () => {
+    for (const f of fuentes) {
+      if (f.endsWith("historial.ts") || f.endsWith(".test.ts")) continue;
+      const s = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      expect(s, f).not.toMatch(/pushState|replaceState/);
     }
   });
 
