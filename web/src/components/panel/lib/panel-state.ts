@@ -10,7 +10,7 @@ import type { NodeId } from "@/lib/arco/types";
 
 export interface AlertItem {
   id: string;
-  /** ms epoch de cuando llegó */
+  /** ms epoch del suceso (el ts del evento: la misma hora que la bitácora) */
   at: number;
   node: string;
   peer: string | null;
