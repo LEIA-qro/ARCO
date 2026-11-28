@@ -21,11 +21,13 @@ def use_mock(context, handler):
     context.client = httpx.Client(transport=httpx.MockTransport(handler), timeout=10)
 
 
-def test_key_permissions_expose_umask_022(context):
+def test_key_permissions_are_owner_only(context):
+    # KEY-01 quedó arreglado en #123: el material privado se escribe con 0600.
     outcome = key_exposure.permissions(context)
-    assert outcome.status == "vulnerable"
-    assert any(item.startswith("sejuve/ed25519.key=644") for item in outcome.detail["weak"])
-    assert any(item.startswith("pki/ca.key=644") for item in outcome.detail["weak"])
+    assert outcome.status == "protected"
+    assert outcome.detail["weak"] == []
+    files = {item["file"] for item in outcome.detail["checked"]}
+    assert "sejuve/ed25519.key" in files and "pki/ca.key" in files
 
 
 def test_key_http_access_rejects_routes_and_detects_secret_shape(context):
@@ -60,15 +62,18 @@ def test_unsigned_event_is_reported_without_changing_audit(context):
     assert outcome.detail["audit_unchanged"]
 
 
-def test_receipt_contract_detects_missing_assertion_and_client_time(context):
+def test_receipt_contract_uses_signed_assertion_not_browser_time(context):
+    # UNS-02 quedó arreglado en #123: la UI ya no usa Date.now como hora de firma.
     context.login = lambda account="pentest", node_id="sejuve": "token"
     response = {"folio": "SEJ-2026-aaaaaaaaaaaa", "results": {
-        "registro_civil": {"status": "allow", "result": {"edad_en_rango_18_29": True}, "tx_id": "x"}}}
+        "registro_civil": {"status": "allow", "result": {"edad_en_rango_18_29": True}, "tx_id": "x",
+                           "assertion": "a.b.c", "subject_salt": "00"}}}
     use_mock(context, lambda request: httpx.Response(200, json=response))
     outcome = unsigned_channels.receipt_contract(context)
-    assert outcome.status == "vulnerable"
-    assert outcome.detail["client_generated_signedAt"]
-    assert "assertion" in outcome.detail["allow_contracts"]["registro_civil"]["missing_fields"]
+    assert outcome.status == "protected"
+    assert not outcome.detail["client_generated_signedAt"]
+    assert outcome.detail["trusted_sejuve_label"]
+    assert outcome.detail["allow_contracts"]["registro_civil"]["missing_fields"] == []
 
 
 def test_demo_routes_do_not_grant_backend_access(context):
