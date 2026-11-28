@@ -106,12 +106,12 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
         </FieldLabel>
         {c.scripted === f && <span className="font-mono text-[11px] text-signal-ink">capturado por el guion</span>}
         {f === "folio" && c.scripted !== f && (
-          <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-brand-3" onClick={c.newFolio}>
+          <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-brand-3" onClick={c.newFolio}>
             Generar folio
           </button>
         )}
         {f === "curp" && c.scripted !== f && getPanelStore().source === "mock" && (
-          <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-brand-3" onClick={() => {
+          <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-brand-3" onClick={() => {
               c.setField("curp", MOCK_APPLICANTS.elegible.curp);
               c.setField("cuenta", MOCK_APPLICANTS.elegible.cuenta_cea);
             }}
@@ -212,7 +212,7 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
             type="submit"
             size="lg"
             disabled={locked || busy}
-            className={`h-12 w-full text-base font-semibold dark:bg-signal dark:text-signal-foreground dark:hover:brightness-110 ${c.pressing ? "translate-y-px ring-3 ring-ring/50" : ""}`}
+            className={`h-12 w-full text-base font-semibold dark:bg-signal dark:text-signal-foreground dark:hover:brightness-110 ${c.pressing ? "translate-y-px ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`}
           >
             {busy ? (
               <>

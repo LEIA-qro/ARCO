@@ -94,7 +94,7 @@ export const TusConsultas = forwardRef<HTMLHeadingElement, Props>(function TusCo
                     onClick={() => onAbrir(c.clave)}
                     aria-label={`${fechaLegible(c.fecha)}. ${fraseTexto(c)} ${desenlaceLinea(c)}${denunciada ? ` ${T.denunciada}` : ""}`}
                     className={cn(
-                      "group flex w-full items-center gap-3 px-4 py-4 text-left outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-5",
+                      "group flex w-full items-center gap-3 px-4 py-4 text-left outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5",
                       bloqueada && "bg-blocked/[0.045] hover:bg-blocked/[0.08] dark:bg-blocked/[0.07]",
                     )}
                   >

@@ -188,7 +188,7 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
-        <Button size="lg" className={`h-12 px-6 text-base font-semibold ${c.pressing ? "translate-y-px ring-3 ring-ring/50" : ""}`} onClick={() => void c.run()} disabled={c.running}>
+        <Button size="lg" className={`h-12 px-6 text-base font-semibold ${c.pressing ? "translate-y-px ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`} onClick={() => void c.run()} disabled={c.running}>
           Verificar cadena
         </Button>
         {compact && c.running && <Progress value={c.progress} className="w-48" aria-label="Recorriendo la cadena" />}

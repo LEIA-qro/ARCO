@@ -141,7 +141,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
                 aria-expanded={abiertaEsta}
                 aria-controls={idPanel}
                 onClick={() => setAbierta(abiertaEsta ? null : a.id)}
-                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left text-[17px] font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-5"
+                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left text-[17px] font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5"
               >
                 {a.titulo}
                 <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform duration-200", abiertaEsta && "rotate-180")} aria-hidden="true" />

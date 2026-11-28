@@ -182,7 +182,7 @@ export function EvidencePanel({ c, compact = false }: { c: EvidenceController; c
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
-        <Button size="lg" className={`h-12 px-6 text-base font-semibold ${c.pressing ? "translate-y-px ring-3 ring-ring/50" : ""}`} disabled={at > 0 && at < 4} onClick={() => void c.generate()}>
+        <Button size="lg" className={`h-12 px-6 text-base font-semibold ${c.pressing ? "translate-y-px ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`} disabled={at > 0 && at < 4} onClick={() => void c.generate()}>
           Generar paquete de evidencia
         </Button>
         {c.phase === "hecho" && (

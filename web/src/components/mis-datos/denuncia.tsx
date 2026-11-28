@@ -73,7 +73,7 @@ function ErrorCampo({ id, texto }: { id: string; texto?: string }) {
 
 /** Fila táctil de 48 px para un radio o casilla nativos (foco y teclado del navegador). */
 const FILA_OPCION =
-  "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3.5 py-2.5 text-[17px] leading-snug text-foreground transition-colors hover:bg-muted has-checked:border-brand has-checked:bg-secondary has-focus-visible:ring-3 has-focus-visible:ring-ring/50 dark:bg-input/20 dark:has-checked:border-brand-3";
+  "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3.5 py-2.5 text-[17px] leading-snug text-foreground transition-colors hover:bg-muted has-checked:border-brand has-checked:bg-secondary has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background dark:bg-input/20 dark:has-checked:border-brand-3";
 const MARCA = "size-5 shrink-0 accent-brand outline-none dark:scheme-dark dark:accent-brand-3";
 
 // ---------------------------------------------------------------- 1 · formulario
