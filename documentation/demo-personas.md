@@ -1,6 +1,6 @@
 # Solicitantes de la demo
 
-Personas **inventadas**, una por resultado, para el escenario y los ensayos. Sus CURP se construyen con las reglas de RENAPO (`data/curp.py`), con `XX` en las posiciones 1-2 para que ninguna pueda ser real. Están en `data/seed.py` (`PERSONAS`) y quedan en las bases después de `run_all.py --reset`.
+Personas **inventadas**, una por resultado, para la demo. Sus CURP se construyen con las reglas de RENAPO (`data/curp.py`), con `XX` en las posiciones 1-2 para que ninguna pueda ser real. Están en `data/seed.py` (`PERSONAS`) y quedan en las bases después de `run_all.py --reset`.
 
 Probadas el 27 nov, 23:50, con el flujo real (hub → SEJUVE → Registro Civil y CEA por mTLS) y la cuenta `operador`:
 

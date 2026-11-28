@@ -62,7 +62,7 @@ describe("formato para la persona", () => {
     const rc = bloqueo.find((c) => c.custodio === "registro_civil")!;
     expect(fraseTexto(rc)).toBe("SEJUVE preguntó a Registro Civil si cumples la edad del programa, para Juventudes 2026.");
     expect(desenlaceTexto(rc)).toEqual({ titulo: "Respondió sí o no", detalle: "No envió tu acta." });
-    expect(fraseTexto(bloqueo[0])).toBe("SEJUVE intentó preguntar a Secretaría de Finanzas si tienes adeudos, para Juventudes 2026.");
+    expect(fraseTexto(bloqueo[0])).toBe("SEJUVE intentó preguntar a Secretaría de Finanzas si debes el refrendo vehicular, para Juventudes 2026.");
     expect(desenlaceTexto(bloqueo[0]).titulo).toBe("Se bloqueó");
   });
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArcoLockup } from "@/components/brand/logo";
 import hero from "./hero.module.css";
 import { EnlacesExternos } from "./enlaces-externos";
+import { MenuMovil } from "./menu-movil";
 
 const ENLACE =
   "inline-flex h-11 items-center rounded-md px-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:text-base";
@@ -27,12 +28,13 @@ export function Cabecera({ logoFijo = false }: { logoFijo?: boolean }) {
           </div>
         </div>
         <nav aria-label="Principal" className="flex items-center gap-1 md:gap-4">
-          <Link href="/faq/" className={`${ENLACE} max-[420px]:hidden`}>FAQ</Link>
-          <Link href="/pitch/" className={`${ENLACE} max-[420px]:hidden`}>Presentación</Link>
+          <Link href="/faq/" className={`${ENLACE} max-sm:hidden`}>FAQ</Link>
+          <Link href="/pitch/" className={`${ENLACE} max-sm:hidden`}>Presentación</Link>
           <Link href="/mis-datos/" className={`${ENLACE} max-sm:hidden`}>
             <span className="lg:hidden">Mis datos</span>
             <span className="hidden lg:inline">¿Quién consultó mis datos?</span>
           </Link>
+          <MenuMovil />
           <Link href="/acceso/" className={`${ENTRAR} ml-2`}>Entrar</Link>
         </nav>
       </div>

@@ -60,7 +60,7 @@ Rutas actuales: `/` inicio (mapa interactivo), `/acceso` login TOTP, `/panel` UI
 - `bg-background`, `text-foreground`, `bg-card`, `text-muted-foreground`, `border-border`: neutros.
 - `bg-primary` / `text-brand`: marino `#242B57`, el color que compartimos con las webs del estado.
 - `text-brand-2`: azul medio, enlaces y apoyo.
-- `bg-signal` / `text-signal-ink`: azul `#5B95C5`, el acento propio (antes ámbar; ya no se usa ámbar). Sobre fondo claro el texto usa `signal-ink` (`#266FB6`).
+- `bg-signal` / `text-signal-ink`: azul `#5B95C5`, el acento propio. Sobre fondo claro el texto usa `signal-ink` (`#266FB6`).
 - `text-ok` / `text-blocked`: consulta permitida y consulta bloqueada. Solo para estado, no como decoración.
 - Tema oscuro con la clase `.dark` en `<html>`. Sigue al sistema; `?tema=claro` o `?tema=oscuro` lo fuerza (para el proyector).
 - La paleta vive en `src/app/globals.css` y los logos en `public/brand/`.
@@ -92,7 +92,7 @@ python run_all.py        # http://127.0.0.1:8787
 ```
 
 - Si `web/out/` no existe, el hub arranca igual y en `/` muestra las instrucciones para compilar. La API y `/events` siguen funcionando.
-- `web/out/` no se sube al repo. Quien no tenga Node puede recibir la carpeta `web/out/` ya compilada por USB.
+- `web/out/` no se sube al repo. El CI la publica en la rama `web-build` y `run_all.py` la baja si no existe.
 - Después de cambiar algo en `web/` hay que volver a compilar y reiniciar el hub. Para desarrollar con recarga en vivo se usa `npm run dev` (ver abajo).
 
 **Desarrollo con recarga en vivo.** `npm run dev` corre en el puerto 3000 y el hub en el 8787; `web/next.config.mjs` ya incluye el proxy de desarrollo (`rewrites` para `/events/` y `/api/:path*/` hacia `http://127.0.0.1:8787`, con `compress: false`).
@@ -120,7 +120,6 @@ Tres superficies, un solo sistema (mismos tokens de color, tipografía, movimien
 | **Pitch** (`/pitch`) | Contar la historia en 3 minutos, controlado en vivo | El motor de beats sobre un lienzo de 1920×1080. |
 | **Panel** (`/panel`) | Operar y demostrar que funciona | shadcn completo. La excepción es la partitura de la red (carriles por dependencia, SVG con motion hecho a mano): es un diagrama, no el mapa de Querétaro. |
 
-El nivel de ambición es alto en las tres: no se elige la ruta fácil por ahorrar trabajo.
 
 ## Mapa de Querétaro (un solo motor)
 
@@ -142,8 +141,5 @@ Para la página de inicio (y solo ahí y en el pitch) usamos componentes de [Mag
 - Usan `motion/react`; compilan con `motion` 14. Después de cada `add`, revisar que `package.json` no cambie la versión de `motion`.
 - `bento-grid` no se instaló: trae `@radix-ui/react-icons` y pisa `button`. Si se quiere, adaptarlo a lucide a mano.
 - Las demos de Magic UI usan imágenes remotas; aquí todo asset es local.
-- El acento del proyecto es azul (`--signal: #5B95C5`); no hay ámbar.
+- El acento del proyecto es azul (`--signal: #5B95C5`).
 
-## Diseño
-
-Se usa Impeccable (plugin de Claude Code) para las superficies nuevas. Flujo corto: `init` (escribe `PRODUCT.md`, con `buildPath: "code"`), elegir dirección una sola vez, construir, y después `critique` y `polish`.

@@ -1,4 +1,4 @@
-# Suite #113: backdoors, llaves y bypass de confianza
+# Suite de confianza: llaves, canales sin firma, bypass criptográfico y evidencia
 
 Solo loopback y material sintético. No usar contra el dominio público ni contra usuarios reales.
 

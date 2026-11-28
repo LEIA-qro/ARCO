@@ -52,4 +52,4 @@ Las personas de la demo **son inventadas** (A.8.33, LPDPPSO): ninguna CURP, fech
 - [SEGOB — Reglas para la ejecución de los procedimientos para la asignación de la CURP (gob.mx)](https://www.gob.mx/cms/uploads/attachment/file/681698/reglas_para_la_ejecucion_de_los_procedimientos_asignacion_de_la_curp.pdf)
 - [DOF 23-10-1996 — Acuerdo para la adopción y uso de la CURP, con el catálogo de entidades (copia del Registro Civil del Edomex)](https://registrocivil.edomex.gob.mx/sites/registrocivil.edomex.gob.mx/files/files/curp.pdf)
 - [Wikipedia — CURP (ejemplo con dígito verificador)](https://es.wikipedia.org/wiki/Clave_%C3%9Anica_de_Registro_de_Poblaci%C3%B3n)
-- Investigación previa de Felipe: [`web/src/components/mapa/dependencias.json`](../web/src/components/mapa/dependencias.json) (Finanzas: el predial no es estatal, art. 18)
+- Catálogo de dependencias del mapa: [`web/src/components/mapa/dependencias.json`](../web/src/components/mapa/dependencias.json) (Finanzas: el predial no es estatal, art. 18)

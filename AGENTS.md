@@ -12,9 +12,9 @@ Las notas por persona del hackathon, el plan de trabajo, el documento de diseño
 
 - **Una rama por issue** (`<rol>/<tema>`), nunca push directo a `main`. En el PR pon `Closes #N` y llena la plantilla.
 - **Merge en cuanto el CI esté en verde.** No hace falta aprobación.
-- **No cambies `common/schemas.py` ni la firma de las funciones de `common/crypto.py` y `common/jws.py`** (`seal`, `open_`, `sign`, `verify`…) sin avisar a su dueño (tabla de dueños en CONTRIBUTING.md).
+- **No cambies `common/schemas.py` ni la firma de las funciones de `common/crypto.py` y `common/jws.py`** (`seal`, `open_`, `sign`, `verify`…) sin explicarlo en el PR (ver "Contratos" en CONTRIBUTING.md).
 - **Todo funciona sin internet:** nada de CDN, fuentes remotas ni servicios en la nube. Solo datos sintéticos (CURPs que empiezan con `XX`).
 - **Solo dependencias estatales:** SEJUVE, Registro Civil, CEA, Secretaría de Finanzas. Ni INE, ni CFE, ni blockchain.
 - **Usa el entorno `.venv` del repo**, no el Python global: `requirements.txt` fija las versiones del CI y en el global pueden chocar con otros programas. Si no existe: `py -3.12 -m venv .venv` y `.venv\Scripts\python -m pip install -r requirements.txt`.
 - Antes del PR, corre `.venv\Scripts\python -m pytest -q`. Si tocaste Python, revisa también `.venv\Scripts\python -m ruff check --select E9,F63,F7,F82,F401,F811 .` (ruff no está en `requirements.txt`: se instala aparte con `.venv\Scripts\python -m pip install ruff`, como en el CI).
-- La demo debe correr en las laptops con `.venv\Scripts\python run_all.py` (hub en http://127.0.0.1:8787).
+- La demo debe seguir corriendo en local, sin internet, con `.venv\Scripts\python run_all.py` (hub en http://127.0.0.1:8787).

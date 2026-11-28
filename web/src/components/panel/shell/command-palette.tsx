@@ -41,7 +41,8 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   const hex = q.trim().toLowerCase();
   const folio = q.trim().toUpperCase();
   const isTx = /^[0-9a-f]{6,32}$/.test(hex);
-  const isFolio = /^[A-Z]{3}-\d{4}-/.test(folio);
+  // también un folio a medias ("SEJ-2026"): Mis trámites filtra por lo que contiene
+  const isFolio = /^[A-Z]{3}-\d{4}(-|$)/.test(folio);
   // dónde se ve una transacción: la bitácora (DPO, Ciberseguridad) o los eventos (Admin)
   const txHref = tiene("/panel/bitacora") ? `/panel/bitacora?q=${hex}` : tiene("/panel/eventos") ? `/panel/eventos?tx=${hex}` : null;
   const escenas = CON_ESCENAS.has(pathname) && getPanelStore().source === "mock" ? SCENES.filter((sc) => pathname !== "/panel/ataques" || !sc.operador) : [];
