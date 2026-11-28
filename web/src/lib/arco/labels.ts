@@ -11,6 +11,7 @@
  *
  * Las funciones `*Label` nunca truenan: con un código desconocido devuelven el código tal cual.
  */
+import type { CaptchaCodigo } from "./captcha";
 import type { ConfigCode, DenyCode, HubEventKind, NodeId, PredicateName } from "./types";
 
 // ---------------------------------------------------------------- nodos (config/nodes.json)
@@ -85,12 +86,13 @@ export type AuthCode = "LOGIN_FAILED" | "ROLE_FORBIDDEN";
 /** `node/app.py`: el custodio contestó algo que no pasa la validación (PR 68). */
 export type CustodianCode = "INVALID_RESPONSE";
 
+
 /**
  * `reason` de los eventos, `code` de los Deny y `detail` de los HTTP ≠ 2xx. Incluye todo
- * `DenyCode` de common/schemas.py (FOLIO_MISSING y FOLIO_SUBJECT_MISMATCH todavía no los emite
+ * `DenyCode` de common/schemas.py, los 4 del CAPTCHA (`node/captcha.py`, issue 91) (FOLIO_MISSING y FOLIO_SUBJECT_MISMATCH todavía no los emite
  * nadie), los códigos del registro firmado (registry/trust.py) y el `reason` del evento `attack`.
  */
-export const REASON_LABELS: Record<DenyCode | ConfigCode | AuthCode | CustodianCode | "unauthorized_purpose", string> = {
+export const REASON_LABELS: Record<DenyCode | ConfigCode | AuthCode | CustodianCode | CaptchaCodigo | "unauthorized_purpose", string> = {
   POLICY_NO_PURPOSE: "No hay política para ese propósito",
   PREDICATE_NOT_ALLOWED: "Pregunta no permitida por la política",
   SUBJECT_FIELDS_NOT_ALLOWED: "Se enviaron datos que la política no permite",
@@ -107,6 +109,10 @@ export const REASON_LABELS: Record<DenyCode | ConfigCode | AuthCode | CustodianC
   LOGIN_FAILED: "Usuario, contraseña o código incorrectos",
   ROLE_FORBIDDEN: "Tu rol no permite esta acción",
   INVALID_RESPONSE: "La dependencia dio una respuesta inválida",
+  CAPTCHA_REQUIRED: "Falta resolver el CAPTCHA",
+  CAPTCHA_INVALID: "La respuesta del CAPTCHA no coincide",
+  CAPTCHA_EXPIRED: "El CAPTCHA venció",
+  CAPTCHA_USED: "El CAPTCHA ya se usó o no existe",
   CONFIG_BAD_FORMAT: "Registro firmado mal formado",
   CONFIG_BAD_SIGNATURE: "Firma del registro inválida",
   CONFIG_QUORUM: "El registro no tiene las firmas requeridas (2 de 3)",

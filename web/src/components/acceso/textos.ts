@@ -21,6 +21,8 @@ export const T = {
   vacioCodigo: "Escribe los 6 dígitos del código.",
 
   demoTab: "Modo demo",
+  /** rótulo del CAPTCHA simulado (sin hub): se dibuja en el navegador y no protege nada */
+  simulacion: "Simulación",
   accesoTab: "Acceso",
   demoTitulo: "Entrar como",
   entrando: "Entrando…",
@@ -68,6 +70,11 @@ export const ERRORES: Record<ErrorPantalla, TextoError> = {
   DEMO_NO_DISPONIBLE: {
     titulo: "El Modo demo no está activo en este servidor.",
     tono: "neutro",
+  },
+  // el formulario lo muestra junto al CAPTCHA (lib/arco/captcha.ts · textoFalloCaptcha); esto es el respaldo
+  CAPTCHA: {
+    titulo: "Resuelve la nueva imagen para continuar.",
+    tono: "error",
   },
   GENERICO: {
     titulo: "No pudimos completar el acceso.",

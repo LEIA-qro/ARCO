@@ -7,6 +7,11 @@
  * respuesta se descarta y queda solo enmascarada. Todo se borra con "Salir", al cerrar la pestaña
  * y tras 10 minutos sin uso.
  *
+ * CAPTCHA (issue 91) en "Identifícate": con el hub se canjea en `/api/captcha/verify` por un pase de
+ * un solo uso que solo existe en memoria durante la consulta (`lib/rastreador/captcha.ts`); sin hub
+ * se usa el simulado de la demostración, que no protege nada. Cada intento gasta el desafío. Lo que
+ * escribe la persona en el CAPTCHA tampoco va a la URL ni al historial, y se borra con todo lo demás.
+ *
  * Para revisión, `?ver=` abre un estado con los datos de ejemplo (nunca lleva una CURP):
  * consultas · bloqueo · vacio · detalle · incorrecta · error · cargando · salida · expiro.
  * `?denuncia=falla` hace fallar el primer envío de una denuncia (para ver el reintento).
@@ -17,12 +22,18 @@ import { dur, ease } from "@/lib/motion";
 import { ES_SIMULADO, crearCliente, crearPresentarDenuncia } from "@/lib/rastreador/cliente";
 import { aDenuncia, borradorNuevo, type AcuseDenuncia, type BorradorDenuncia } from "@/lib/rastreador/denuncia";
 import { EJEMPLOS, type Ejemplo } from "@/lib/rastreador/simulado";
-import { curpVisible, normalizarCurp } from "@/lib/rastreador/textos";
+import { T, curpVisible, normalizarCurp } from "@/lib/rastreador/textos";
 import { ErrorRastreador, type CodigoError, type ConsultaCiudadana } from "@/lib/rastreador/tipos";
+import { Info } from "lucide-react";
+import { Captcha, type CaptchaHandle } from "@/components/captcha/captcha";
+import { fuenteCaptcha } from "@/components/captcha/fuente";
+import { CaptchaError, TC, captchaListo, textoFalloCaptcha, type EstadoCaptcha, type FalloCaptcha, type TipoCaptcha } from "@/lib/arco/captcha";
+import { consultarConCaptcha } from "@/lib/rastreador/captcha";
 import { AcuseDenunciaVista, FormularioDenuncia, RevisarDenuncia } from "./denuncia";
 import { DetalleConsulta } from "./detalle-consulta";
 import { decidirPop, escribirEstado, leerEstado, type Paso } from "./historial";
 import { Identificate, type AvisoInicio } from "./identificate";
+import { ENTRADA } from "./estilos";
 import { TusConsultas } from "./tus-consultas";
 
 const INACTIVIDAD_MS = 10 * 60_000;
@@ -67,6 +78,12 @@ export function Portal() {
   const [denunciadas, setDenunciadas] = useState<Record<string, Denunciada>>({});
   const [ver, setVer] = useState<Ver | null>(null);
   const [fallaDenuncia, setFallaDenuncia] = useState(false);
+  const [captcha, setCaptcha] = useState<EstadoCaptcha | null>(null);
+  const [captchaTipo, setCaptchaTipo] = useState<TipoCaptcha>("imagen");
+  const [captchaError, setCaptchaError] = useState<FalloCaptcha | "VACIO" | null>(null);
+  /** cambia para montar el CAPTCHA de nuevo (al borrar todo) */
+  const [captchaSerie, setCaptchaSerie] = useState(0);
+  const captchaRef = useRef<CaptchaHandle>(null);
   const moverFoco = useRef(false);
   // el foco va al título de cada paso nuevo (no en la primera carga). Con AnimatePresence el paso
   // nuevo se monta cuando termina de salir el anterior: por eso es un ref de callback.
@@ -134,6 +151,9 @@ export function Portal() {
     setDenunciadas({});
     setError(null);
     setEnviando(false);
+    setCaptcha(null);
+    setCaptchaError(null);
+    setCaptchaSerie((n) => n + 1);
     setAviso(motivo);
     moverFoco.current = true;
     setVista("identificate");
@@ -145,14 +165,16 @@ export function Portal() {
     }
   }, []);
 
+  /** `resuelto` null = estados de revisión `?ver=` (datos de ejemplo, sin CAPTCHA) */
   const consultar = useCallback(
-    async (id: { curp: string; folio: string }) => {
+    async (id: { curp: string; folio: string }, resuelto: EstadoCaptcha | null = null) => {
       const turno = ++vigente.current;
       setEnviando(true);
       setError(null);
+      setCaptchaError(null);
       setAviso(null);
       try {
-        const consultas = await buscar(id);
+        const consultas = resuelto ? await consultarConCaptcha({ fuente: fuenteCaptcha(), buscar }, id, resuelto) : await buscar(id);
         if (turno !== vigente.current) return;
         setResultado({ curpMascara: curpVisible(normalizarCurp(id.curp)), consultas });
         // la CURP completa ya no hace falta
@@ -161,7 +183,12 @@ export function Portal() {
         ir("consultas");
       } catch (e) {
         if (turno !== vigente.current) return;
-        setError(e instanceof ErrorRastreador ? e.codigo : "CONEXION");
+        if (e instanceof CaptchaError) {
+          setCaptchaError(e.codigo);
+          captchaRef.current?.enfocar();
+        } else setError(e instanceof ErrorRastreador ? e.codigo : "CONEXION");
+        // el desafío ya se gastó (acierto o no): uno nuevo para el siguiente intento
+        if (resuelto) captchaRef.current?.recargar();
       } finally {
         if (turno === vigente.current) setEnviando(false);
       }
@@ -347,7 +374,7 @@ export function Portal() {
           setFolio(v);
           setError(null);
         }}
-        onConsultar={() => consultar({ curp, folio })}
+        onConsultar={() => consultar({ curp, folio }, captcha)}
         onEjemplo={(k) => {
           setCurp(EJEMPLOS[k].curp);
           setFolio(EJEMPLOS[k].folio);
@@ -357,6 +384,37 @@ export function Portal() {
         error={error}
         aviso={aviso}
         conEjemplos={ES_SIMULADO}
+        captcha={{
+          listo: captchaListo(captcha),
+          onVacio: () => {
+            setCaptchaError("VACIO");
+            captchaRef.current?.enfocar();
+          },
+          nodo: (
+            <Captcha
+              key={captchaSerie}
+              ref={captchaRef}
+              purpose="tracker"
+              value={captcha}
+              onChange={(v) => {
+                if (v && v.id === captcha?.id) setCaptchaError(null);
+                setCaptcha(v);
+                if (v) setCaptchaTipo(v.kind);
+              }}
+              disabled={enviando}
+              tipoInicial={captchaTipo}
+              error={captchaError === "VACIO" ? (captchaTipo === "imagen" ? TC.vacioImagen : TC.vacioTexto) : captchaError ? textoFalloCaptcha(captchaError, captchaTipo) : null}
+              claseEntrada={ENTRADA}
+              claseEtiqueta="text-[15px]"
+              rotulo={
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
+                  <Info className="size-4 text-signal-ink" aria-hidden="true" />
+                  {T.captchaDemo}
+                </span>
+              }
+            />
+          ),
+        }}
       />
     );
   } else if (consulta && vista === "acuse" && hecha) {

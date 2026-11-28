@@ -19,6 +19,7 @@ import {
   nodeLabel,
   reasonLabel,
 } from "./labels";
+import { CAPTCHA_CODES } from "./captcha";
 import { ALERT_CODES, CONFIG_CODES, DENY_CODES, HUB_EVENT_KINDS, NODE_IDS, PREDICATE_NAMES } from "./types";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -117,7 +118,20 @@ describe("kinds y reasons", () => {
   });
 
   it("cada DenyCode y ConfigCode tiene texto y no sobra ninguno", () => {
-    expect(sorted(Object.keys(REASON_LABELS))).toEqual(sorted([...DENY_CODES, ...CONFIG_CODES, "unauthorized_purpose", "LOGIN_FAILED", "ROLE_FORBIDDEN", "INVALID_RESPONSE"]));
+    expect(sorted(Object.keys(REASON_LABELS))).toEqual(sorted([...DENY_CODES, ...CONFIG_CODES, "unauthorized_purpose", "LOGIN_FAILED", "ROLE_FORBIDDEN", "INVALID_RESPONSE", ...CAPTCHA_CODES]));
+  });
+
+  it("los 4 códigos del CAPTCHA (issue 91) tienen texto propio", () => {
+    expect(CAPTCHA_CODES).toHaveLength(4);
+    for (const c of CAPTCHA_CODES) {
+      expect(REASON_LABELS, `falta texto para ${c}`).toHaveProperty(c);
+      expect(reasonLabel(c)).not.toBe(c);
+    }
+  });
+
+  it("si node/ ya emite códigos CAPTCHA_*, son exactamente los de captcha.ts", () => {
+    const emitidos = new Set([...pySources.matchAll(/"(CAPTCHA_[A-Z_]+)"/g)].map((m) => m[1]));
+    for (const c of emitidos) expect(CAPTCHA_CODES as readonly string[], `código nuevo sin texto: ${c}`).toContain(c);
   });
 
   it("CONFIG_CODES sigue a registry/ y node/", () => {
