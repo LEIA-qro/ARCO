@@ -1,6 +1,7 @@
 """Attack runner: python -m attacks.run [--only id1,id2] [--probes N] [--out DIR].
 
-The demo must be running (python run_all.py); the runner checks SEJUVE's local API first.
+Authorized public deployment: add --target https://host --authorization-confirmed.
+The local demo must be running (python run_all.py); the runner checks SEJUVE's local API first.
 The local APIs are behind TOTP sessions (#58): give it an existing bearer token (--token)
 or login as a provisioned officer (--user NAME, password in ARCO_PENTEST_PASSWORD or
 prompted; the TOTP code comes from data/<node>/<user>-enrollment.key).
@@ -38,6 +39,9 @@ ATTACKS = {
 
 def main(argv: list[str] | None = None) -> int:
     args = parse(argv)
+    if args.target:
+        from . import public
+        return public.run(args)
     selected = {attack_id: ATTACKS[attack_id] for attack_id in args.only or ATTACKS}
     if not client.demo_running():
         sys.exit("La demo no responde en el API local de SEJUVE. Corre `python run_all.py` "
@@ -81,15 +85,20 @@ def parse(argv) -> argparse.Namespace:
     parser.add_argument("--probes", type=int, default=31,
                         help="consultas de enumeración antes de rendirse (default 31)")
     parser.add_argument("--out", help="directorio del reporte (default: data/)")
+    remote = parser.add_argument_group("despliegue público autorizado")
+    remote.add_argument("--target", help="origen HTTPS exacto; activa solo los casos públicos acotados")
+    remote.add_argument("--authorization-confirmed", action="store_true",
+                        help="confirma autorización y alcance verificados antes de cualquier petición")
     auth = parser.add_argument_group("sesión de funcionario (los API locales piden TOTP, #58)")
     auth.add_argument("--token", help="bearer token de una sesión ya abierta (ej. la del UI)")
     auth.add_argument("--user", default="pentest", help="cuenta con inscripción TOTP en data/")
     auth.add_argument("--password", help="mejor por ARCO_PENTEST_PASSWORD o el prompt")
     args = parser.parse_args(argv)
     if args.only:
-        unknown = set(args.only.split(",")) - set(ATTACKS)
-        if unknown:
-            parser.error(f"ataques desconocidos: {', '.join(sorted(unknown))}")
+        if not args.target:
+            unknown = set(args.only.split(",")) - set(ATTACKS)
+            if unknown:
+                parser.error(f"ataques desconocidos: {', '.join(sorted(unknown))}")
         args.only = args.only.split(",")
     return args
 
