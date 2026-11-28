@@ -340,6 +340,13 @@
           "tipo": "datos",
           "se_ve": "Una franja de tinta cubre las cuatro dependencias que guardan el expediente; se retira una a una hasta quedar sobre la dueña, y entra «USD 2.76 M» por brecha.",
           "recomendada": false
+        },
+        {
+          "id": "valor-h",
+          "nombre": "La cifra y lo que cuelga",
+          "tipo": "datos",
+          "se_ve": "«USD 2.76 M» fija y enorme; de ella cuelgan cuatro copias del expediente; con ARCO se sueltan tres y el contador baja de 4 a 1.",
+          "recomendada": false
         }
       ]
     },

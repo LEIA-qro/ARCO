@@ -970,6 +970,23 @@
           "equipos": [],
           "elegida_por": [],
           "recomendada": false
+        },
+        {
+          "id": "valor-h",
+          "nombre": "La cifra y lo que cuelga",
+          "tipo": "datos",
+          "se_ve": "«USD 2.76 M» fija y enorme; de ella cuelgan cuatro copias del expediente; con ARCO se sueltan tres y el contador baja de 4 a 1.",
+          "pasa": [
+            "Cuenta hasta USD 2.76 M",
+            "Hoy cuelgan cuatro copias",
+            "Con ARCO se sueltan tres; queda una"
+          ],
+          "pieza_real": "nueva",
+          "costo": "bajo",
+          "riesgo": "Sin nombres de dependencias: la explicación la lleva la voz.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
         }
       ],
       "porque": "Prueba con un clic real que la evidencia existe, mete la ruptura dentro del paquete y deja el dinero como una sola cifra.",

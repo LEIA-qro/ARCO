@@ -12,5 +12,6 @@ import { valorD } from "./valor-d";
 import { valorE } from "./valor-e";
 import { valorF } from "./valor-f";
 import { valorG } from "./valor-g";
+import { valorH } from "./valor-h";
 
-export const escenas: Escena[] = [valorA, valorB, valorC, valorD, valorE, valorF, valorG];
+export const escenas: Escena[] = [valorA, valorB, valorC, valorD, valorE, valorF, valorG, valorH];
