@@ -70,7 +70,9 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 | Chequeos de claims + `subject_commit` | `common/jws.py` | ✅ real (C13, C20) | Santiago |
 | `req_hash` sobre el sobre | `common/crypto.py` | ✅ real (C8) | Santiago |
 | Registro y políticas | `registry/`, `config/global_config.yaml` | ✅ firma 2-de-3 y caché verificada (#13) | Alondra |
-| Límite por funcionario + alertas | `node/ratelimit.py`, `node/alerts.py` | ✅ 30/h en demo; identidad de sesión pendiente de #16 | Alondra |
+| Límite por funcionario + alertas | `node/ratelimit.py`, `node/alerts.py` | ✅ 30/h en demo; identidad obtenida de la sesión; alertas deterministas (#14, #16) | Alondra |
+| Expedientes y aserciones | `node/expedientes.py`, `node/client.py` | ✅ folio ligado a ciudadano y cuenta CEA; archivo de aserción + salt; validación de vigencia y propósito (#15, #64, #70) | Alondra |
+| Login MFA y permisos | `node/auth.py`, `node/app.py` | ✅ contraseña + TOTP, roles y bloqueo de 5 min tras 5 fallos; incidentes de login exportables (#16, #68) | Alondra |
 | Predicados sobre BD de solo lectura | `node/predicates.py` | ✅ real, sin oráculo de existencia | Alondra |
 | Rechazos, anti-replay | `node/app.py` | ✅ real | Alondra |
 | Bitácora encadenada + verificador + evidencia | `common/audit.py`, `verify.py`, `evidence/export.py` | ✅ cadena + firma Ed25519 + conciliación + `evidencia.zip` (#17, #18) | Perea |
@@ -93,7 +95,8 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 ### Alondra, protocolo (ITC)
 - [x] [#13](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/13) Registro + `global_config` firmado 2-de-3
 - [x] [#14](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/14) Rate limit por funcionario + alertas
-- [ ] *Should:* [#15](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/15) `expedientes_activos` · [#16](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/16) Login TOTP + roles
+- [x] *Should:* [#15](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/15) `expedientes_activos`, folio ligado a ciudadano/cuenta CEA y archivo de aserciones; validación reforzada en [#70](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/70).
+- [x] *Should:* [#16](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/16) Login TOTP, roles y bloqueo; incidentes de login exportables en [#68](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/68).
 
 ### Diego Perea, DS3 (auditoría, cumplimiento y pitch)
 - [x] [#17](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/17) Bitácora firmada + `verify.py` con conciliación
