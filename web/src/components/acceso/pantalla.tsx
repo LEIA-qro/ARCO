@@ -163,9 +163,12 @@ export function PantallaAcceso() {
                   <TabsTrigger value="acceso" className="h-10 flex-none px-0 text-sm">
                     {T.accesoTab}
                   </TabsTrigger>
-                  <TabsTrigger value="demo" className="h-10 flex-none gap-2 px-0 text-sm">
+                  {/* Demo como botón: azul y con recuadro, para que se vea desde el primer vistazo */}
+                  <TabsTrigger
+                    value="demo"
+                    className="h-8 flex-none self-center rounded-md border-signal! px-3.5 text-sm text-signal-ink! after:hidden hover:bg-signal/10 dark:text-signal! data-active:bg-signal/15!"
+                  >
                     {T.demoTab}
-                    <span className="size-2 rounded-full bg-signal" aria-hidden="true" />
                   </TabsTrigger>
                 </TabsList>
                 </div>
