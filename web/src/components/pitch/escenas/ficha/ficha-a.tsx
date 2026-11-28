@@ -25,6 +25,7 @@
  * Logos: `./logos.ts` (de simple-icons, `scripts/pitch-logos.mjs`), en el color del texto. AWS no está en
  * simple-icons: va como palabra. El glifo de SEJUVE es el de `../piloto/dependencias`.
  */
+import { ClipboardList } from "lucide-react";
 import { motion, type MotionValue } from "motion/react";
 import type { ReactNode } from "react";
 import { cn } from "cn";
@@ -93,18 +94,11 @@ function Sistema() {
   );
 }
 
-/** cada consulta queda como un eslabón: el último, el de esta consulta */
+/** la bitácora de cada dependencia: un registro, sin cadena de bloques dibujada (Felipe la quitó del pitch) */
 function Bitacora({ x, o }: { x: number; o: MotionValue<number> }) {
   return (
-    <motion.div className="absolute flex items-center gap-5" style={{ left: x, top: BITACORA_Y, opacity: o }}>
-      <span className="flex items-center" aria-hidden="true">
-        {[0, 1, 2, 3].map((k) => (
-          <span key={k} className="flex items-center">
-            {k > 0 && <span className="h-[3px] w-3 bg-muted-foreground/70" />}
-            <span className={cn("size-[24px] rounded-[7px] border-[3px]", k === 3 ? "border-signal bg-signal/35" : "border-muted-foreground/70")} />
-          </span>
-        ))}
-      </span>
+    <motion.div className="absolute flex items-center gap-4" style={{ left: x, top: BITACORA_Y, opacity: o }}>
+      <ClipboardList className="size-9 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
       <span className="text-[32px] leading-none font-medium tracking-tight">Bitácora</span>
     </motion.div>
   );
