@@ -1,0 +1,121 @@
+"use client";
+/**
+ * Página de inicio, enfoque "territorio": toda la página ocurre sobre el mapa de Querétaro, fijo
+ * detrás. Es el MISMO diorama del acceso (`@/components/mapa`): misma placa, marcas, cámara y guion,
+ * con dos opciones del motor encendidas: el reloj lo gobierna el scroll (cada sección ancla un momento
+ * del guion; al soltar el scroll el momento se resuelve) y la capa de nombres de municipios.
+ *
+ * Arriba, el estado completo respirando; al bajar, la cámara entra a la capital como en el acceso y
+ * sigue las consultas: la pregunta a Registro Civil, su sí firmado, la consulta a Finanzas bloqueada
+ * y el resumen. Con movimiento reducido cada sección tiene su encuadre fijo, sin animación.
+ *
+ * Nada de esto pasa por el estado de React: el scroll va al conductor por un listener pasivo.
+ */
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { ATRIBUCION, Diorama, MOMENTOS, crearConductor, usarScroll, type Caja2 } from "@/components/mapa";
+import { Cabecera } from "./cabecera";
+import { MomentoBloqueo, MomentoCierre, MomentoFirmado, MomentoInicio, MomentoPregunta } from "./momentos";
+import { Pie } from "./pie";
+
+/**
+ * Secciones y el momento del guion que ancla cada una. En celular el mapa se encuadra en la mitad de
+ * arriba y el texto queda en la de abajo cuando la sección está en su sitio (centrada en la ventana);
+ * en escritorio el texto va a la izquierda y el mapa se encuadra a la derecha.
+ */
+const SECCIONES = [
+  { id: "inicio", Momento: MomentoInicio, ancla: MOMENTOS.estado, alto: "min-h-svh pt-[50svh] pb-[4svh] lg:py-28" },
+  { id: "pregunta", Momento: MomentoPregunta, ancla: MOMENTOS.pregunta, alto: "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28" },
+  { id: "firmado", Momento: MomentoFirmado, ancla: MOMENTOS.firmado, alto: "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28" },
+  { id: "bloqueo", Momento: MomentoBloqueo, ancla: MOMENTOS.bloqueo, alto: "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28" },
+  { id: "cierre", Momento: MomentoCierre, ancla: MOMENTOS.resumen, alto: "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28" },
+] as const;
+
+const ANCLAS = SECCIONES.map((s) => s.ancla);
+
+/**
+ * Zona segura del mapa: lo que no tapa el texto. Escritorio: a la derecha de la columna de texto
+ * (mismo cálculo que sus clases: margen clamp(2rem,5vw,6rem) + max(40 %, 30rem)). Celular: la mitad
+ * de arriba, bajo la cabecera.
+ */
+function zonaSegura(_: HTMLElement, w: number, h: number): Caja2 {
+  const lado = Math.max(16, Math.min(72, w * 0.036));
+  if (w >= 1024) {
+    const columna = Math.min(96, Math.max(32, w * 0.05)) + Math.max(w * 0.4, 480);
+    return { x0: Math.max(w * 0.47, columna + 32), x1: w - lado, y0: 104, y1: h - 72 };
+  }
+  return { x0: lado, x1: w - lado, y0: 76, y1: Math.round(h * 0.5) };
+}
+
+/**
+ * Tema: oscuro por defecto en el inicio (`?tema=claro|oscuro` lo fuerza; el script de layout.tsx lo
+ * pone antes de pintar). Al salir de la página se devuelve el del sistema, para que el acceso no herede
+ * el oscuro forzado en una navegación del lado del cliente.
+ */
+function useTemaInicio() {
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    const q = new URLSearchParams(window.location.search).get("tema");
+    html.classList.toggle("dark", q ? q === "oscuro" : true);
+    return () => {
+      const q2 = new URLSearchParams(window.location.search).get("tema");
+      html.classList.toggle("dark", q2 ? q2 === "oscuro" : matchMedia("(prefers-color-scheme: dark)").matches);
+    };
+  }, []);
+}
+
+export function Inicio() {
+  useTemaInicio();
+  const secciones = useRef<(HTMLElement | null)[]>([]);
+  const conductor = useMemo(() => crearConductor(ANCLAS), []);
+  usarScroll(conductor, secciones);
+  const zona = useCallback(zonaSegura, []);
+
+  return (
+    <div className="relative overflow-x-clip bg-background">
+      <div className="fixed inset-x-0 top-0 z-0 h-lvh" aria-hidden="true" inert>
+        <Diorama
+          zonaSegura={zona}
+          conductor={conductor}
+          nombres
+          fondo={
+            <>
+              {/* contraste para la columna de texto (escritorio) y bruma hacia el horizonte */}
+              <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[58%] bg-gradient-to-r from-background via-background/70 to-transparent lg:block" />
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-[26%] bg-gradient-to-b from-background via-background/50 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-background via-background/70 to-transparent lg:hidden" />
+            </>
+          }
+        />
+      </div>
+      <p className="pointer-events-none fixed right-4 bottom-3 z-10 inline-flex items-center gap-1.5 text-xs text-muted-foreground md:right-8 md:bottom-5 md:text-sm">
+        <span className="size-1.5 rounded-full border border-current" aria-hidden="true" />
+        Simulación
+      </p>
+
+      <div className="fixed inset-x-0 top-0 z-20">
+        <Cabecera />
+      </div>
+
+      <main className="relative z-10">
+        {SECCIONES.map(({ id, Momento, alto }, i) => (
+          <section
+            key={id}
+            id={id}
+            ref={(el) => {
+              secciones.current[i] = el;
+            }}
+            className={`flex ${alto} items-center px-5 sm:px-8 lg:px-[clamp(2rem,5vw,6rem)]`}
+          >
+            <div className="w-full lg:w-[40%] lg:min-w-[30rem]">
+              <Momento />
+            </div>
+          </section>
+        ))}
+      </main>
+
+      <div className="relative z-10">
+        <Pie atribucion={ATRIBUCION} />
+      </div>
+    </div>
+  );
+}

@@ -8,8 +8,12 @@
  *
  * Los rótulos se colocan sin choques una vez por fase del guion y tramo de cámara, con la cámara del
  * final del tramo; en cada cuadro solo siguen a su cabeza con el mismo desplazamiento.
+ *
+ * Opcional (`nombres`): la capa de nombres de municipios (nombres.ts), colocada igual que los rótulos
+ * (una vez por tramo) y proyectada en cada cuadro. El acceso la tiene apagada.
  */
 import { camaras, centroSeguro, mezclar, type Area } from "./camara";
+import { colocarNombres, type NombrePuesto } from "./nombres";
 import { REPOSO, circuloPlano, clamp01, easeIn, easeOut, proyector, pts, salto, trazo, type Proyeccion, type Salto, type Vec } from "./escena";
 import { poppins } from "./etiquetas";
 import { CICLO, F, LEAD, SOLICITUDES, T_RESUMEN, claveDeFase, foco, opacidad, tramo } from "./guion";
@@ -92,6 +96,20 @@ interface Desplazado {
   fs: number;
 }
 
+export interface OpcionesPintor {
+  /** capa de nombres de municipios (18 en el estado; de cerca, los que se ven) */
+  nombres?: boolean;
+}
+
+interface CapaNombres {
+  lejos: SVGGElement;
+  cerca: SVGGElement;
+  textosLejos: SVGTextElement[];
+  textosCerca: SVGTextElement[];
+  puestosLejos: NombrePuesto[];
+  puestosCerca: NombrePuesto[];
+}
+
 export class Pintor {
   private area: Area | null = null;
   private cams: ReturnType<typeof camaras> | null = null;
@@ -100,6 +118,7 @@ export class Pintor {
   private capital: { g: SVGGElement; ondas: SVGPolygonElement[]; linea: SVGLineElement; cabeza: SVGCircleElement };
   private claveRotulos = "";
   private rotulos = new Map<string, Desplazado>();
+  private nombres: CapaNombres | null = null;
   readonly lienzo: Lienzo;
 
   constructor(
@@ -107,10 +126,20 @@ export class Pintor {
     paraWorker: [HTMLCanvasElement, HTMLCanvasElement],
     locales: [HTMLCanvasElement, HTMLCanvasElement],
     raiz: HTMLElement,
+    opciones: OpcionesPintor = {},
   ) {
     this.lienzo = Lienzo.de(paraWorker, locales, raiz);
     svg.replaceChildren();
     const capa = () => crear("g", svg);
+    if (opciones.nombres) {
+      // debajo de todas las marcas: es parte del suelo
+      const g = capa();
+      const grupo = () => crear("g", g, { class: "fill-muted-foreground [stroke:var(--background)] dark:[stroke:var(--muted)]", "stroke-width": 5, "paint-order": "stroke", "stroke-linejoin": "round", "font-weight": 500, style: "letter-spacing:0.14em" });
+      const textos = (padre: SVGGElement) => Array.from({ length: 18 }, () => crear("text", padre, { "text-anchor": "middle", display: "none", class: "font-sans" }));
+      const lejos = grupo();
+      const cerca = grupo();
+      this.nombres = { lejos, cerca, textosLejos: textos(lejos), textosCerca: textos(cerca), puestosLejos: [], puestosCerca: [] };
+    }
     const lCapital = capa();
     const lSuelo = capa();
     const lRutas = capa();
@@ -203,10 +232,21 @@ export class Pintor {
     this.cams = camaras(area);
     this.lienzo.tamano(area.w, area.h);
     this.claveRotulos = "";
+    if (this.nombres) {
+      // lejos: con la cámara del estado en reposo, una vez por tamaño (evita el marcador de la capital)
+      const P = proyector(REPOSO.rx, REPOSO.ry, this.cams.de({ tipo: "estado" }), area.w, area.h, centroSeguro(area));
+      const c = P.p(CAPITAL.x, CAPITAL.y, P.grosor);
+      const evitar = [{ x0: c.x - 14, x1: c.x + 14, y0: c.y - 40, y1: c.y + 10 }];
+      this.nombres.puestosLejos = colocarNombres(P, "lejos", area.seguro, evitar);
+      this.nombres.puestosCerca = [];
+    }
   }
 
-  /** dibuja el instante `tc` del ciclo con la inclinación (rx, ry) */
-  pintar(tcCrudo: number, rx: number, ry: number) {
+  /**
+   * Dibuja el instante `tcCrudo` del guion con la inclinación (rx, ry). `vida` (tiempo real) mueve los
+   * pulsos; en el acceso es el mismo reloj del ciclo.
+   */
+  pintar(tcCrudo: number, rx: number, ry: number, vida = tcCrudo) {
     const area = this.area;
     const cams = this.cams;
     if (!area || !cams) return;
@@ -218,7 +258,8 @@ export class Pintor {
     const cerca = clamp01(Math.log(cam.zoom / cams.zEstado) / Math.log(cams.zZona / cams.zEstado));
     const verSedes = clamp01((cerca - 0.55) / 0.3);
     const pulso = 1 - clamp01((cerca - 0.05) / 0.3);
-    const fase = (tc % 1.4) / 1.4;
+    const tv = ((vida % CICLO) + CICLO) % CICLO;
+    const fase = (tv % 1.4) / 1.4;
 
     this.lienzo.actualizar(P, cerca);
     this.pintarCapital(P, pulso, fase);
@@ -251,7 +292,9 @@ export class Pintor {
       const ca = cams.de(tr.a);
       const cb = cams.de(tr.b);
       this.colocarRotulos(tc, ca.zoom < cb.zoom ? ca : cb, area, estado);
+      if (this.nombres) this.colocarNombresCerca(tc, ca.zoom > cb.zoom ? ca : cb, area, cams);
     }
+    if (this.nombres) this.pintarNombres(P, cerca);
     for (const s of SEDES) {
       const e = this.sedes[s.id];
       const d = this.rotulos.get(s.id);
@@ -480,6 +523,56 @@ export class Pintor {
     fijar(p.somb, "cy", f1(suelo.y));
   }
 
+  /** nombres de cerca: con la cámara más cercana del tramo, evitando sedes y rótulos */
+  private colocarNombresCerca(tc: number, cam: Parameters<typeof proyector>[2], area: Area, cams: ReturnType<typeof camaras>) {
+    const capa = this.nombres!;
+    if (cercania(cam.zoom, cams) < 0.5) {
+      capa.puestosCerca = [];
+      return;
+    }
+    const P = proyector(REPOSO.rx, REPOSO.ry, cam, area.w, area.h, centroSeguro(area));
+    const opSede = opacidades(tc);
+    const evitar: Caja[] = [];
+    for (const s of SEDES) {
+      if (opSede[s.id] < 0.2) continue;
+      const g = geometria(P, ANCLA[s.id], s.papel);
+      evitar.push(cajaDe(g.sCabeza, g.r + 10), cajaDe(g.sBase, 24), { x0: g.sCabeza.x - 6, x1: g.sCabeza.x + 6, y0: g.sCabeza.y, y1: g.sBase.y });
+      const d = this.rotulos.get(s.id);
+      if (d) {
+        const w = s.siglas.length * d.f * 0.72;
+        const x = g.sCabeza.x + d.dx;
+        const x0 = d.anchor === "end" ? x - w : d.anchor === "middle" ? x - w / 2 : x;
+        evitar.push({ x0: x0 - 6, x1: x0 + w + 6, y0: g.sCabeza.y + d.dy - d.f - 4, y1: g.sCabeza.y + d.dy + (d.sub ? d.fs * 1.4 : 0) + 6 });
+      }
+    }
+    capa.puestosCerca = colocarNombres(P, "cerca", area.seguro, evitar);
+  }
+
+  private pintarNombres(P: Proyeccion, cerca: number) {
+    const capa = this.nombres!;
+    const oLejos = 1 - clamp01((cerca - 0.12) / 0.3);
+    const oCerca = clamp01((cerca - 0.62) / 0.25);
+    const uno = (g: SVGGElement, textos: SVGTextElement[], puestos: NombrePuesto[], o: number) => {
+      const on = o > 0.01 && puestos.length > 0;
+      ver(g, on);
+      if (!on) return;
+      opac(g, 0.9 * o);
+      for (let i = 0; i < textos.length; i++) {
+        const t = textos[i];
+        const n = puestos[i];
+        ver(t, !!n);
+        if (!n) continue;
+        if (t.textContent !== n.nombre) t.textContent = n.nombre;
+        const q = P.p(n.plano.x, n.plano.y, P.grosor);
+        fijar(t, "x", f1(q.x + n.dx));
+        fijar(t, "y", f1(q.y + n.dy));
+        fijar(t, "font-size", n.f);
+      }
+    };
+    uno(capa.lejos, capa.textosLejos, capa.puestosLejos, oLejos);
+    uno(capa.cerca, capa.textosCerca, capa.puestosCerca, oCerca);
+  }
+
   /** coloca los rótulos sin choques con la cámara del final del tramo (en reposo) */
   private colocarRotulos(tc: number, camFin: Parameters<typeof proyector>[2], area: Area, estado: Record<SedeId, EstadoSede>) {
     const P = proyector(REPOSO.rx, REPOSO.ry, camFin, area.w, area.h, centroSeguro(area));
@@ -541,6 +634,14 @@ export class Pintor {
 }
 
 type Cercas = Map<SedeId, { crece: number; baja: number }>;
+
+/** 0 con la cámara del estado, 1 con la de la zona de las sedes */
+function cercania(zoom: number, cams: ReturnType<typeof camaras>) {
+  return clamp01(Math.log(zoom / cams.zEstado) / Math.log(cams.zZona / cams.zEstado));
+}
+
+/** el centro de la capital: promedio de las sedes de la demo */
+const CAPITAL = DEMO.reduce((a, id) => ({ x: a.x + ANCLA[id].x / DEMO.length, y: a.y + ANCLA[id].y / DEMO.length }), { x: 0, y: 0 });
 
 /** estado de cada sede según las consultas */
 function estados(tc: number) {
