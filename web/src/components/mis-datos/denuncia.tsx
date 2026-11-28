@@ -294,8 +294,6 @@ export const RevisarDenuncia = forwardRef<HTMLHeadingElement, PropsRevision>(fun
         </Linea>
       </dl>
 
-      <p className="rounded-lg bg-muted px-4 py-3 text-[15px] leading-snug text-foreground">{T.denunciaDemoAviso}</p>
-
       <div aria-live="assertive" className="empty:hidden">
         {error && (
           <Alert variant="destructive" className="border-destructive/30 px-4 py-3">

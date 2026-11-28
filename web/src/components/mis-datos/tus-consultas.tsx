@@ -9,7 +9,6 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { T, cuantas, desenlaceTexto, fechaLegible, frase, fraseTexto, desenlaceLinea } from "@/lib/rastreador/textos";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
 import { BOTON_TEXTO, TITULO } from "./estilos";
-import { RotuloDemo } from "./rotulo-demo";
 
 /** Fila superior de las pantallas 2 y 3: CURP enmascarada y Salir (y, opcional, Atrás). */
 export function BarraSesion({ curpMascara, onSalir, children }: { curpMascara: string; onSalir: () => void; children?: React.ReactNode }) {
@@ -70,8 +69,6 @@ export const TusConsultas = forwardRef<HTMLHeadingElement, Props>(function TusCo
           <p className="text-[17px] text-muted-foreground">{cuantas(consultas.length)}, de la más reciente a la más antigua.</p>
         )}
       </div>
-
-      <RotuloDemo />
 
       {consultas.length === 0 ? (
         <Empty className="rounded-xl border border-solid border-border bg-card px-6 py-12">
