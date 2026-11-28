@@ -5,12 +5,14 @@ import { T } from "./textos";
 
 type Estado = "comprobando" | "ok" | "sin_conexion";
 
-/** Indicador del pie: GET /api/health al montar y cada 10 s con la pestaña visible, límite de 2 s. */
+/** Indicador del pie: sondeo de salud del servicio al montar y cada 10 s con la pestaña visible, límite de 2 s. */
 export function EstadoHub({ servicio }: { servicio: AccesoServicio }) {
-  const [estado, setEstado] = useState<Estado>(() => {
+  // el primer cuadro es igual en el servidor y en el cliente (la fuente hub solo se conoce en el cliente)
+  const [estado, setEstado] = useState<Estado>("comprobando");
+  useEffect(() => {
     const i = servicio.instantanea?.();
-    return i ? (i.salud ? "ok" : "sin_conexion") : "comprobando";
-  });
+    if (i) setEstado(i.salud ? "ok" : "sin_conexion");
+  }, [servicio]);
   useEffect(() => {
     let vivo = true;
     let timer: ReturnType<typeof setInterval> | null = null;

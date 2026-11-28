@@ -1,8 +1,8 @@
 "use client";
 /**
  * Camino real: usuario + contraseña → código TOTP. Máquina de estados con useReducer.
- * Variante "una" (recomendada): el paso 1 no llama al servidor; el paso 2 manda los tres datos.
- * Variante "dos": el paso 1 valida la contraseña y el paso 2 el código (estado "código incorrecto").
+ * El paso 1 no llama al servidor; el paso 2 manda los tres datos en una sola petición
+ * (node/auth.py valida usuario, contraseña y código juntos y no dice cuál falló).
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -16,7 +16,7 @@ import { dur, ease } from "@/lib/motion";
 import { RegionError } from "./aviso";
 import { CampoContrasena } from "./campo-contrasena";
 import type { EstadoForzado } from "./revision";
-import { authErrorCode, type AccesoServicio, type Sesion, type Validacion } from "./servicio";
+import { authErrorCode, type AccesoServicio, type Sesion } from "./servicio";
 import { T, type ErrorPantalla } from "./textos";
 import { BOTON_PRIMARIO } from "./estilos";
 
@@ -28,7 +28,6 @@ interface S {
   usuario: string;
   contrasena: string;
   codigo: string;
-  desafio: string | null;
   enviando: boolean;
   error: ErrorPantalla | null;
   vacios: Partial<Record<Campo, boolean>>;
@@ -39,7 +38,7 @@ interface S {
 type A =
   | { type: "set"; campo: Campo; valor: string }
   | { type: "vacios"; vacios: S["vacios"] }
-  | { type: "paso"; paso: Paso; desafio?: string | null }
+  | { type: "paso"; paso: Paso }
   | { type: "enviar" }
   | { type: "fallo"; error: ErrorPantalla }
   | { type: "volver" }
@@ -47,7 +46,7 @@ type A =
   | { type: "mayus"; activo: boolean }
   | { type: "forzar"; estado: Partial<S> };
 
-const INICIAL: S = { paso: "credenciales", usuario: "", contrasena: "", codigo: "", desafio: null, enviando: false, error: null, vacios: {}, bloqueado: false, mayus: false };
+const INICIAL: S = { paso: "credenciales", usuario: "", contrasena: "", codigo: "", enviando: false, error: null, vacios: {}, bloqueado: false, mayus: false };
 
 function reducer(s: S, a: A): S {
   switch (a.type) {
@@ -56,18 +55,17 @@ function reducer(s: S, a: A): S {
     case "vacios":
       return { ...s, vacios: a.vacios };
     case "paso":
-      return { ...s, paso: a.paso, desafio: a.desafio ?? s.desafio, enviando: false, error: null, vacios: {}, codigo: "" };
+      return { ...s, paso: a.paso, enviando: false, error: null, vacios: {}, codigo: "" };
     case "enviar":
       return { ...s, enviando: true, error: null };
     case "fallo": {
       const base = { ...s, enviando: false, error: a.error };
       if (a.error === "BLOQUEADO") return { ...base, bloqueado: true, codigo: "" };
-      if (a.error === "CREDENCIALES" || a.error === "CODIGO") return { ...base, codigo: "" };
-      if (a.error === "CREDENCIALES_PASO1") return { ...base, contrasena: "" };
+      if (a.error === "CREDENCIALES") return { ...base, codigo: "" };
       return base;
     }
     case "volver":
-      return { ...s, paso: "credenciales", contrasena: "", codigo: "", desafio: null, error: null, vacios: {} };
+      return { ...s, paso: "credenciales", contrasena: "", codigo: "", error: null, vacios: {} };
     case "desbloquear":
       return { ...s, bloqueado: false, error: null };
     case "mayus":
@@ -79,7 +77,7 @@ function reducer(s: S, a: A): S {
 
 /** Estados que se pueden abrir por URL para revisión. */
 function estadoForzado(e: EstadoForzado | null): Partial<S> | null {
-  const paso2 = { paso: "codigo" as const, usuario: "sejuve.op01", contrasena: "••••••••••" };
+  const paso2 = { paso: "codigo" as const, usuario: "sejuve_op01", contrasena: "••••••••••" };
   switch (e) {
     case "codigo":
       return paso2;
@@ -88,15 +86,11 @@ function estadoForzado(e: EstadoForzado | null): Partial<S> | null {
     case "vacio-codigo":
       return { ...paso2, codigo: "135", vacios: { codigo: true } };
     case "mayus":
-      return { usuario: "sejuve.op01", contrasena: "••••", mayus: true };
+      return { usuario: "sejuve_op01", contrasena: "••••", mayus: true };
     case "validando":
       return { ...paso2, codigo: "135790", enviando: true };
     case "credenciales":
       return { ...paso2, error: "CREDENCIALES" };
-    case "credenciales-paso1":
-      return { usuario: "sejuve.op01", error: "CREDENCIALES_PASO1" };
-    case "codigo-incorrecto":
-      return { ...paso2, error: "CODIGO" };
     case "bloqueada":
       return { ...paso2, error: "BLOQUEADO", bloqueado: true };
     case "sin-conexion":
@@ -112,12 +106,12 @@ const BLOQUEO_MS = 5 * 60_000;
 
 export function FormularioAcceso({
   servicio,
-  validacion,
   forzado,
   onSesion,
 }: {
   servicio: AccesoServicio;
-  validacion: Validacion;
+  /** se acepta por compatibilidad con la pantalla; solo hay una variante */
+  validacion?: string;
   forzado: EstadoForzado | null;
   onSesion: (s: Sesion) => void;
 }) {
@@ -146,8 +140,7 @@ export function FormularioAcceso({
 
   const enfocarError = useCallback((e: ErrorPantalla) => {
     requestAnimationFrame(() => {
-      if (e === "CREDENCIALES_PASO1") contrasenaRef.current?.focus();
-      else if (e === "CREDENCIALES" || e === "CODIGO") codigoRef.current?.focus();
+      if (e === "CREDENCIALES") codigoRef.current?.focus();
     });
   }, []);
 
@@ -158,20 +151,7 @@ export function FormularioAcceso({
       (vacios.usuario ? usuarioRef : contrasenaRef).current?.focus();
       return;
     }
-    if (validacion === "una") {
-      dispatch({ type: "paso", paso: "codigo" });
-      return;
-    }
-    dispatch({ type: "enviar" });
-    try {
-      const { desafio } = await servicio.loginPaso1({ usuario: s.usuario.trim(), contrasena: s.contrasena });
-      dispatch({ type: "paso", paso: "codigo", desafio });
-    } catch (e) {
-      const code = authErrorCode(e);
-      const err: ErrorPantalla = code === "CREDENCIALES" ? "CREDENCIALES_PASO1" : code;
-      dispatch({ type: "fallo", error: err });
-      enfocarError(err);
-    }
+    dispatch({ type: "paso", paso: "codigo" });
   }
 
   async function entrar(codigo = s.codigo) {
@@ -183,11 +163,7 @@ export function FormularioAcceso({
     }
     dispatch({ type: "enviar" });
     try {
-      const sesion =
-        validacion === "una"
-          ? await servicio.login({ usuario: s.usuario.trim(), contrasena: s.contrasena, codigo })
-          : await servicio.loginPaso2({ desafio: s.desafio ?? "", codigo });
-      onSesion(sesion);
+      onSesion(await servicio.login({ usuario: s.usuario.trim(), contrasena: s.contrasena, codigo }));
     } catch (e) {
       const err = authErrorCode(e);
       dispatch({ type: "fallo", error: err });
@@ -321,7 +297,7 @@ export function FormularioAcceso({
                 onChange={(v) => dispatch({ type: "set", campo: "codigo", valor: v.replace(/\D/g, "") })}
                 onComplete={(v: string) => entrar(v)}
                 disabled={bloqueado || s.enviando}
-                aria-invalid={s.vacios.codigo || s.error === "CREDENCIALES" || s.error === "CODIGO" || undefined}
+                aria-invalid={s.vacios.codigo || s.error === "CREDENCIALES" || undefined}
                 aria-describedby={s.vacios.codigo ? "acceso-codigo-error" : undefined}
                 containerClassName="gap-3"
               >
@@ -333,7 +309,7 @@ export function FormularioAcceso({
                         <InputOTPSlot
                           key={j}
                           index={inicio + j}
-                          aria-invalid={s.vacios.codigo || s.error === "CREDENCIALES" || s.error === "CODIGO" || undefined}
+                          aria-invalid={s.vacios.codigo || s.error === "CREDENCIALES" || undefined}
                           className="h-14 w-12 bg-background text-2xl font-medium tabular first:rounded-l-lg last:rounded-r-lg"
                         />
                       ))}

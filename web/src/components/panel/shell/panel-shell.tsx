@@ -1,28 +1,26 @@
 "use client";
+/**
+ * Marco del panel del funcionario. El menú sale de la matriz (`menuDe` + `menuDemo`), el título de
+ * `VISTAS`, la identidad de la sesión (`IdentidadChip`, en el encabezado) y la guarda de cada vista
+ * (`GuardaVista`).
+ *
+ * Barra lateral (riel): expandida o colapsada a iconos con el botón del encabezado o ⌘B; se
+ * recuerda por navegador (localStorage). El escenario y la red en vivo la colapsan sin recordarlo,
+ * para proyectar. Colapsada: nombre en tooltip, punto de pendientes sobre el icono, separador en vez
+ * de título de grupo. En pantallas angostas es un cajón que se cierra al navegar. Flechas ↑ ↓,
+ * Inicio y Fin recorren el menú.
+ */
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronsUpDown, LogOut, Search } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { ArcoGlyph } from "@/components/brand/logo";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { Toaster } from "@/components/ui/sonner";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -34,34 +32,69 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarRail,
+  SidebarSeparator,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import { inicioDe, menuDe, menuDemo, normalizarRuta, vistaDe } from "@/lib/permisos/derivar";
+import type { RolId, Vista } from "@/lib/permisos/tipos";
+import { useSesion } from "@/lib/sesion/sesion";
+import { cn } from "@/lib/utils";
 import { useAlertWatcher } from "../lib/alerts";
 import { usePanelHubStatus } from "../lib/hooks";
-import { hydratePanelState, setPanelState, setRole, usePanelState } from "../lib/panel-state";
-import { DEMO_NAV, ROLE_ORDER, ROLES, type NavEntry, type RoleId } from "../lib/roles";
+import { usePanelState, type AlertItem } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
 import { CommandPalette } from "./command-palette";
-import { RoleGuard } from "./role-guard";
+import { GuardaVista } from "./guarda";
+import { IdentidadChip } from "./identidad";
 
-function norm(p: string) {
-  return p.replace(/\/$/, "") || "/";
+const BARRA_KEY = "arco.panel.barra";
+const ESCENA = new Set(["/panel/demo", "/panel/red"]);
+
+function leerBarra(): boolean {
+  try {
+    return localStorage.getItem(BARRA_KEY) !== "colapsada";
+  } catch {
+    return true;
+  }
+}
+
+/** Pendientes que cuenta el menú, según el rol: el admin solo ve incidentes técnicos; el supervisor, alertas de consultas. */
+export function pendientesDe(rol: RolId, alerts: AlertItem[]): number {
+  const abiertas = alerts.filter((a) => !a.attended);
+  if (rol === "admin") return abiertas.filter((a) => a.type === "incidente").length;
+  if (rol === "supervisor") return abiertas.filter((a) => a.type === "alerta").length;
+  return abiertas.length;
 }
 
 export function PanelShell({ children }: { children: React.ReactNode }) {
-  const pathname = norm(usePathname());
+  const pathname = normalizarRuta(usePathname());
+  const sesion = useSesion();
   const s = usePanelState();
   const [cmd, setCmd] = useState(false);
-  useEffect(() => hydratePanelState(), []);
   useAlertWatcher();
 
-  const stage = pathname === "/panel/demo" || pathname === "/panel/red";
-  const [open, setOpen] = useState(!stage);
-  const lastStage = useRef(stage);
+  // expandida/colapsada: lo que eligió la persona, salvo en el escenario (siempre colapsada)
+  const escena = ESCENA.has(pathname);
+  const [open, setOpenState] = useState(!escena);
+  const elegida = useRef<boolean | null>(null);
   useEffect(() => {
-    if (lastStage.current !== stage) setOpen(!stage);
-    lastStage.current = stage;
-  }, [stage]);
+    if (elegida.current === null) elegida.current = leerBarra();
+    setOpenState(escena ? false : elegida.current);
+  }, [escena]);
+  const setOpen = useCallback(
+    (v: boolean) => {
+      setOpenState(v);
+      if (escena) return;
+      elegida.current = v;
+      try {
+        localStorage.setItem(BARRA_KEY, v ? "expandida" : "colapsada");
+      } catch {
+        /* sin almacenamiento: dura lo que la pestaña */
+      }
+    },
+    [escena],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -74,47 +107,54 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const role = ROLES[s.role];
-  const pending = s.alerts.filter((a) => !a.attended).length;
+  const menu = sesion ? menuDe(sesion.rol) : [];
+  const demo = sesion ? menuDemo(sesion) : [];
+  const pending = sesion ? pendientesDe(sesion.rol, s.alerts) : 0;
+  const titulo = vistaDe(pathname)?.titulo ?? "Panel";
 
   return (
     <SidebarProvider open={open} onOpenChange={setOpen} className="min-h-svh">
       <Sidebar collapsible="icon">
-        <SidebarHeader className="gap-3 px-3 pt-4 pb-2">
-          <Link href={role.home} className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <ArcoGlyph className="size-8 shrink-0 text-brand dark:text-foreground" />
+        <SidebarHeader className="h-14 justify-center px-3 py-0">
+          <Link
+            href={sesion ? inicioDe(sesion.rol) : "/panel"}
+            aria-label="ARCO, ir a tu inicio"
+            className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center"
+          >
+            <ArcoGlyph className="size-7 shrink-0 text-brand dark:text-foreground" />
             <span className="text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden">ARCO</span>
           </Link>
         </SidebarHeader>
-        <SidebarContent>
-          <NavGroup items={role.nav} pathname={pathname} pending={pending} />
-          {s.demo && <NavGroup label="Demo" items={DEMO_NAV} pathname={pathname} pending={0} />}
-        </SidebarContent>
-        <SidebarFooter>
-          <UserMenu role={s.role} demo={s.demo} persona={s.persona === "cliente_alterado" ? "Cliente alterado" : null} />
-        </SidebarFooter>
+        <MenuNav>
+          {menu.length > 0 && <NavGroup items={menu} pathname={pathname} pending={pending} />}
+          {demo.length > 0 && (
+            <>
+              {menu.length > 0 && <SidebarSeparator className="hidden group-data-[collapsible=icon]:block" />}
+              <NavGroup label="Demo" items={demo} pathname={pathname} pending={0} />
+            </>
+          )}
+        </MenuNav>
         <SidebarRail />
       </Sidebar>
 
       <SidebarInset className="min-w-0">
-        {s.demo && <DemoBanner />}
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 md:px-5">
-          <SidebarTrigger className="-ml-1" />
+          <SidebarTrigger className="-ml-1" title={open ? "Colapsar la barra (⌘B)" : "Expandir la barra (⌘B)"} />
           <div className="mx-1 h-5 w-px bg-border" />
-          <Crumb pathname={pathname} />
-          <div className="ml-auto flex items-center gap-1.5 md:gap-3">
+          <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight">{titulo}</h1>
+          <div className="ml-auto flex min-w-0 items-center gap-1.5 md:gap-3">
             <Connection />
-            <Button variant="outline" size="sm" onClick={() => setCmd(true)} className="hidden gap-2 text-muted-foreground sm:inline-flex">
+            <Button variant="outline" size="sm" onClick={() => setCmd(true)} className="hidden gap-2 text-muted-foreground lg:inline-flex">
               <Search /> Buscar <Kbd>⌘K</Kbd>
             </Button>
-            <Button variant="ghost" size="icon" className="sm:hidden" onClick={() => setCmd(true)} aria-label="Buscar">
+            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setCmd(true)} aria-label="Buscar">
               <Search />
             </Button>
-            {(s.role === "supervisor" || s.role === "dpo") && <AlertBell count={pending} href={s.role === "dpo" ? "/panel/incidentes" : "/panel/alertas"} />}
+            <IdentidadChip />
           </div>
         </header>
         <main className="min-w-0 flex-1">
-          <RoleGuard pathname={pathname}>{children}</RoleGuard>
+          <GuardaVista pathname={pathname}>{children}</GuardaVista>
         </main>
       </SidebarInset>
       <CommandPalette open={cmd} onOpenChange={setCmd} />
@@ -124,21 +164,69 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function NavGroup({ label, items, pathname, pending }: { label?: string; items: NavEntry[]; pathname: string; pending: number }) {
+/** Contenido del menú con navegación por flechas; en el cajón móvil, se cierra al cambiar de ruta. */
+function MenuNav({ children }: { children: React.ReactNode }) {
+  const { isMobile, setOpenMobile } = useSidebar();
+  const pathname = usePathname();
+  // el cajón monta este contenido al abrirse: solo se cierra si la ruta cambia después
+  const ruta = useRef(pathname);
+  useEffect(() => {
+    if (ruta.current === pathname) return;
+    ruta.current = pathname;
+    if (isMobile) setOpenMobile(false);
+  }, [pathname, isMobile, setOpenMobile]);
+  return (
+    <SidebarContent
+      onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
+        if (e.altKey || e.metaKey || e.ctrlKey || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+        const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("a[href]"));
+        const at = items.indexOf(e.target as HTMLElement);
+        if (at < 0) return;
+        e.preventDefault();
+        const last = items.length - 1;
+        const next = { Home: 0, End: last, ArrowDown: at === last ? 0 : at + 1, ArrowUp: at === 0 ? last : at - 1 }[e.key]!;
+        items[next]?.focus();
+      }}
+    >
+      <nav aria-label="Menú del panel" className="flex flex-col">
+        {children}
+      </nav>
+    </SidebarContent>
+  );
+}
+
+function NavGroup({ label, items, pathname, pending }: { label?: string; items: Vista[]; pathname: string; pending: number }) {
   return (
     <SidebarGroup>
       {label && <SidebarGroupLabel className="text-xs">{label}</SidebarGroupLabel>}
       <SidebarGroupContent>
         <SidebarMenu>
-          {items.map((n) => {
-            const active = pathname === n.href;
+          {items.map((v) => {
+            const active = pathname === v.ruta || pathname.startsWith(`${v.ruta}/`);
+            const cuenta = v.recurso === "O5" ? pending : 0;
             return (
-              <SidebarMenuItem key={n.href}>
-                <SidebarMenuButton isActive={active} tooltip={n.label} render={<Link href={n.href} aria-current={active ? "page" : undefined} />} className="h-9 text-[15px]">
-                  <n.icon />
-                  <span>{n.label}</span>
+              <SidebarMenuItem key={v.ruta}>
+                <SidebarMenuButton
+                  isActive={active}
+                  tooltip={cuenta > 0 ? `${v.titulo} · ${cuenta} sin atender` : v.titulo}
+                  render={<Link href={v.ruta} aria-current={active ? "page" : undefined} />}
+                  className={cn(
+                    "relative h-9 text-[15px]",
+                    // indicador del activo: barra a la izquierda, también colapsada
+                    "data-active:before:absolute data-active:before:inset-y-1.5 data-active:before:left-0 data-active:before:w-[3px] data-active:before:rounded-r-[3px] data-active:before:bg-sidebar-primary",
+                  )}
+                >
+                  <span className="relative grid shrink-0 place-items-center">
+                    <v.icono />
+                    {cuenta > 0 && <span className="absolute -top-1 -right-1 hidden size-2 rounded-full bg-signal ring-2 ring-sidebar group-data-[collapsible=icon]:block" aria-hidden />}
+                  </span>
+                  <span>{v.titulo}</span>
                 </SidebarMenuButton>
-                {n.alerts && pending > 0 && <SidebarMenuBadge className="bg-signal font-semibold text-signal-foreground">{pending}</SidebarMenuBadge>}
+                {cuenta > 0 && (
+                  <SidebarMenuBadge className="bg-signal font-semibold text-signal-foreground" aria-label={`${cuenta} sin atender`}>
+                    {cuenta}
+                  </SidebarMenuBadge>
+                )}
               </SidebarMenuItem>
             );
           })}
@@ -146,85 +234,6 @@ function NavGroup({ label, items, pathname, pending }: { label?: string; items: 
       </SidebarGroupContent>
     </SidebarGroup>
   );
-}
-
-function UserMenu({ role, demo, persona }: { role: RoleId; demo: boolean; persona: string | null }) {
-  const router = useRouter();
-  const r = ROLES[role];
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" />}>
-            <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary font-mono text-xs font-semibold text-primary-foreground">{r.corto.slice(0, 2).toUpperCase()}</span>
-            <span className="grid min-w-0 flex-1 text-left leading-tight">
-              <span className="truncate text-sm font-medium">{persona ?? r.nombre}</span>
-              <span className="truncate text-xs text-muted-foreground">SEJUVE</span>
-            </span>
-            <ChevronsUpDown className="ml-auto size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="start" className="w-72">
-            {demo && (
-              <>
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Cambiar de rol</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={role}
-                    onValueChange={(v) => {
-                      const id = v as RoleId;
-                      setRole(id);
-                      router.push(ROLES[id].home);
-                    }}
-                  >
-                    {ROLE_ORDER.map((id) => (
-                      <DropdownMenuRadioItem key={id} value={id}>
-                        {ROLES[id].nombre}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-              </>
-            )}
-            <DropdownMenuItem onClick={() => setPanelState({ demo: !demo })}>{demo ? "Apagar modo demo" : "Encender modo demo"}</DropdownMenuItem>
-            <DropdownMenuItem render={<Link href="/acceso" />}>
-              <LogOut /> Cerrar sesión
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  );
-}
-
-function DemoBanner() {
-  const src = getPanelStore().source;
-  return (
-    <div className="flex min-h-8 items-center gap-3 bg-brand px-3 py-1 text-[13px] text-white md:px-5 dark:bg-secondary dark:text-foreground">
-      <span className="font-semibold">Modo demo</span>
-      <span className="opacity-80">datos sintéticos · {src === "hub" ? "hub en vivo" : "simulación"}</span>
-    </div>
-  );
-}
-
-const TITLES: Record<string, string> = {
-  "/panel/verificar": "Verificar",
-  "/panel/tramites": "Mis trámites",
-  "/panel/equipo": "Equipo",
-  "/panel/alertas": "Alertas",
-  "/panel/bitacora": "Bitácora",
-  "/panel/integridad": "Integridad",
-  "/panel/incidentes": "Incidentes",
-  "/panel/evidencia": "Paquete de Evidencia",
-  "/panel/politicas": "Políticas",
-  "/panel/nodo": "Nodo",
-  "/panel/nodo/incidentes": "Incidentes técnicos",
-  "/panel/demo": "Escenario",
-  "/panel/red": "Red en vivo",
-};
-
-function Crumb({ pathname }: { pathname: string }) {
-  return <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight">{TITLES[pathname] ?? "Panel"}</h1>;
 }
 
 /** Punto de estado: el detalle solo aparece cuando algo no está bien. */
@@ -241,23 +250,17 @@ function Dot({ ok, warn, label, detail }: { ok: boolean; warn?: boolean; label: 
 function Connection() {
   const st = usePanelHubStatus();
   const s = usePanelState();
+  // la fuente (hub o simulación) solo se conoce en el cliente: nada que pintar hasta montar
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
   const mock = getPanelStore().source === "mock";
   const hubText = { abierto: "conectado", conectando: "conectando…", reconectando: "reconectando…", sin_conexion: "sin conexión" }[st.state];
   // en la simulación el hub siempre está "abierto": solo se dice algo si se cae el nodo
-  if (mock && !s.mock.nodeDown) return null;
+  if (!montado || (mock && !s.mock.nodeDown)) return null;
   return (
     <div className="hidden items-center md:flex">
       <Dot ok={!s.mock.nodeDown} label="Nodo" detail="sin conexión" />
       {!mock && <Dot ok={st.state === "abierto"} warn={st.state === "conectando" || st.state === "reconectando"} label="Hub" detail={hubText} />}
     </div>
-  );
-}
-
-function AlertBell({ count, href }: { count: number; href: string }) {
-  return (
-    <Button variant="ghost" size="icon" nativeButton={false} render={<Link href={href} />} aria-label={`Alertas sin atender: ${count}`} className="relative">
-      <Bell />
-      {count > 0 && <Badge className="absolute -top-1 -right-1 h-4.5 min-w-4.5 bg-signal px-1 font-mono text-[10px] text-signal-foreground">{count}</Badge>}
-    </Button>
   );
 }
