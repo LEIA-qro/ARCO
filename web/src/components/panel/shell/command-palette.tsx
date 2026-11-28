@@ -4,6 +4,7 @@
  * o a un folio si el rol tiene dónde verlos, y las escenas de simulación solo en el escenario y en
  * Ataques.
  */
+import { defaultFilter } from "cmdk";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -14,11 +15,21 @@ import { getPanelStore } from "../lib/source";
 
 const CON_ESCENAS = new Set(["/panel/demo", "/panel/ataques"]);
 
+/** Sin acentos ni mayúsculas, sin espacios a los lados: "bitacora " encuentra "Bitácora". */
+const llano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const filtro = (value: string, search: string, keywords?: string[]) => defaultFilter(llano(value), llano(search), keywords?.map(llano));
+
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const router = useRouter();
   const pathname = normalizarRuta(usePathname());
   const sesion = useSesion();
   const [q, setQ] = useState("");
+  // cada vez que se abre empieza vacía (el componente no se desmonta al cerrarse)
+  const [abierta, setAbierta] = useState(open);
+  if (open !== abierta) {
+    setAbierta(open);
+    if (open) setQ("");
+  }
   if (!sesion) return null;
   const menu = menuDe(sesion.rol);
   const demo = menuDemo(sesion);
@@ -34,18 +45,19 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   // dónde se ve una transacción: la bitácora (DPO, Ciberseguridad) o los eventos (Admin)
   const txHref = tiene("/panel/bitacora") ? `/panel/bitacora?q=${hex}` : tiene("/panel/eventos") ? `/panel/eventos?tx=${hex}` : null;
   const escenas = CON_ESCENAS.has(pathname) && getPanelStore().source === "mock";
+  const busca = ["Vistas", txHref && "transacciones", tiene("/panel/tramites") && "folios"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1");
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Buscar o ir a" description="Vistas, transacciones y folios">
-      {/* CommandDialog no trae el <Command> raíz: sin él cmdk no tiene store y truena al montar */}
-      <Command>
+    <CommandDialog open={open} onOpenChange={onOpenChange} title="Buscar o ir a" description={busca}>
+      {/* CommandDialog no trae el <Command filter={filtro}> raíz: sin él cmdk no tiene store y truena al montar */}
+      <Command filter={filtro}>
         <CommandInput placeholder={txHref ? "Vista o tx_id…" : tiene("/panel/tramites") ? "Vista o folio…" : "Vista…"} value={q} onValueChange={setQ} />
         <CommandList>
           <CommandEmpty>Nada con ese texto.</CommandEmpty>
           {isTx && txHref && (
             <CommandGroup heading="Transacción">
               <CommandItem value={`tx ${hex}`} onSelect={() => go(txHref)}>
-                Transacción <span className="font-mono">{hex.slice(0, 12)}…</span>
+                Transacción <span className="font-mono">{hex.length > 12 ? `${hex.slice(0, 12)}…` : hex}</span>
               </CommandItem>
             </CommandGroup>
           )}
