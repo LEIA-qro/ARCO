@@ -98,8 +98,11 @@ const rielHasta = (c: Cuadro) => {
   for (let i = 1; i < CONECTADAS; i++) x = mezcla(x, toca(i), c.rampa(2, MONTA_2[i] + 0.25, MONTA_2[i] + 0.6, "inOut"));
   return x;
 };
-/** mientras se suman las últimas, las primeras ya se preguntan */
-const VIAJES = [{ de: 1, a: 0, t: 1.5 }] as const;
+/**
+ * Puntos que viajan por el riel entre dependencias ya conectadas (pregunta y respuesta). Apagado el
+ * 2026-11-28: la bolita se sentía rara. Para volver a verla: `[{ de: 1, a: 0, t: 1.5 }]`.
+ */
+const VIAJES: readonly { de: number; a: number; t: number }[] = [];
 
 const TRAZO = { vectorEffect: "non-scaling-stroke" } as const;
 
