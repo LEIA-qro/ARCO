@@ -137,6 +137,13 @@
           "tipo": "datos",
           "se_ve": "Solo el lockup y se pasa directo a la demo.",
           "recomendada": false
+        },
+        {
+          "id": "solucion-g",
+          "nombre": "Qué es ARCO · Copiar o verificar",
+          "tipo": "hibrida",
+          "se_ve": "Dos dependencias y un expediente. Hoy: el expediente se copia y las copias se juntan en SEJUVE. Con ARCO: las copias se van, el expediente no se mueve, sale una pregunta y vuelve un sí firmado. Arriba, «Copiar» se tacha y queda «Verificar».",
+          "recomendada": false
         }
       ]
     },
