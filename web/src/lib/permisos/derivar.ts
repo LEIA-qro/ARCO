@@ -63,6 +63,15 @@ export function veAlertas(rol: RolId): boolean {
   return menuDe(rol).some((v) => v.recurso === "O5");
 }
 
+/** Dónde ve el rol un suceso avisado: la transacción en su bitácora o en eventos; si no, su bandeja. */
+export function rutaDeSuceso(rol: RolId, tx_id: string | null): string | null {
+  const menu = menuDe(rol);
+  const tiene = (ruta: string) => menu.some((v) => v.ruta === ruta);
+  if (tx_id && tiene("/panel/bitacora")) return `/panel/bitacora?q=${tx_id}`;
+  if (tx_id && tiene("/panel/eventos")) return `/panel/eventos?tx=${tx_id}`;
+  return menu.find((v) => v.recurso === "O5")?.ruta ?? null;
+}
+
 export function veredictoRuta(s: Sesion | null, ruta: string): Veredicto {
   const p = normalizarRuta(ruta);
   const v = vistaDe(p);
