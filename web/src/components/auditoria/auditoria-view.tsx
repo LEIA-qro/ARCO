@@ -145,7 +145,7 @@ export function AuditoriaView() {
     <div className="flex flex-col gap-7">
       <div className="space-y-3">
         <h1 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.022em] sm:text-[2rem]">Verifica un paquete de evidencia</h1>
-        <p className="border-l-2 border-border pl-3 text-sm leading-snug text-muted-foreground">Aquí se recalculan los hashes y el encadenado, no las firmas. verify.py revisa los datos de los nodos, no este .zip.</p>
+        <p className="border-l-2 border-border pl-3 text-sm leading-snug text-pretty text-muted-foreground">Aquí se recalculan hashes y encadenado, no firmas. verify.py lee los datos de los nodos, no el .zip.</p>
       </div>
 
       <div
