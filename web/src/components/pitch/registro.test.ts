@@ -25,7 +25,8 @@ describe("registro de escenas del pitch", () => {
 
   it("hay una carpeta con index.ts por momento, y nada más", () => {
     const dir = join(__dirname, "escenas");
-    const carpetas = readdirSync(dir).filter((f) => !f.includes("."));
+    // `panel-real` no es un momento: es el arnés compartido para montar páginas completas del producto
+    const carpetas = readdirSync(dir).filter((f) => !f.includes(".") && f !== "panel-real");
     expect(carpetas.sort()).toEqual([...MOMENTOS_PITCH].sort());
   });
 

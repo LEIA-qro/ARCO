@@ -232,12 +232,18 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
 
 // ---------------------------------------------------------------- resultado
 
-function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract<CustodianOutcome, { status: "allow" }>; open: boolean; onOpenChange: (v: boolean) => void }) {
+/**
+ * El comprobante de una respuesta. `contenedor`: lo pinta dentro de ese elemento en vez de `body`, sin
+ * atrapar el foco ni cerrarse con un clic afuera (para mostrarlo dentro del lienzo del pitch, donde lo
+ * abre y lo cierra el guion). Sin `contenedor` es el diálogo modal de siempre.
+ */
+export function ReceiptSheet({ c, o, open, onOpenChange, contenedor }: { c: CustodianId; o: Extract<CustodianOutcome, { status: "allow" }>; open: boolean; onOpenChange: (v: boolean) => void; contenedor?: HTMLElement | null }) {
   // Firmado y vencimiento salen de iat/exp de la aserción del custodio, no del reloj del navegador (UNS-02, #113)
   const mock = o.simulated || getPanelStore().source === "mock";
+  const incrustado = contenedor !== undefined;
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+    <Sheet open={open} onOpenChange={onOpenChange} modal={!incrustado} disablePointerDismissal={incrustado}>
+      <SheetContent container={contenedor ?? undefined} className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader className="border-b">
           <SheetTitle className="text-xl">{nodeLabel(c)}</SheetTitle>
           <SheetDescription>Comprobante de este trámite</SheetDescription>

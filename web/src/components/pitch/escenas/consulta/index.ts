@@ -9,5 +9,6 @@ import { consultaC } from "./consulta-c";
 import { consultaD } from "./consulta-d";
 import { consultaE } from "./consulta-e";
 import { consultaF } from "./consulta-f";
+import { consultaG } from "./consulta-g";
 
-export const escenas: Escena[] = [consultaA, consultaB, consultaC, consultaD, consultaE, consultaF];
+export const escenas: Escena[] = [consultaA, consultaB, consultaC, consultaD, consultaE, consultaF, consultaG];
