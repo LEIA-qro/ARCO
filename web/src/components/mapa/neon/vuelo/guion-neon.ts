@@ -88,6 +88,12 @@ export function alturasGuion(tc: number, grupos = 7): Float32Array {
 }
 export const relieveGuion = (tc: number) => suave(cercania(tc) * 1.2);
 
+/**
+ * Opacidad de pines y rótulos (0–1). Con el plano general limpio, en el estado completo no hay ninguno
+ * (solo el mapa) y aparecen al acercarse la cámara, cuando la ciudad ya se está levantando.
+ */
+export const marcasGuion = (tc: number, planoLimpio: boolean) => (planoLimpio ? suave((cercania(tc) - 0.35) / 0.5) : 1);
+
 export type Signo = EstadoLuz["signo"];
 export interface LuzGuion extends EstadoLuz {
   /** opacidad del pin y su rótulo */

@@ -12,7 +12,7 @@ import { MUNICIPIOS } from "../../municipios";
 import { pintarCanto, pintarCiudad2D } from "./maqueta";
 import { ajustarCapas, arco, curvaDe, prepararMaqueta, rotular, type Capas, type Marca } from "./escena";
 import { prepararCamaraGuion } from "./camara-guion";
-import { alturasGuion, arcosGuion, cercania, esProtagonista, lucesGuion, relieveGuion } from "./guion-neon";
+import { alturasGuion, arcosGuion, cercania, esProtagonista, lucesGuion, marcasGuion, relieveGuion } from "./guion-neon";
 import { mezclarHex } from "./escena-acceso";
 import { VUELO } from "./partitura";
 import { ids } from "./sedes-vuelo";
@@ -20,6 +20,11 @@ import { ids } from "./sedes-vuelo";
 export interface OpcionesGuion {
   /** nombres de los municipios en el plano general (se desvanecen al acercarse) */
   nombres?: boolean;
+  /**
+   * plano general limpio: en el estado completo solo se ve el mapa, sin pines, rótulos ni nombres de
+   * municipio; pines y rótulos aparecen al acercarse la cámara (gana sobre `nombres`)
+   */
+  planoLimpio?: boolean;
 }
 
 export function crearGuionNeon(capas: Capas, font: string, op: OpcionesGuion = {}) {
@@ -74,6 +79,7 @@ export function crearGuionNeon(capas: Capas, font: string, op: OpcionesGuion = {
       const arcos = arcosGuion(tc);
       for (const a of arcos) arco(c, p, a.vuelo, a.edad, false, a.sostener);
       const marcas: Marca[] = [];
+      const ver = marcasGuion(tc, !!op.planoLimpio);
       for (const b of sedes) {
         const id = b.id!;
         const luz = luces[ids.indexOf(id)];
@@ -82,14 +88,14 @@ export function crearGuionNeon(capas: Capas, font: string, op: OpcionesGuion = {
         const protagonista = esProtagonista(id);
         marcas.push({
           color: luz.color, fuerza: luz.fuerza, signo: luz.signo, id, pin, techo,
-          tenue: luz.tenue,
+          tenue: luz.tenue * ver,
           prioridad: (protagonista ? 10 : 0) + luz.fuerza + (luz.signo ? 1 : 0),
         });
       }
       const cajas = rotular(c, marcas, area, font, arcos.flatMap((a) => curvaDe(p, a.vuelo)));
       // los pines también ocupan lugar (los nombres de municipio no los tapan)
       for (const m of marcas) cajas.push({ x0: m.pin.x - 9, x1: m.pin.x + 9, y0: m.pin.y - 9, y1: m.pin.y + 9 });
-      if (op.nombres) nombrar(c, p, area, cajas, 1 - cercania(tc));
+      if (op.nombres && !op.planoLimpio) nombrar(c, p, area, cajas, 1 - cercania(tc));
     },
   };
 }
