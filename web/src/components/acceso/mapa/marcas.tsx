@@ -29,7 +29,7 @@ export type EstadoSede = "reposo" | "origen" | "destino" | "decidiendo" | "si" |
 /** altura del poste y radio de la cabeza, en px */
 export const ALTURA: Record<Rol, number> = { consulta: 62, custodio: 50, presencia: 26 };
 export const RADIO: Record<Rol, number> = { consulta: 15, custodio: 13.5, presencia: 7 };
-const HUELLA: Record<Rol, number> = { consulta: 14, custodio: 13, presencia: 7 };
+export const HUELLA: Record<Rol, number> = { consulta: 14, custodio: 13, presencia: 7 };
 /** radio de la cerca del bloqueo, en px */
 export const CERCA_R = 26;
 
@@ -49,7 +49,7 @@ export function geometria(P: Proyeccion, punto: Vec, rol: Rol): Geo {
 }
 
 /** la luz viene de arriba a la izquierda de la pantalla: la sombra cae abajo a la derecha */
-function sombraDe(P: Proyeccion, g: Geo): Vec {
+export function sombraDe(P: Proyeccion, g: Geo): Vec {
   const h = ALTURA[g.rol];
   return P.inversa({ x: g.sBase.x + h * 0.55, y: g.sBase.y + h * 0.18 });
 }
@@ -131,9 +131,9 @@ function Glifo({ x, y, r, estado }: { x: number; y: number; r: number; estado: E
   return null;
 }
 
-const palomita = (x: number, y: number, r: number) => `M${x - r * 0.45} ${y + r * 0.02} L${x - r * 0.1} ${y + r * 0.36} L${x + r * 0.48} ${y - r * 0.34}`;
+export const palomita = (x: number, y: number, r: number) => `M${x - r * 0.45} ${y + r * 0.02} L${x - r * 0.1} ${y + r * 0.36} L${x + r * 0.48} ${y - r * 0.34}`;
 
-function arco(x: number, y: number, R: number, p: number) {
+export function arco(x: number, y: number, R: number, p: number) {
   const a = Math.min(0.999, Math.max(0.001, p)) * Math.PI * 2;
   const x1 = x + R * Math.sin(a);
   const y1 = y - R * Math.cos(a);
@@ -141,7 +141,7 @@ function arco(x: number, y: number, R: number, p: number) {
 }
 
 /** envolvente convexa (cadena monótona) */
-function envolvente(p: Vec[]): Vec[] {
+export function envolvente(p: Vec[]): Vec[] {
   const s = [...p].sort((a, b) => a.x - b.x || a.y - b.y);
   const cruz = (o: Vec, a: Vec, b: Vec) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
   const lo: Vec[] = [];

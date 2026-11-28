@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { sesionDemo } from "@/lib/sesion/sesion";
 import { ACCIONES, DESFASES, PERMISOS, ROLES } from "./matriz";
-import { ORDEN_ALCANCE, acceso, destino, inicioDe, menuDe, menuDemo, puede, veredictoRuta, vistaDe } from "./derivar";
+import { ORDEN_ALCANCE, acceso, destino, inicioDe, menuDe, menuDemo, puede, rutaDeSuceso, veredictoRuta, vistaDe } from "./derivar";
 import { ROL_IDS, type RolId } from "./tipos";
 import { VISTAS } from "./vistas";
 
@@ -135,5 +135,26 @@ describe("tablas completas", () => {
   it("todo desfase citado tiene texto", () => {
     const usados = [...VISTAS.flatMap((v) => Object.values(v.roles).map((x) => x?.desfase)), ...ROL_IDS.flatMap((r) => Object.values(ACCIONES[r]).map((p) => p?.backend.desfase))].filter(Boolean);
     for (const d of usados) expect(DESFASES[d!]?.texto, d).toBeTruthy();
+  });
+});
+
+describe("a dónde lleva «Ver evento» en un aviso", () => {
+  const tx = "ab12cd34ef56";
+  it("con transacción: la bitácora filtrada si el rol la tiene", () => {
+    expect(rutaDeSuceso("dpo", tx)).toBe(`/panel/bitacora?q=${tx}`);
+    expect(rutaDeSuceso("ciberseguridad", tx)).toBe(`/panel/bitacora?q=${tx}`);
+  });
+  it("sin bitácora ni eventos: la bandeja del rol", () => {
+    expect(rutaDeSuceso("supervisor", tx)).toBe("/panel/alertas");
+  });
+  it("sin transacción: la bandeja del rol", () => {
+    expect(rutaDeSuceso("dpo", null)).toBe("/panel/incidentes");
+  });
+  it("nunca una ruta que el rol no puede ver", () => {
+    for (const r of ROL_IDS) {
+      const ruta = rutaDeSuceso(r, tx);
+      if (ruta) expect(menuDe(r).some((v) => v.ruta === ruta.split("?")[0])).toBe(true);
+    }
+    expect(rutaDeSuceso("operador", tx)).toBeNull();
   });
 });

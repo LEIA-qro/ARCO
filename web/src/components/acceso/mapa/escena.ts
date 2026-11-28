@@ -42,6 +42,8 @@ export interface Proyeccion {
   u: (px: number) => number;
   /** de un punto de pantalla al plano a la altura de la cara */
   inversa: (q: Vec) => Vec;
+  /** parte lineal (2×2) de la proyección de una capa plana: [a, b, c, d] como en matrix() de SVG/CSS */
+  lineal: [number, number, number, number];
 }
 
 export function filas(rxDeg: number, ryDeg: number, rzDeg: number) {
@@ -50,13 +52,16 @@ export function filas(rxDeg: number, ryDeg: number, rzDeg: number) {
   return { a1: cz * cy + sz * sx * sy, a2: -sz * cy + cz * sx * sy, a3: cx * sy, b1: sz * cx, b2: cz * cx, b3: -sx, sx };
 }
 
-export function proyector(rx: number, ry: number, cam: Camara, w: number, h: number): Proyeccion {
+/** `centro`: punto de pantalla donde cae el centro de la cámara (por omisión, el centro del área) */
+export function proyector(rx: number, ry: number, cam: Camara, w: number, h: number, centro?: Vec): Proyeccion {
   const { a1, a2, a3, b1, b2, b3, sx } = filas(rx, ry, cam.rz);
   const k = cam.zoom;
+  const cx = centro?.x ?? w / 2;
+  const cy = centro?.y ?? h / 2;
   const p = (x: number, y: number, z: number) => {
     const dx = x - cam.c.x;
     const dy = y - cam.c.y;
-    return { x: w / 2 + k * (a1 * dx + a2 * dy + a3 * z), y: h / 2 + k * (b1 * dx + b2 * dy + b3 * z) };
+    return { x: cx + k * (a1 * dx + a2 * dy + a3 * z), y: cy + k * (b1 * dx + b2 * dy + b3 * z) };
   };
   const m = (z: number) => {
     const o = p(0, 0, z);
@@ -70,7 +75,7 @@ export function proyector(rx: number, ry: number, cam: Camara, w: number, h: num
     const v = (q.y - o.y) / k;
     return { x: (u * b2 - v * a2) / det, y: (a1 * v - b1 * u) / det };
   };
-  return { p, m, zoom: k, grosor, alto: (px) => px / (k * sx), u: (px) => px / k, inversa };
+  return { p, m, zoom: k, grosor, alto: (px) => px / (k * sx), u: (px) => px / k, inversa, lineal: [k * a1, k * b1, k * a2, k * b2] };
 }
 
 export const pts = (a: Vec[]) => a.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(" ");

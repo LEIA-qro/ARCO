@@ -6,6 +6,7 @@
  * el paso en curso (lo terminan rápido, nunca lo deshacen). Nunca retrocede sobre algo ya enviado.
  */
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { ArcoLockup } from "@/components/brand/logo";
@@ -69,6 +70,8 @@ export function DemoStage() {
   const [attack, setAttack] = useState<Attack>({ status: "listo" });
   const [tampered, setTampered] = useState<number | null>(null);
   const [focus, setFocus] = useState<string[] | null>(null);
+  // al terminar, la partitura se detiene: nada sigue corriendo detrás del cierre
+  const [endedAt, setEndedAt] = useState<number | null>(null);
   // el escenario muestra solo lo de esta sesión: antes de correr, la partitura está quieta
   const [mountedAt] = useState(() => Date.now());
   const since = (s.sessionStart ?? mountedAt) / 1000 - 1;
@@ -156,6 +159,9 @@ export function DemoStage() {
         await wait(2500);
         await refs.current.evid.press(fast());
         await wait(10000);
+      } else if (i === LAST) {
+        // deja asentar lo último que llegó antes de detener la partitura
+        await wait(1200);
       }
     },
     [wait, doAttack],
@@ -169,12 +175,15 @@ export function DemoStage() {
     ctl.current.paused = false;
     resetDemoSession();
     setTampered(null);
+    setEndedAt(null);
     setAttack({ status: "listo" });
     refs.current.verify.reset();
     for (let i = 1; i <= LAST; i++) {
       if (ctl.current.epoch !== epoch) return;
       await runStep(i);
     }
+    if (ctl.current.epoch !== epoch) return;
+    setEndedAt(Date.now());
     setRunning(false);
   }, [running, runStep]);
 
@@ -197,6 +206,7 @@ export function DemoStage() {
     setCaption(STEPS[0].caption);
     setAttack({ status: "listo" });
     setTampered(null);
+    setEndedAt(null);
     setFocus(null);
     refs.current.verify.reset();
     actuarComo(null);
@@ -253,7 +263,7 @@ export function DemoStage() {
           </div>
         </section>
         <section aria-label="Partitura de custodia" className="relative flex min-h-[360px] min-w-0 flex-1 flex-col">
-          <Partitura events={stageEvents} windowS={step === LAST ? 150 : 45} focus={focus} breaks={breaks} className="min-h-0 flex-1 px-2 pt-3 pb-1" />
+          <Partitura events={stageEvents} windowS={step === LAST ? 150 : 45} focus={focus} breaks={breaks} frozenAt={endedAt} className="min-h-0 flex-1 px-2 pt-3 pb-1" />
         </section>
       </div>
       <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t bg-background px-5 py-3 md:px-8">
@@ -266,6 +276,15 @@ export function DemoStage() {
             <Button size="lg" className="h-11 px-5 text-base font-semibold" onClick={() => void start()}>
               <Play /> Correr demostración
             </Button>
+          ) : endedAt !== null ? (
+            <>
+              <Button size="lg" className="h-11 px-5 text-base font-semibold" onClick={() => void start()}>
+                <RotateCcw /> Repetir demostración
+              </Button>
+              <Button variant="outline" size="lg" className="h-11" nativeButton={false} render={<Link href="/panel/red" />}>
+                Ver red en vivo
+              </Button>
+            </>
           ) : (
             <>
               <Button

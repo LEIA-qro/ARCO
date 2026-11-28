@@ -56,6 +56,8 @@ export interface PartituraProps {
   tallies?: boolean;
   /** rupturas de cadena detectadas: se marcan en el carril de SEJUVE donde estaba la entrada */
   breaks?: { ts: number; seq: number }[];
+  /** reloj detenido en este instante (ms): la partitura deja de avanzar y queda como estaba */
+  frozenAt?: number | null;
 }
 
 interface Layout {
@@ -137,7 +139,8 @@ const shortReason = (r: string | null) => (r && SHORT[r]) || reasonLabel(r);
 
 const fmtTime = (s: number) => new Date(s * 1000).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
-export function Partitura({ events, windowS = 60, onSelect, focus, className, label, tallies = true, breaks }: PartituraProps) {
+export function Partitura({ events, windowS = 60, onSelect, focus, className, label, tallies = true, breaks, frozenAt = null }: PartituraProps) {
+  const clock = () => (frozenAt ?? Date.now()) / 1000;
   const { ref, size } = useSize<HTMLDivElement>();
   const reduce = useReducedMotion();
   const uid = useId().replace(/:/g, "");
@@ -172,7 +175,7 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
     return () => clearInterval(t);
   }, []);
 
-  const nowS = Date.now() / 1000 - skew;
+  const nowS = clock() - skew;
   const score = useMemo(() => buildScore(events, nowS), [events, Math.floor(nowS)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const L = size ? computeLayout(size.w, size.h, tallies) : null;
@@ -184,12 +187,12 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
   const shift = useMotionValue(0);
   useAnimationFrame(() => {
     if (!L || reduce) return;
-    shift.set(L.nowX - (Date.now() / 1000 - t0.current) * pps);
+    shift.set(L.nowX - (clock() - t0.current) * pps);
   });
   useEffect(() => {
     if (!L || !reduce) return;
-    shift.set(L.nowX - (Date.now() / 1000 - t0.current) * pps);
-  }, [L, reduce, pps, tick, shift]);
+    shift.set(L.nowX - (clock() - t0.current) * pps);
+  }, [L, reduce, pps, tick, shift, frozenAt]);
 
   const visibleFrom = nowS - windowS - 4;
   const visible = score.stitches.filter((s) => s.ts >= visibleFrom);
