@@ -45,7 +45,11 @@ A.8.15 y A.8.24: verificar vigencia y finalidad antes de usar o archivar la prue
 Una firma válida también debe corresponder a la solicitud, propósito y periodo de uso.
 
 ## Pendiente
-Revisión de Alondra antes de PR o push; verificación conjunta completada.
+Alondra autorizó push, PR y squash merge si todo el CI pasa y no hay conflictos.
+Antes del PR: `git pull --no-rebase --no-edit origin main` incorporó #67 y después
+`ad5029c` (#68, fix de login ya mergeado), sin conflictos ni reescritura de historial.
+Se repitieron pytest (192 passed, 1 skipped), Ruff y `git diff --check`: correctos.
+Comprobar otra vez main y CI antes del merge; verificación conjunta completada.
 Las pruebas usan nodos en proceso y datos temporales: no se intervino la demo.
 Una respuesta inválida puede dar discrepancia bilateral frente al allow del custodio;
 el incidente conserva esa evidencia, sin alterar el verificador de Perea.
