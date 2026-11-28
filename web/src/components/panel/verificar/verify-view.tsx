@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Spinner } from "@/components/ui/spinner";
 import { CONFIG_FIRMADA } from "@/lib/arco/config-firmada";
 import { nodeLabel, purposeLabel, reasonLabel } from "@/lib/arco/labels";
+import { MOCK_APPLICANTS } from "@/lib/arco/mock";
 import { ease } from "@/lib/motion";
 import type { CustodianId, CustodianOutcome, VerifyFailure } from "../lib/api";
 import { fmtHora, useNow } from "../lib/hooks";
@@ -104,6 +105,11 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
         {f === "folio" && c.scripted !== f && (
           <button type="button" className="text-sm text-brand-2 underline-offset-4 hover:underline dark:text-brand-3" onClick={c.newFolio}>
             Generar folio
+          </button>
+        )}
+        {f === "curp" && c.scripted !== f && getPanelStore().source === "mock" && (
+          <button type="button" className="text-sm text-brand-2 underline-offset-4 hover:underline dark:text-brand-3" onClick={() => c.setField("curp", MOCK_APPLICANTS.elegible.curp)}>
+            CURP de ejemplo
           </button>
         )}
       </div>
