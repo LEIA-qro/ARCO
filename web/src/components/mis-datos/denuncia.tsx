@@ -271,7 +271,7 @@ export const RevisarDenuncia = forwardRef<HTMLHeadingElement, PropsRevision>(fun
       <BarraSesion curpMascara={curpMascara} onSalir={onSalir}>
         <Button variant="ghost" className={cn(BOTON_TEXTO, "-ml-3")} onClick={onCorregir} disabled={enviando}>
           <ChevronLeft className="size-5" aria-hidden="true" />
-          {T.corregirDenuncia}
+          {T.atras}
         </Button>
       </BarraSesion>
 
@@ -283,7 +283,11 @@ export const RevisarDenuncia = forwardRef<HTMLHeadingElement, PropsRevision>(fun
 
       <dl className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card px-4 py-4 sm:px-5">
         <Linea etiqueta={T.denunciaMotivoCorto}>{b.motivo ? MOTIVO_TEXTO[b.motivo] : ""}</Linea>
-        {b.descripcion.trim() && <Linea etiqueta={T.denunciaDescripcionCorto}>{b.descripcion.trim()}</Linea>}
+        {b.descripcion.trim() && (
+          <Linea etiqueta={T.denunciaDescripcionCorto}>
+            <span className="whitespace-pre-line">{b.descripcion.trim()}</span>
+          </Linea>
+        )}
         <Linea etiqueta={b.via === "correo" ? T.respuestaCorreo : T.respuestaTelefono}>
           <span className={b.via === "telefono" ? "tabular" : undefined}>{contactoLegible(b)}</span>
         </Linea>
