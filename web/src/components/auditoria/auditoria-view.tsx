@@ -147,7 +147,10 @@ export function AuditoriaView() {
           e.preventDefault();
           setArrastre(true);
         }}
-        onDragLeave={() => setArrastre(false)}
+        onDragLeave={(e) => {
+          // pasar encima del botón o del texto también dispara dragleave: solo cuenta si sale de la zona
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setArrastre(false);
+        }}
         onDrop={(e) => {
           e.preventDefault();
           setArrastre(false);
@@ -155,8 +158,10 @@ export function AuditoriaView() {
         }}
         className={cn("flex flex-col items-stretch gap-3 rounded-xl border border-dashed p-5 transition-colors sm:flex-row sm:items-center", arrastre && "border-foreground bg-muted")}
       >
-        <input ref={input} id="paquete" type="file" accept=".zip,application/zip" className="sr-only" onChange={(e) => void cargar(e.target.files?.[0])} />
-        <Button size="lg" className="h-12 px-6 text-base font-semibold" onClick={() => input.current?.click()} disabled={estado === "leyendo"}>
+        {/* el input solo es el mecanismo del botón: fuera del orden de Tab y del lector */}
+        <input ref={input} id="paquete" type="file" accept=".zip,application/zip" tabIndex={-1} aria-hidden className="sr-only" onChange={(e) => void cargar(e.target.files?.[0])} />
+        {/* focusableWhenDisabled: mientras lee, el foco se queda en el botón en vez de caer a <body> */}
+        <Button size="lg" className="h-12 px-6 text-base font-semibold" onClick={() => input.current?.click()} disabled={estado === "leyendo"} focusableWhenDisabled>
           {estado === "leyendo" ? <Spinner /> : <FileArchive />}
           {rev ? "Cargar otro paquete" : "Cargar paquete"}
         </Button>
