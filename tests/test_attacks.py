@@ -25,8 +25,9 @@ from node.app import create_local_app
 
 @pytest.fixture
 def target(arco):
-    """Asgi stand-in with the local apps the attacks read (officer API + audit views)."""
-    apps = {name: create_local_app(name, node) for name, node in arco["nodes"].items()}
+    """Asgi stand-in with the local apps the attacks read (officer API; audit reads the DB)."""
+    apps = {name: arco["signed_in"](create_local_app(name, node))
+            for name, node in arco["nodes"].items()}
     return client.Asgi(apps), arco
 
 
@@ -52,8 +53,8 @@ def test_tamper_detected_at_both_levels_without_touching_the_real_log(target):
     tamper_log.run(rep, db)
     entry = rep.entries[0]
     assert entry["pass"]
-    assert entry["detail"]["naive"]["level"] == "hash"
-    assert entry["detail"]["careful"]["level"] == "prev"
+    assert entry["detail"]["naive"]["reason"] == "HASH_MISMATCH"
+    assert entry["detail"]["careful"]["reason"] == "INVALID_SIGNATURE"
     assert tamper_log.read_rows(db) == before  # the demo log was never modified
 
 
@@ -86,7 +87,8 @@ def test_enumeration_is_uniform_and_rate_limited(target):
 
 
 def test_report_is_complete_and_carries_no_pii(arco, pki):
-    apps = {name: create_local_app(name, node) for name, node in arco["nodes"].items()}
+    apps = {name: arco["signed_in"](create_local_app(name, node))
+            for name, node in arco["nodes"].items()}
     asgi = client.Asgi(apps)
     node = arco["nodes"]["registro_civil"]
     node.audit.append({"direction": "in", "decision": "deny", "reason": "REPLAY"})

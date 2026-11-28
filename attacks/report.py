@@ -20,7 +20,7 @@ VERSION = 1
 # Only audit fields that carry metadata (never "curp", "cuenta_cea", "subject",
 # "subject_salt", "result": those are FORBIDDEN_AUDIT_KEYS in evidence/export.py).
 PUBLIC_LOG_FIELDS = frozenset({
-    "ts", "node", "seq", "hash", "direction", "scope", "decision", "reason", "peer",
+    "ts", "node", "seq", "hash", "sig", "direction", "scope", "decision", "reason", "peer",
     "tx_id", "req_hash", "purpose_code", "policy_id", "officer_ref", "subject_pseudonym",
     "predicates", "alert", "assertion_hash",
 })

@@ -1,13 +1,13 @@
 """Attack 2 (must, the pitch clincher): tampering with the audit log is detected.
 
 Works on a COPY of the node's audit.db (the demo's log is never touched). Two tamper
-levels, both must be caught by re-deriving the chain with the same rules as
-common/audit.py (GENESIS, canon, sha256) — the same check verify.py (#17) runs:
+levels, both must be caught by verify.py (#17), the same verifier the judges get:
 
 1. Naive edit: rewrite an entry body (deny -> allow). The stored hash no longer matches
-   the content, so the row itself fails.
-2. Careful edit: the attacker also recomputes the row hash. The NEXT row's `prev` no
-   longer chains, so the tamper just moves to the following row.
+   the content: HASH_MISMATCH at the edited row.
+2. Careful edit: the attacker also recomputes the row hash. The chain now checks out, but
+   the Ed25519 signature over the old digest does not: INVALID_SIGNATURE at the same row.
+   (And even with the signing key, the witness checkpoints of #17 catch a rewrite.)
 """
 import hashlib
 import json
@@ -16,38 +16,41 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from common.audit import GENESIS
+import verify
+from common.audit import load_public_key
 from common.util import canon
 
 from .report import Report
 
 ID = "tamper_log"
-NAME = "Alteración de la bitácora encadenada"
+NAME = "Alteración de la bitácora encadenada y firmada"
 PRIORITY = "must"
-EXPECTED = ("Cualquier edición deja la cadena inválida: el hash de la fila alterada ya no "
-            "corresponde a su contenido y, si el atacante recalcula ese hash, el `prev` de "
-            "la fila siguiente se rompe. La verificación lo detecta en ambos niveles.")
+EXPECTED = ("Cualquier edición deja la bitácora inválida ante verify.py: la edición ingenua "
+            "rompe el hash de la fila (HASH_MISMATCH) y la que además recalcula el hash "
+            "rompe la firma Ed25519 (INVALID_SIGNATURE).")
 
 
 def run(report: Report, db_path: Path, *, log=print) -> None:
+    node_id = db_path.parent.name
     rows = read_rows(db_path)
-    if len(rows) < 2:  # a one-row log can't demo the prev-link level; ask for traffic first
-        report.add(ID, NAME, expected=EXPECTED,
+    if len(rows) < 2:  # a one-row log can't demo both levels; ask for traffic first
+        report.add(ID, NAME, expected=EXPECTED, priority=PRIORITY, passed=False,
                    observed=f"La bitácora tiene {len(rows)} fila(s); corre antes una consulta "
-                            "de la demo (python run_all.py) y repite el ataque.",
-                   passed=False)
+                            "de la demo (python run_all.py) y repite el ataque.")
         log(f"[FALLO] {ID}: bitácora sin filas suficientes")
         return
-    # Tamper a row that still has a successor, so the recomputed-hash edit breaks the chain.
-    target_row = next((r for r in reversed(rows[:-1]) if r["body"].get("decision") == "deny"),
-                      rows[-2])
-    naive = tamper(_fresh_copy(db_path), target_row, recompute=False)
-    careful = tamper(_fresh_copy(db_path), target_row, recompute=True)
-    detected = naive["level"] == "hash" and careful["level"] == "prev"
-    observed = (f"Sobre una copia de la bitácora de {target_row['body'].get('node')} "
-                f"(fila seq={target_row['seq']}): la edición ingenua se detecta en el nivel "
-                f"'{naive['level']}' (fila {naive['seq']}) y la edición con hash recalculado "
-                f"en el nivel '{careful['level']}' (fila {careful['seq']}).")
+    # Prefer the last deny (the edit the attacker wishes had never happened); with per-row
+    # Ed25519 signatures even the last row is caught, successor or not.
+    target_row = next((r for r in reversed(rows) if r["body"].get("decision") == "deny"), rows[-1])
+    naive = tamper(_fresh_copy(db_path), node_id, target_row, recompute=False,
+                   data_dir=db_path.parent.parent)
+    careful = tamper(_fresh_copy(db_path), node_id, target_row, recompute=True,
+                     data_dir=db_path.parent.parent)
+    detected = naive["reason"] == "HASH_MISMATCH" and careful["reason"] == "INVALID_SIGNATURE"
+    observed = (f"Sobre una copia de la bitácora de {node_id} (fila seq={target_row['seq']}): "
+                f"la edición ingenua la detecta como {naive['reason']} (fila {naive['break_seq']}) "
+                f"y la edición con hash recalculado como {careful['reason']} "
+                f"(fila {careful['break_seq']}); verify.py: status=BREAK en ambos.")
     report.add(ID, NAME, expected=EXPECTED, observed=observed, passed=detected,
                priority=PRIORITY,
                log_entries=[target_row["body"] | {"hash": target_row["hash"]}],
@@ -76,37 +79,27 @@ def read_rows(db_path: Path) -> list[dict]:
         db.close()
 
 
-def verify_chain(rows: list[tuple[int, str, str]]) -> dict | None:
-    """First broken link, the same check as common/audit.py's hash rule. None if intact."""
-    prev = GENESIS
-    for seq, body_text, stored in rows:
-        body = json.loads(body_text)
-        if _row_hash(body) != stored:
-            return {"seq": seq, "level": "hash"}
-        if body.get("prev") != prev:
-            return {"seq": seq, "level": "prev"}
-        prev = stored
-    return None
-
-
-def tamper(db: Path, row: dict, *, recompute: bool) -> dict:
+def tamper(db: Path, node_id: str, row: dict, *, recompute: bool, data_dir: Path) -> dict:
     """Rewrite one entry on a copy: decision deny -> allow (what the attacker wishes happened)."""
     conn = sqlite3.connect(db)
     try:
         body = json.loads(conn.execute(
             "SELECT body FROM log WHERE seq = ?", (row["seq"],)).fetchone()[0])
         body["decision"] = "allow" if body.get("decision") == "deny" else "deny"
-        stored = _row_hash(body) if recompute else row["hash"]
+        stored = row_hash(body) if recompute else row["hash"]
         conn.execute("UPDATE log SET body = ?, hash = ? WHERE seq = ?",
                      (json.dumps(body, ensure_ascii=False), stored, row["seq"]))
         conn.commit()
-        rows = [(seq, text, digest) for seq, text, digest in
-                conn.execute("SELECT seq, body, hash FROM log ORDER BY seq")]
-        return verify_chain(rows) or {"seq": row["seq"], "level": "undetected"}
+        # Detection with the canonical verifier: chain + Ed25519 signature per row.
+        vk = load_public_key(node_id, data_dir=data_dir)
+        status, _ = verify.verify_node_log(node_id, db, vk=vk)
+        return {"status": status.get("status"), "reason": status.get("reason", "OK"),
+                "break_seq": status.get("break_seq", row["seq"])}
     finally:
         conn.close()
         shutil.rmtree(db.parent, ignore_errors=True)  # the throwaway copy leaves nothing behind
 
 
-def _row_hash(body: dict) -> str:
+def row_hash(body: dict) -> str:
     return hashlib.sha256(canon(body)).hexdigest()
+

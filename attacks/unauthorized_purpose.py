@@ -21,9 +21,15 @@ EXPECTED = ("El custodio responde deny POLICY_NO_PURPOSE y ambas partes lo dejan
 def run(report: Report, target: client.Target, *, log=print) -> None:
     # The body carries only synthetic data; the report never quotes it: log fields are
     # whitelisted (report.public_log_entry) and the detail only carries the tx_id.
-    body = VerifyRequest(folio="SEJ-2026-" + "ab" * 6, curp=DEMO_ACTAS[0][0]).model_dump(
+    body = VerifyRequest(folio=client.fresh_folio(), curp=DEMO_ACTAS[0][0]).model_dump(
         exclude_none=True)
     resp = target.local_post("sejuve", "/api/demo/unauthorized", body)
+    if resp.status_code == 401:  # #58: the local APIs need a TOTP session
+        report.add(ID, NAME, expected=EXPECTED, priority=PRIORITY, passed=False,
+                   observed="HTTP 401 AUTH_REQUIRED: el runner no trae sesión de funcionario "
+                            "(--token o --user/--password).")
+        log(f"[FALLO] {ID}: sin sesión")
+        return
     answer = resp.json()
     tx = answer.get("tx_id")
     if resp.status_code == 429:  # the demo officer quota (30/h) was drained by earlier runs
