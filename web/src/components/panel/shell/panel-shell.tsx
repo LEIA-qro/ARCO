@@ -11,8 +11,8 @@
  * Inicio y Fin recorren el menú.
  */
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { ArcoGlyph } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ import type { RolId, Vista } from "@/lib/permisos/tipos";
 import { useSesion } from "@/lib/sesion/sesion";
 import { cn } from "@/lib/utils";
 import { useAlertWatcher } from "../lib/alerts";
-import { usePanelHubStatus } from "../lib/hooks";
+import { avisarCambioDeBusqueda, usePanelHubStatus } from "../lib/hooks";
 import { usePanelState, type AlertItem } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
 import { CommandPalette } from "./command-palette";
@@ -158,10 +158,23 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         </main>
       </SidebarInset>
       <CommandPalette open={cmd} onOpenChange={setCmd} />
+      {/* useSearchParams en un export estático necesita su Suspense; solo este nodo se pinta en el cliente */}
+      <Suspense fallback={null}>
+        <SincronizaBusqueda />
+      </Suspense>
       {/* arriba a la derecha, bajo la barra: abajo vive el subtítulo del escenario */}
       <Toaster id="panel" position="top-right" offset={{ top: 100, right: 16 }} mobileOffset={{ top: 96 }} />
     </SidebarProvider>
   );
+}
+
+/** Avisa a `useQueryParam` cuando cambia la búsqueda de la URL sin cambiar de ruta (p. ej. ⌘K a otra tx en la misma vista). */
+function SincronizaBusqueda() {
+  const busqueda = useSearchParams().toString();
+  useEffect(() => {
+    avisarCambioDeBusqueda();
+  }, [busqueda]);
+  return null;
 }
 
 /** Contenido del menú con navegación por flechas; en el cajón móvil, se cierra al cambiar de ruta. */
