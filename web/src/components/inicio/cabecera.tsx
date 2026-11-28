@@ -27,7 +27,7 @@ export function Cabecera({ logoFijo = false }: { logoFijo?: boolean }) {
           </div>
         </div>
         <nav aria-label="Principal" className="flex items-center gap-1 md:gap-4">
-          <Link href="/qa/" className={`${ENLACE} max-[420px]:hidden`}>QA</Link>
+          <Link href="/faq/" className={`${ENLACE} max-[420px]:hidden`}>FAQ</Link>
           <Link href="/pitch/" className={`${ENLACE} max-[420px]:hidden`}>Presentación</Link>
           <Link href="/mis-datos/" className={`${ENLACE} max-sm:hidden`}>
             <span className="lg:hidden">Mis datos</span>

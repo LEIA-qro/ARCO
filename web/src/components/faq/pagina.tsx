@@ -4,13 +4,13 @@ import { useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Cabecera } from "@/components/inicio/cabecera";
-import { QA_JURADO } from "./jurado";
+import { FAQ_TECNICAS } from "./tecnicas";
 import { QA_USUARIO } from "./usuario";
 import type { Grupo } from "./tipos";
 
 const VISTAS = {
   usuario: { etiqueta: "Para quien lo usa", grupos: QA_USUARIO },
-  jurado: { etiqueta: "Preguntas difíciles", grupos: QA_JURADO },
+  tecnicas: { etiqueta: "Preguntas técnicas", grupos: FAQ_TECNICAS },
 } as const;
 
 type Vista = keyof typeof VISTAS;
@@ -41,14 +41,14 @@ function Grupos({ grupos, vista }: { grupos: readonly Grupo[]; vista: Vista }) {
   );
 }
 
-/** Pestaña pública de preguntas y respuestas: la del usuario y las difíciles del jurado. */
-export function PaginaQA() {
+/** Pestaña pública de preguntas frecuentes: para quien lo usa y técnicas. */
+export function PaginaFAQ() {
   const [vista, setVista] = useState<Vista>("usuario");
   return (
     <div className="min-h-dvh bg-background">
       <Cabecera logoFijo />
       <main className="mx-auto w-full max-w-3xl px-4 pt-10 pb-24 md:px-8 md:pt-16">
-        <h1 className="text-4xl leading-tight font-semibold tracking-[-0.025em] text-foreground md:text-5xl">Preguntas y respuestas</h1>
+        <h1 className="text-4xl leading-tight font-semibold tracking-[-0.025em] text-foreground md:text-5xl">Preguntas frecuentes</h1>
         <p className="mt-3 text-base text-muted-foreground md:text-lg">Todo lo que se ve en la demo usa datos ficticios.</p>
 
         <Tabs value={vista} onValueChange={(v) => setVista(v as Vista)} className="mt-10 gap-0">
