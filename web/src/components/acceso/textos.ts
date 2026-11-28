@@ -20,10 +20,12 @@ export const T = {
   vacioContrasena: "Escribe tu contraseña.",
   vacioCodigo: "Escribe los 6 dígitos del código.",
 
-  demoTab: "Modo demo",
-  /** rótulo del CAPTCHA simulado (sin hub): se dibuja en el navegador y no protege nada */
+  demoTab: "Demo",
+  demoInsignia: "Datos ficticios",
   accesoTab: "Acceso",
-  demoTitulo: "Entrar como",
+  demoCiudadano: "Entrar como ciudadano",
+  servidores: "Servidores públicos",
+  volverCiudadano: "Ciudadano",
   entrando: "Entrando…",
 
   expirada: "Tu sesión terminó. Vuelve a entrar para continuar.",

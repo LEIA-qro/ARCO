@@ -308,6 +308,7 @@ export const DESFASES: Record<DesfaseId, { texto: string; ref: string }> = {
   "proxy-sejuve": { texto: "Desde la web solo se llega al nodo SEJUVE.", ref: "hub/app.py:83" },
   "config-estatica": { texto: "Copia de config/global_config.yaml v1 incluida en la web; el hub no expone la configuración.", ref: "registry/app.py" },
   "nota-local": { texto: "Se guarda solo en esta pestaña.", ref: "—" },
+  "nota-memoria": { texto: "No se guarda: se pierde al recargar la página.", ref: "panel-state.ts persist()" },
   "testigo-api": { texto: "El testigo (data/testigo/checkpoints.jsonl) no se expone por la API.", ref: "common/audit.py:67-69" },
   "evidencia-cli": { texto: "El paquete oficial lo arma evidence/export.py. Este se arma en tu navegador con la bitácora que lee la web.", ref: "evidence/export.py:410" },
   "firma-offline": { texto: "Las políticas se firman fuera de línea con registry/sign_config.py; la web no tiene llaves.", ref: "registry/sign_config.py" },

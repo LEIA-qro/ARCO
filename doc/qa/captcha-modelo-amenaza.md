@@ -14,7 +14,7 @@
 - **Saltarse la UI.** La validación está en el backend; la web solo muestra el desafío. No hay forma de saltarlo desde la web.
 - **Pedir desafíos sin límite.** Cada cliente tiene un límite de emisión (429 `RATE_LIMIT`, más estricto para la pregunta de texto) y a lo más 10 desafíos pendientes: uno nuevo saca al más viejo de ese mismo cliente.
 - **Dejar sin desafíos a los demás.** El tope global (2000) cuenta solo desafíos vigentes. Al llenarse no se niega a nadie: sale el desafío más viejo del cliente que más tiene. Un cliente que inunda solo se estorba a sí mismo.
-- **Inventarse un cliente para saltar el límite.** El nodo solo cree la dirección que le pasa el hub (`x-arco-client`) si viene con la llave del hub (`data/hub-relay.key`). El hub cuenta la dirección TCP y no cree en `X-Forwarded-For`, salvo que venga de un proxy nombrado en `ARCO_TRUSTED_PROXIES` (ver abajo).
+- **Inventarse un cliente para saltar el límite.** El nodo solo cree la dirección que le pasa el hub (`x-arco-client`) si viene con el secreto que comparten hub y nodos (`X-ARCO-Internal`, `data/hub/internal.key`, el mismo que protege `/internal/event`). El hub cuenta la dirección TCP y no cree en `X-Forwarded-For`, salvo que venga de un proxy nombrado en `ARCO_TRUSTED_PROXIES` (ver abajo).
 - **Llenar el panel de incidentes con fallos de CAPTCHA.** Cada cliente genera a lo más un incidente de CAPTCHA por minuto, con un máximo de 10 por minuto en total. Un desafío vencido no es incidente.
 
 ## Qué no frena

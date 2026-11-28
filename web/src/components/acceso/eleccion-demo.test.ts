@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { accionSelector, eleccionDemo, elegirDemo } from "./eleccion-demo";
+import { ROLE_IDS } from "./roles";
+import { SERVIDORES } from "./selector-rol";
 
 describe("selector del Modo demo (#75)", () => {
-  it("seleccionar no entra: clic, toque, flechas y 1–8 solo seleccionan", () => {
+  it("seleccionar no entra: clic, toque, flechas y 1–7 solo seleccionan", () => {
     for (const e of ["clic", "toque", "flecha", "numero"] as const) expect(accionSelector(e)).toBe("seleccionar");
   });
 
@@ -16,6 +18,11 @@ describe("selector del Modo demo (#75)", () => {
     const src = readFileSync(join(__dirname, "selector-rol.tsx"), "utf8");
     expect(src).not.toMatch(/onClick=\{[^}]*onEntrar/);
     expect(src).not.toMatch(/e\.detail/);
+  });
+
+  it("el selector es de servidores públicos: los 7 roles de la matriz que no son el ciudadano, en su orden", () => {
+    expect(SERVIDORES).toEqual(ROLE_IDS.filter((r) => r !== "ciudadano"));
+    expect(SERVIDORES).toHaveLength(7);
   });
 
   it("los roles con elección adicional entran con la elección vigente", () => {

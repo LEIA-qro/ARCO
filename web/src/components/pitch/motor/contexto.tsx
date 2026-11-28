@@ -1,0 +1,149 @@
+"use client";
+/**
+ * Puente entre el reloj (fuera de React) y las escenas.
+ *
+ * - `<EscenaViva escena>` crea el reloj de la escena, lo arranca y monta su `Componente`.
+ * - `useEscena()`: el beat actual y los mandos. Re-renderiza SOLO al cambiar de beat.
+ * - `useCuadro(fn)`: `fn(cuadro)` en cada cuadro, fuera de React. Escribe el DOM por ref
+ *   (`el.style.transform = …`, `el.textContent = …`). Nunca `setState` aquí.
+ * - `useValor(fn)`: un `MotionValue` que el reloj actualiza en cada cuadro; se ata a `style` de un
+ *   `motion.div` sin re-render.
+ * - `useDiscreto(fn)`: un valor de React que cambia solo cuando `fn(cuadro)` cambia (un carácter más,
+ *   una fila que llega). Para alimentar componentes reales que piden props, no por cuadro.
+ */
+import { useMotionValue, useReducedMotion, type MotionValue } from "motion/react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Cuadro, Escena } from "../tipos";
+import { marcarOrigenPitch, origenPitch, type ParametrosPitch } from "./parametros";
+import { crearReloj, type Reloj } from "./reloj";
+
+interface ContextoEscena {
+  escena: Escena;
+  reloj: Reloj;
+  beat: number;
+}
+
+const Ctx = createContext<ContextoEscena | null>(null);
+
+export interface PropsEscenaViva {
+  escena: Escena;
+  parametros: ParametrosPitch;
+  /** al cambiar de beat (indicador, hash, vista de presentador) */
+  alCambiarBeat?: (beat: number) => void;
+  /** recibe el reloj ya creado (teclas, mandos externos) */
+  alListo?: (reloj: Reloj) => void;
+  children?: ReactNode;
+}
+
+export function EscenaViva({ escena, parametros, alCambiarBeat, alListo, children }: PropsEscenaViva) {
+  const sistema = useReducedMotion();
+  const reducido = Boolean(sistema) || parametros.reducido;
+  const aviso = useRef(alCambiarBeat);
+  aviso.current = alCambiarBeat;
+  const [beat, setBeat] = useState(0);
+
+  const reloj = useMemo(
+    () =>
+      crearReloj({
+        beats: escena.beats,
+        raf: (cb) => requestAnimationFrame(cb),
+        cancelar: (id) => cancelAnimationFrame(id),
+        ahora: () => performance.now(),
+        pared: () => Date.now(),
+        alCambiarBeat: (b) => {
+          setBeat(b);
+          aviso.current?.(b);
+        },
+        congelarEn: parametros.t,
+        beat: parametros.beat ?? 0,
+        auto: parametros.auto,
+        reducido,
+        origenPitch,
+        pitchCongelado: parametros.pitch,
+        alPrimerAvance: () => marcarOrigenPitch(Date.now()),
+      }),
+    [escena, parametros, reducido],
+  );
+
+  useLayoutEffect(() => {
+    setBeat(reloj.beat);
+    aviso.current?.(reloj.beat);
+    alListo?.(reloj);
+    // alListo es un callback de montaje: no se re-ejecuta si cambia su identidad
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloj]);
+
+  useEffect(() => {
+    const visible = () => (document.hidden ? reloj.detener() : reloj.iniciar());
+    reloj.iniciar();
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      reloj.detener();
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [reloj]);
+
+  const valor = useMemo(() => ({ escena, reloj, beat }), [escena, reloj, beat]);
+  const Componente = escena.Componente;
+  return (
+    <Ctx.Provider value={valor}>
+      <Componente />
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+function useCtx(): ContextoEscena {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useEscena/useCuadro van dentro de <EscenaViva> (el laboratorio o el pitch la montan)");
+  return c;
+}
+
+/** Beat actual y mandos de la escena. Re-renderiza solo al cambiar de beat. */
+export function useEscena() {
+  const { escena, reloj, beat } = useCtx();
+  return {
+    escena,
+    beat,
+    n: escena.beats.length,
+    congelado: reloj.congelado,
+    reducido: reloj.cuadro.reducido,
+    /** el cuadro actual (no lo guardes: léelo cuando lo necesites) */
+    cuadro: reloj.cuadro,
+    reloj,
+  };
+}
+
+/** `fn(cuadro)` en cada cuadro, fuera de React (y una vez al montar). */
+export function useCuadro(fn: (c: Cuadro) => void) {
+  const { reloj } = useCtx();
+  const ref = useRef(fn);
+  ref.current = fn;
+  useLayoutEffect(() => reloj.suscribir((c) => ref.current(c)), [reloj]);
+}
+
+/** MotionValue que sigue a `fn(cuadro)`: para `style={{ x, opacity }}` de un motion.* sin re-render. */
+export function useValor(fn: (c: Cuadro) => number): MotionValue<number> {
+  const { reloj } = useCtx();
+  const mv = useMotionValue(fn(reloj.cuadro));
+  useCuadro((c) => mv.set(fn(c)));
+  return mv;
+}
+
+/**
+ * Valor de React derivado del cuadro que cambia solo cuando `fn` devuelve algo distinto (por `igual`,
+ * por omisión `Object.is`). Para el estado guionizado de las pantallas reales (PuertoUI).
+ */
+export function useDiscreto<T>(fn: (c: Cuadro) => T, igual: (a: T, b: T) => boolean = Object.is): T {
+  const { reloj } = useCtx();
+  const [v, setV] = useState<T>(() => fn(reloj.cuadro));
+  const ultimo = useRef(v);
+  useCuadro((c) => {
+    const x = fn(c);
+    if (!igual(ultimo.current, x)) {
+      ultimo.current = x;
+      setV(x);
+    }
+  });
+  return v;
+}

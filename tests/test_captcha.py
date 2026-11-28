@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from attacks import client as attack_client
-from common import config, events, relay
+from common import config, events, internal, relay
 from hub import app as hub
 from node import captcha as cap
 from node import captcha_png as cap_png
@@ -391,7 +391,7 @@ def test_issuance_limit_through_the_api(node_api):
                             headers={"x-arco-client": "203.0.113.7", relay.RELAY_HEADER: "guess"})
     assert wrong_key.status_code == 429
     via_hub = client.post("/api/captcha/challenge", json={"purpose": "login", "kind": "texto"},
-                          headers={"x-arco-client": "203.0.113.7", relay.RELAY_HEADER: relay.relay_key()})
+                          headers={"x-arco-client": "203.0.113.7", relay.RELAY_HEADER: internal.secret()})
     assert via_hub.status_code == 200  # the hub vouches for the browser's address
 
 
@@ -399,7 +399,7 @@ def test_after_a_flood_another_client_still_gets_a_challenge_and_logs_in(node_ap
     """H2 through the API: one client floods (through the hub, rotating nothing it controls)."""
     client, app = node_api["client"], node_api["app"]
     app.state.captcha.max_live = 30
-    hub_says = lambda ip: {"x-arco-client": ip, relay.RELAY_HEADER: relay.relay_key()}  # noqa: E731
+    hub_says = lambda ip: {"x-arco-client": ip, relay.RELAY_HEADER: internal.secret()}  # noqa: E731
     codes = [client.post("/api/captcha/challenge", json={"purpose": "login"}, headers=hub_says(f"198.51.100.{i % 6}")
                          ).status_code for i in range(200)]
     assert set(codes) == {200, 429} and codes.count(200) == 6 * 20  # each flooding client hit its rate
@@ -423,13 +423,12 @@ def test_run_all_starts_the_hub_without_uvicorn_proxy_headers():
     assert '"hub.app:app"' in source and "--no-proxy-headers" in source
 
 
-def test_relay_key_is_private_and_shared(tmp_path, monkeypatch):
+def test_only_the_hub_secret_vouches_for_the_client(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
-    key = relay.relay_key()
-    assert len(key) >= 32 and relay.key_path().read_text() == key
-    if os.name == "posix":
-        assert stat.S_IMODE(relay.key_path().stat().st_mode) == 0o600
+    key = internal.secret()  # the same hub-node secret that guards /internal/event
+    assert relay.RELAY_HEADER == internal.HEADER.lower()
     assert relay.from_hub(key) and not relay.from_hub(key[:-1] + "x") and not relay.from_hub(None)
+    assert not relay.from_hub("")
 
 
 # ---------------------------------------------------------------- the e2e test hook (H6)
@@ -512,10 +511,10 @@ def test_hub_never_forwards_the_exemption_header_and_sets_the_client(monkeypatch
     (sent,) = seen
     assert "x-arco-automation" not in sent.headers
     assert sent.headers["x-arco-client"] == "testclient"  # the peer, not what the browser claimed
-    assert sent.headers[relay.RELAY_HEADER] == relay.relay_key()
+    assert sent.headers[relay.RELAY_HEADER] == internal.secret()
     TestClient(hub.app).post("/api/officer/captcha/challenge", json={"purpose": "login"},
                              headers={"X-Forwarded-For": "10.9.9.9", relay.RELAY_HEADER: "x"})
     assert seen[-1].headers["x-arco-client"] == "testclient"  # no trusted proxy: XFF ignored
-    assert seen[-1].headers[relay.RELAY_HEADER] == relay.relay_key()
+    assert seen[-1].headers[relay.RELAY_HEADER] == internal.secret()
     TestClient(hub.app).post("/api/officer/captcha/challenge", json={"purpose": "login"})
     assert str(seen[-1].url).endswith("/api/captcha/challenge") and seen[-1].method == "POST"

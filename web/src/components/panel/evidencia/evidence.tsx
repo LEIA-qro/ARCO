@@ -1,7 +1,7 @@
 "use client";
 import { motion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
-import { Check, Download, Minus } from "lucide-react";
+import { Check, Download, Minus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { CONFIG_FIRMADA } from "@/lib/arco/config-firmada";
@@ -159,10 +159,11 @@ export function useEvidence({ node = "sejuve", ritmo = true }: { node?: LedgerNo
   };
 }
 
-function StepLine({ on, done, label }: { on: boolean; done: boolean; label: string }) {
+/** `roto`: el paso terminó con ruptura (rojo, no la palomita verde de lo que salió bien) */
+function StepLine({ on, done, roto = false, label }: { on: boolean; done: boolean; roto?: boolean; label: string }) {
   return (
     <li className="flex items-center gap-2.5 text-[15px]">
-      {done ? <Check className="size-5 text-ok" /> : on ? <Spinner className="size-5" /> : <span className="size-5 rounded-full border border-border" />}
+      {done && roto ? <X className="size-5 text-blocked" /> : done ? <Check className="size-5 text-ok" /> : on ? <Spinner className="size-5" /> : <span className="size-5 rounded-full border border-border" />}
       <span className={done || on ? "" : "text-muted-foreground"}>{label}</span>
     </li>
   );
@@ -193,7 +194,7 @@ export function EvidencePanel({ c, compact = false }: { c: EvidenceController; c
       {compact && at > 0 && (
         <ol className="space-y-1.5">
           {!hub && <StepLine on={at === 1} done={at > 1} label="Emitir un punto de control" />}
-          <StepLine on={at === 2} done={at > 2} label={at > 2 && chain && !chain.ok ? `Verificar la cadena: ruptura en seq ${chain.breakAt}` : "Verificar la cadena"} />
+          <StepLine on={at === 2} done={at > 2} roto={Boolean(chain && !chain.ok)} label={at > 2 && chain && !chain.ok ? `Verificar la cadena: ruptura en seq ${chain.breakAt}` : "Verificar la cadena"} />
           <StepLine on={at === 3} done={at > 3} label="Empacar y calcular SHA-256" />
         </ol>
       )}

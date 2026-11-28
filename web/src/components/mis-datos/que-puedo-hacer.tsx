@@ -85,7 +85,13 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" className="h-11 gap-2 px-4 text-[15px]" onClick={async () => setCopia((await copiarTexto(consulta.referencia)) ? "ok" : "fallo")}>
               {copia === "ok" ? <Check className="size-4 text-ok" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
-              {copia === "ok" ? T.copiado : T.copiar}
+              {/* el texto largo reserva el ancho: "Copiado" no encoge el botón */}
+              <span className="grid justify-items-start">
+                <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+                  {T.copiar}
+                </span>
+                <span className="col-start-1 row-start-1">{copia === "ok" ? T.copiado : T.copiar}</span>
+              </span>
             </Button>
             <span role="status" className="text-[15px] text-muted-foreground">
               {copia === "fallo" ? "No se pudo copiar. Anótalo." : ""}
@@ -145,7 +151,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
                 <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform duration-200", abiertaEsta && "rotate-180")} aria-hidden="true" />
               </button>
             </h3>
-            <div id={idPanel} hidden={!abiertaEsta} className="flex flex-col gap-4 px-4 pt-1 pb-5 sm:px-5">
+            <div id={idPanel} hidden={!abiertaEsta} className="flex flex-col gap-4 px-4 pt-3 pb-5 sm:px-5">
               {abiertaEsta && a.cuerpo}
             </div>
           </li>

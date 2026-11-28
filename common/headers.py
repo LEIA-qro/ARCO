@@ -39,8 +39,11 @@ _warned = False
 def hub_csp() -> str:
     """CSP for the hub, aware of the web build's inline-script hashes (#21, Felipe)."""
     global _warned
+    # worker-src: the map plate worker is the same-origin /mapa-worker.js (doc/team/felipe/*mapa-csp*).
+    # style-src keeps 'unsafe-inline': motion writes inline styles. Issue #97, ARCO-LIVE-02.
     directives = ["default-src 'self'", "img-src 'self' data:", "connect-src 'self'",
-                  "font-src 'self'", "style-src 'self' 'unsafe-inline'"]
+                  "font-src 'self'", "style-src 'self' 'unsafe-inline'", "worker-src 'self'",
+                  "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'"]
     try:
         hashes = HASHES_FILE.read_text().split()
     except OSError:

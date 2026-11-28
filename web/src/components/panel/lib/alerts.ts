@@ -37,7 +37,7 @@ export function toAlert(e: HubEvent): AlertItem | null {
   if (e.kind !== "incident") return null;
   if (e.tx_id) {
     const node = blocker(e);
-    return { id: `tx:${e.tx_id}`, at: Date.now(), node, peer: node === "sejuve" && !e.peer ? null : e.node === node ? e.peer : e.node, code: e.reason ?? "", tx_id: e.tx_id, iso: e.iso, type: "alerta", attended: false };
+    return { id: `tx:${e.tx_id}`, at: e.ts * 1000, node, peer: node === "sejuve" && !e.peer ? null : e.node === node ? e.peer : e.node, code: e.reason ?? "", tx_id: e.tx_id, iso: e.iso, type: "alerta", attended: false };
   }
   return { id: `sec:${e.ts}:${e.node}:${e.reason}`, at: e.ts * 1000, node: e.node, peer: e.peer, code: e.reason ?? "", tx_id: null, iso: e.iso, type: "incidente", attended: false };
 }
@@ -69,6 +69,8 @@ export function useAlertWatcher() {
       if (s.rol === "admin" && a.type !== "incidente") continue; // el admin solo ve los técnicos
       const ruta = rutaDeSuceso(s.rol, a.tx_id);
       toast.error(alertTitle(a), {
+        // mismo texto, mismo aviso: una ráfaga deja uno solo en vez de apilar siete iguales
+        id: `aviso:${alertTitle(a)}`,
         description: `${reasonLabel(a.code)} · quedó en la bitácora`,
         duration: 6000,
         toasterId: "panel",

@@ -5,7 +5,7 @@
  * - Firmante: todas, con su firma resaltada en cada grupo de quórum y "Firmar" deshabilitado (se
  *   firma fuera de línea).
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, CircleDashed, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CONFIG_FIRMADA, QUORUM, QUORUM_MINIMO, firmantesDeConfig, politicasDe, type PoliticaFirmada } from "@/lib/arco/config-firmada";
@@ -15,7 +15,9 @@ import { FIRMANTE_LABELS, useSesion } from "@/lib/sesion/sesion";
 import { cn } from "@/lib/utils";
 import { Desfase } from "../shell/desfase";
 
-const CAMPOS: Record<PoliticaFirmada["subject_fields"][number], string> = { curp: "CURP", cuenta_cea: "Número de cuenta CEA" };
+const CAMPOS: Record<PoliticaFirmada["subject_fields"][number], string> = { curp: "CURP", cuenta_cea: "número de cuenta CEA" };
+
+const Y = new Intl.ListFormat("es", { type: "conjunction" });
 
 const fecha = (s: number) => new Date(s * 1000).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 
@@ -50,11 +52,13 @@ function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
   const firmaron = firmantesDeConfig();
   if (!grupo) return <p className="text-[15px] font-medium text-blocked">{nodeLabel(p.custodian)} no tiene grupo de firmantes: la política se rechaza.</p>;
   const n = grupo.filter((f) => firmaron.includes(f)).length;
-  const mia = yo && grupo.includes(yo) ? firmaron.includes(yo) : null;
+  const enGrupo = yo !== null && grupo.includes(yo);
+  const mia = enGrupo ? firmaron.includes(yo) : null;
   return (
     <div className="space-y-2">
       <p className="text-[15px] font-semibold">
-        {n} de {grupo.length} · {n >= QUORUM_MINIMO ? <span className="text-ok">quórum completo</span> : <span className="text-blocked">sin quórum</span>}
+        {n} de {grupo.length} <span className="font-normal text-muted-foreground">(mínimo {QUORUM_MINIMO})</span> ·{" "}
+        {n >= QUORUM_MINIMO ? <span className="text-ok">quórum completo</span> : <span className="text-blocked">sin quórum</span>}
       </p>
       <ul className="flex flex-wrap gap-1.5">
         {grupo.map((f) => {
@@ -65,7 +69,9 @@ function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
               className={cn(
                 "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-sm",
                 ok ? "border-ok/40 text-ok" : "border-dashed text-muted-foreground",
-                f === yo && "border-foreground font-semibold text-foreground ring-1 ring-foreground",
+                // La propia se marca con peso y borde del mismo color de su estado (verde = firmada), sin
+                // anillo: el anillo se confundía con el foco y tapaba el verde.
+                f === yo && "border-current font-semibold",
               )}
             >
               {ok ? <Check className="size-3.5" /> : <CircleDashed className="size-3.5" />}
@@ -76,21 +82,24 @@ function Quorum({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
         })}
       </ul>
       {mia !== null && <p className={cn("text-sm font-medium", mia ? "text-ok" : "text-signal-ink")}>Tú: {mia ? "firmada" : "pendiente"}</p>}
+      {yo && !enGrupo && <p className="text-sm text-muted-foreground">Tú: no eres de este grupo</p>}
     </div>
   );
 }
 
 function Politica({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
   return (
-    <li className="grid gap-x-8 gap-y-4 rounded-xl border p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_19rem]">
+    // Columnas según el ancho de la lista (container query), no de la ventana: la barra lateral se come
+    // 16rem y a 1024 px las tres columnas se encimaban. 2 columnas desde 40rem, 3 desde 64rem.
+    <li className="grid gap-x-8 gap-y-4 rounded-xl border p-5 @min-[40rem]:grid-cols-[minmax(0,1fr)_19rem] @min-[64rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_19rem]">
       <div className="space-y-1">
         <p className="font-mono text-xs text-muted-foreground">{p.policy_id}</p>
-        <p className="text-xl font-semibold">
+        <h2 className="text-xl font-semibold">
           {nodeLabel(p.requester)} → {nodeLabel(p.custodian)}
-        </p>
+        </h2>
         <p className="text-[15px] font-medium">{pregunta(p)}</p>
       </div>
-      <dl className="grid grid-cols-[7rem_1fr] content-start gap-x-3 gap-y-1.5 text-[15px]">
+      <dl className="grid grid-cols-[7rem_1fr] content-start gap-x-3 gap-y-1.5 text-[15px] @min-[64rem]:col-start-2 @min-[64rem]:row-start-1">
         <dt className="text-muted-foreground">Recibe</dt>
         <dd>Solo {p.subject_fields.map((f) => CAMPOS[f]).join(" y ")}</dd>
         <dt className="text-muted-foreground">Cuota</dt>
@@ -98,7 +107,9 @@ function Politica({ p, yo }: { p: PoliticaFirmada; yo: FirmanteId | null }) {
         <dt className="text-muted-foreground">Fundamento</dt>
         <dd className="text-sm text-muted-foreground">{p.legal_basis}</dd>
       </dl>
-      <Quorum p={p} yo={yo} />
+      <div className="@min-[40rem]:col-start-2 @min-[40rem]:row-span-2 @min-[40rem]:row-start-1 @min-[64rem]:col-start-3 @min-[64rem]:row-span-1">
+        <Quorum p={p} yo={yo} />
+      </div>
     </li>
   );
 }
@@ -109,35 +120,58 @@ function comandoFirma(yo: FirmanteId) {
 
 /** Firma de la configuración completa: la firma cubre todas las políticas de la versión. */
 function TuFirma({ yo }: { yo: FirmanteId }) {
-  const [copiado, setCopiado] = useState(false);
+  const [copia, setCopia] = useState<"lista" | "copiado" | "fallo">("lista");
+  const reloj = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(reloj.current), []);
   const firmada = firmantesDeConfig().includes(yo);
   if (firmada) return <p className="text-[15px] font-medium text-ok">Firmaste la versión {CONFIG_FIRMADA.version}.</p>;
   const cmd = comandoFirma(yo);
+  const avisar = (e: "copiado" | "fallo") => {
+    setCopia(e);
+    clearTimeout(reloj.current);
+    reloj.current = setTimeout(() => setCopia("lista"), 1600);
+  };
+  const copiar = () => {
+    // Sin portapapeles (http por IP de la red local) o con permiso negado: se avisa, y el comando
+    // completo queda a la vista para seleccionarlo a mano.
+    if (!navigator.clipboard) return avisar("fallo");
+    navigator.clipboard.writeText(cmd).then(
+      () => avisar("copiado"),
+      () => avisar("fallo"),
+    );
+  };
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled>Firmar</Button>
+        {/* Deshabilitado pero enfocable, para que el teclado y el lector lleguen y oigan el porqué. Base UI
+            no pone `disabled` nativo en ese modo, así que el aspecto apagado va por `data-disabled`. */}
+        <Button disabled focusableWhenDisabled aria-describedby="firma-offline-nota" className="data-disabled:pointer-events-none data-disabled:opacity-50">
+          Firmar
+        </Button>
         <span className="text-[15px] text-signal-ink">Tu firma está pendiente.</span>
       </div>
-      <Desfase id="firma-offline" />
-      <div className="flex max-w-3xl items-center gap-2 rounded-lg border bg-muted/40 py-1.5 pr-1.5 pl-3">
-        <code className="min-w-0 flex-1 truncate font-mono text-xs" title={cmd}>
-          {cmd}
+      <div id="firma-offline-nota">
+        <Desfase id="firma-offline" />
+      </div>
+      <div className="flex max-w-3xl items-start gap-2 rounded-lg border bg-muted/40 py-1.5 pr-1.5 pl-3">
+        {/* Completo y en varias líneas: lo que cambia por persona (`--signer`) va al final. */}
+        <code className="min-w-0 flex-1 py-1 font-mono text-xs leading-relaxed wrap-anywhere">
+          {/* Las banderas (`--signer`) no se parten en el guion; el texto seleccionado sigue siendo el comando. */}
+          {cmd.split(" ").map((t, i) => (
+            <span key={i}>
+              {i > 0 && " "}
+              {t.startsWith("--") ? <span className="whitespace-nowrap">{t}</span> : t}
+            </span>
+          ))}
         </code>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label="Copiar el comando"
-          onClick={() => {
-            void navigator.clipboard?.writeText(cmd).then(() => {
-              setCopiado(true);
-              setTimeout(() => setCopiado(false), 1600);
-            });
-          }}
-        >
-          {copiado ? <Check /> : <Copy />}
-          {copiado ? "Copiado" : "Copiar"}
+        <Button size="sm" variant="ghost" onClick={copiar}>
+          {copia === "copiado" ? <Check /> : <Copy />}
+          {copia === "copiado" ? "Copiado" : copia === "fallo" ? "No se pudo copiar" : "Copiar"}
+          <span className="sr-only"> el comando</span>
         </Button>
+        <span role="status" className="sr-only">
+          {copia === "copiado" ? "Comando copiado." : copia === "fallo" ? "No se pudo copiar; selecciona el comando." : ""}
+        </span>
       </div>
     </div>
   );
@@ -148,17 +182,24 @@ export function PoliticasView() {
   const yo = sesion?.rol === "firmante" ? sesion.firmante : null;
   const dep = sesion?.dependencia ?? null;
   const lista = yo ? CONFIG_FIRMADA.policies : dep ? politicasDe(dep) : [];
-  const firmaron = firmantesDeConfig().map((f) => FIRMANTE_LABELS[f]);
+  const firmaron = firmantesDeConfig();
+  // Quién no ha firmado: todo el que está en algún grupo de quórum y no aparece en las firmas.
+  const sinFirmar = [...new Set(Object.values(QUORUM).flat())].filter((f) => !firmaron.includes(f));
+  const nombres = (fs: FirmanteId[]) => Y.format(fs.map((f) => FIRMANTE_LABELS[f]));
   return (
     <div className="space-y-6 px-5 py-6 md:px-8 md:py-8">
       <section className="space-y-3">
         <Vigencia />
-        {yo && <p className="text-[15px] text-muted-foreground">Firmada por {firmaron.join(" y ")}.</p>}
+        {yo && (
+          <p className="text-[15px] text-muted-foreground">
+            Firmada por {nombres(firmaron)}.{sinFirmar.length > 0 && ` Sin firmar: ${nombres(sinFirmar)}.`}
+          </p>
+        )}
         {yo && <TuFirma yo={yo} />}
         <Desfase id="config-estatica" />
       </section>
       {lista.length ? (
-        <ul className="space-y-4">
+        <ul className="@container max-w-6xl space-y-4">
           {lista.map((p) => (
             <Politica key={p.policy_id} p={p} yo={yo} />
           ))}

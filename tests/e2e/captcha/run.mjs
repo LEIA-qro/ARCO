@@ -321,7 +321,7 @@ const H = `
 const vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
 const nombre = (e) => [e.textContent, e.getAttribute("aria-label"), e.getAttribute("title")].filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
 const porTexto = (sel, t) => [...document.querySelectorAll(sel)].filter(vis).find((e) => nombre(e).includes(t));
-const imgCaptcha = () => [...document.querySelectorAll("img")].find((e) => vis(e) && /^data:image\/(png|svg\+xml);base64,/.test(e.getAttribute("src") || ""));
+const imgCaptcha = () => [...document.querySelectorAll("img")].find((e) => vis(e) && /^data:image\\/(png|svg\\+xml);base64,/.test(e.getAttribute("src") || ""));
 const CONOCIDOS = new Set(["acceso-usuario", "acceso-contrasena", "md-curp", "md-folio"]);
 const etiqueta = (e) => [...(e.labels || [])].map((l) => l.textContent).join(" ") + " " + (e.getAttribute("aria-label") || "");
 const campoCaptcha = () => {

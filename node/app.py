@@ -205,7 +205,6 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
     app.state.auth = Auth(node_id)
     app.state.captcha = Captcha(automation_key=setup_automation(node_id))
     app.state.captcha_reports = FailureThrottle()
-    relay.relay_key()  # created now if missing, so the hub finds it
     headers.add_security_headers(app)  # plain HTTP on 127.0.0.1: no HSTS here
     _bind_registry(app, node)
 
@@ -221,7 +220,7 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
 
     def client_key(request: Request) -> str:
         # x-arco-client (the browser's address) counts only when the hub vouches for it with the
-        # relay key; any other caller is counted by its own address, whatever it claims (H3).
+        # hub-node secret (common/internal.py); any other caller is counted by its own address, whatever it claims (H3).
         if relay.from_hub(request.headers.get(relay.RELAY_HEADER)):
             return "hub|" + request.headers.get(relay.CLIENT_HEADER, "")[:64]
         return "direct|" + (request.client.host if request.client else "?")

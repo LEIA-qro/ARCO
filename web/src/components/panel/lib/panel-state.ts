@@ -10,7 +10,7 @@ import type { NodeId } from "@/lib/arco/types";
 
 export interface AlertItem {
   id: string;
-  /** ms epoch de cuando llegó */
+  /** ms epoch del suceso (el ts del evento: la misma hora que la bitácora) */
   at: number;
   node: string;
   peer: string | null;
@@ -118,7 +118,7 @@ const KEY = "arco.panel.estado";
 function persist() {
   if (typeof window === "undefined" || !state.hydrated) return;
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ tramites: state.tramites, quotaUsed: state.quotaUsed }));
+    sessionStorage.setItem(KEY, JSON.stringify({ tramites: state.tramites, quotaUsed: state.quotaUsed, limitUntil: state.limitUntil }));
   } catch {
     /* sin almacenamiento: queda en memoria */
   }
@@ -138,6 +138,8 @@ function hydrate() {
     ...state,
     tramites: Array.isArray(saved.tramites) ? saved.tramites : [],
     quotaUsed: typeof saved.quotaUsed === "number" ? saved.quotaUsed : state.quotaUsed,
+    // la espera del límite sigue tras recargar (si ya pasó, la libera el siguiente envío)
+    limitUntil: typeof saved.limitUntil === "number" ? saved.limitUntil : null,
     hydrated: true,
   };
   persist();

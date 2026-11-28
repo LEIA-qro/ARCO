@@ -59,6 +59,7 @@ export const T = {
   // 5 · denuncia
   denunciar: "Denunciar esta consulta",
   denunciada: "Ya denunciaste esta consulta.",
+  marcaDenunciada: "Denunciada",
   verAcuse: "Ver acuse",
   denunciaConsulta: "Consulta que denuncias",
   denunciaTramite: "Trámite",
@@ -102,7 +103,7 @@ export const T = {
   volverConsultas: "Volver a tus consultas",
 
   // navegación
-  volverAcceso: "Volver al acceso",
+  volverInicio: "Volver al inicio",
   cambiarRol: "Cambiar de rol",
 } as const;
 

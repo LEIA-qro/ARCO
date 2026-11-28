@@ -2,8 +2,9 @@
 
 The hub proxies the officer API to the node over 127.0.0.1, so the node sees every browser as
 the hub. The hub tells the node the browser's address in `x-arco-client`; the node believes that
-header only if the request also carries `x-arco-relay` with the key in data/hub-relay.key, which
-only the hub sends. Anything else that reaches the node directly is counted by its own address.
+header only if the request also carries `X-ARCO-Internal` with the hub-node secret of
+common/internal.py (data/hub/internal.key, the same one the nodes use to publish events to the
+hub). Anything else that reaches the node directly is counted by its own address.
 
 The hub itself reads the TCP peer, never a forwarded header, unless that peer is a proxy named
 in ARCO_TRUSTED_PROXIES (comma-separated IPs). Then, and only then, it takes the last entry of
@@ -17,44 +18,17 @@ trusted_proxies), and the container runs with ARCO_TRUSTED_PROXIES=127.0.0.1.
 import hmac
 import ipaddress
 import os
-import secrets
-from pathlib import Path
 
-from . import config
+from . import internal
 
-RELAY_HEADER = "x-arco-relay"
+RELAY_HEADER = internal.HEADER.lower()
 CLIENT_HEADER = "x-arco-client"
 TRUSTED_PROXIES_ENV = "ARCO_TRUSTED_PROXIES"
-_cache: dict[Path, str] = {}
-
-
-def key_path() -> Path:
-    return config.DATA_DIR / "hub-relay.key"
-
-
-def relay_key() -> str:
-    """The shared hub-node key: created once (0600, atomically) by whichever process asks first."""
-    path = key_path()
-    if path in _cache:
-        return _cache[path]
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(f".{path.name}.{secrets.token_hex(8)}")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            stream.write(secrets.token_urlsafe(32))
-        try:
-            os.link(tmp, path)  # fails if another process won the race: then its key is the key
-        except FileExistsError:
-            pass
-        finally:
-            tmp.unlink(missing_ok=True)
-    _cache[path] = path.read_text(encoding="utf-8").strip()
-    return _cache[path]
 
 
 def from_hub(presented: str | None) -> bool:
-    return bool(presented) and hmac.compare_digest(presented.encode(), relay_key().encode())
+    expected = internal.secret()
+    return bool(presented and expected) and hmac.compare_digest(presented.encode(), expected.encode())
 
 
 def trusted_proxies() -> set[str]:
