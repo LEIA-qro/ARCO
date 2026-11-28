@@ -6,6 +6,11 @@
  * expedientes, y el conector de ARCO se monta sobre su frontera. Lee el sistema (solo lectura) y es lo
  * único que da a la calle. Entra una pregunta, sale un sí; los expedientes no cruzan.
  *
+ * El ejemplo del guion son dos preguntas de SEJUVE: la edad a Registro Civil y la residencia a CEA
+ * (el predicado real es «cuenta activa de CEA en un municipio del estado»; en pantalla, «¿Vive en
+ * Querétaro?», como dice el guion). El plano es el mismo para las dos: en la segunda vuelta solo cambia
+ * el nombre del recinto. Al final, el pie del guion: «Documentos copiados: 0».
+ *
  * En el código: un nodo por dependencia (`python -m node.main <id>`) que abre la base en `mode=ro`
  * (`node/predicates.py`) y solo ejecuta predicados con nombre.
  */
@@ -14,14 +19,15 @@ import { ArcoGlyph } from "@/components/brand/logo";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import type { Cuadro, Escena } from "../../tipos";
-import { PREGUNTA_RC } from "../solucion/comun";
+import { PREGUNTA_CEA, PREGUNTA_RC } from "../solucion/comun";
 import { Si, Viajero } from "./piezas";
 
 const BEATS = [
   { dur: 1.0, hold: 3 }, //   0 · la dependencia y su sistema
   { dur: 1.4, hold: 4 }, //   1 · el conector, sobre la frontera; lee
   { dur: 2.3 }, //            2 · entra la pregunta y el conector lee (encadena)
-  { dur: 1.6, hold: 6 }, //   3 · sale el sí
+  { dur: 1.6, hold: 2 }, //   3 · sale el sí
+  { dur: 3.2, hold: 6 }, //   4 · lo mismo con CEA: la segunda pregunta y su sí; documentos copiados: 0
 ] as const;
 
 const Y = 540;
@@ -30,14 +36,24 @@ const CONECTOR = { x: RECINTO.x - 100, w: 200, h: 240 };
 const SISTEMA = { x: 1430, y: 300, w: 330, h: 480 };
 const FILAS = [0.82, 0.6, 0.9, 0.7, 0.5, 0.76];
 const FILA_LEIDA = 2;
+const FILA_LEIDA_2 = 4;
 const X_SEJUVE = 96;
 
 const entraPregunta = (c: Cuadro) => c.rampa(2, 0.9, 1.6, "inOut");
 const lee = (c: Cuadro) => c.rampa(2, 1.6, 2.1, "inOut");
 const saleSi = (c: Cuadro) => c.rampa(3, 0.3, 1.2, "inOut");
+// la segunda vuelta (beat 4), más corta: ya se sabe cómo funciona
+const entraPregunta2 = (c: Cuadro) => c.rampa(4, 0.6, 1.2, "inOut");
+const lee2 = (c: Cuadro) => c.rampa(4, 1.2, 1.6, "inOut");
+const saleSi2 = (c: Cuadro) => c.rampa(4, 1.9, 2.6, "inOut");
+/** 0 = Registro Civil, 1 = CEA */
+const cambio = (c: Cuadro) => c.rampa(4, 0, 0.5, "inOut");
+/** renglones de SEJUVE: la pregunta a la izquierda y su sí a la derecha */
+const RENGLON = { ancho: 760, y1: 392, y2: 612 };
 
 function Sistema() {
-  const marca = useValor((c) => c.rampa(2, 2.05, 2.3, "lineal"));
+  const marca = useValor((c) => c.rampa(2, 2.05, 2.3, "lineal") * (1 - cambio(c)));
+  const marca2 = useValor((c) => c.rampa(4, 1.55, 1.8, "lineal"));
   const paso = (SISTEMA.h - 96) / (FILAS.length - 1);
   return (
     <div
@@ -55,10 +71,10 @@ function Sistema() {
           className="absolute right-10 left-10 h-[40px]"
           style={{ top: 28 + i * paso }}
         >
-          {i === FILA_LEIDA && (
+          {(i === FILA_LEIDA || i === FILA_LEIDA_2) && (
             <motion.span
               className="absolute -inset-x-4 -inset-y-2 rounded-[10px] bg-signal/35"
-              style={{ opacity: marca }}
+              style={{ opacity: i === FILA_LEIDA ? marca : marca2 }}
             />
           )}
           <span
@@ -82,6 +98,12 @@ function QueEsC() {
   const calle = useValor((c) => c.rampa(2, 0.5, 1.0, "inOut"));
   const si = useValor((c) => c.rampa(3, 1.1, 1.3, "lineal"));
   const siEscala = useValor((c) => mezcla(0.7, 1, c.rampa(3, 1.1, 1.6)));
+  const pregunta2 = useValor((c) => c.rampa(4, 0.15, 0.6));
+  const si2 = useValor((c) => c.rampa(4, 2.5, 2.7, "lineal"));
+  const si2Escala = useValor((c) => mezcla(0.7, 1, c.rampa(4, 2.5, 3.0)));
+  const esRC = useValor((c) => 1 - cambio(c));
+  const esCEA = useValor(cambio);
+  const cero = useValor((c) => c.rampa(4, 2.8, 3.2));
   // hasta que llega SEJUVE, el recinto ocupa el centro; luego se hace a un lado
   const corre = useValor((c) => mezcla(-400, 0, c.rampa(2, 0, 0.8, "inOut")));
   const x0 = X_SEJUVE + 20;
@@ -105,12 +127,18 @@ function QueEsC() {
               height: RECINTO.h,
             }}
           />
-          <p
+          <motion.p
             className="absolute text-[56px] leading-none font-semibold tracking-tight"
-            style={{ left: RECINTO.x + 64, top: RECINTO.y + 56 }}
+            style={{ left: RECINTO.x + 64, top: RECINTO.y + 56, opacity: esRC }}
           >
             Registro Civil
-          </p>
+          </motion.p>
+          <motion.p
+            className="absolute text-[56px] leading-none font-semibold tracking-tight"
+            style={{ left: RECINTO.x + 64, top: RECINTO.y + 56, opacity: esCEA }}
+          >
+            CEA
+          </motion.p>
           <Sistema />
           <p
             className="absolute text-center text-[34px] leading-none text-muted-foreground"
@@ -130,6 +158,7 @@ function QueEsC() {
           style={{ left: xL0, top: Y - 2, width: xL1 - xL0, scaleX: lectura }}
         />
         <Viajero x0={xL0} x1={xL1} y={Y} prog={lee} r={12} />
+        <Viajero x0={xL0} x1={xL1} y={Y} prog={lee2} r={12} />
         <motion.p
           className="absolute text-center text-[30px] leading-none text-muted-foreground"
           style={{
@@ -150,23 +179,48 @@ function QueEsC() {
       />
       <motion.div
         className="absolute"
-        style={{ left: X_SEJUVE, top: 300, opacity: sejuve }}
+        style={{ left: X_SEJUVE, top: 290, opacity: sejuve }}
       >
         <p className="text-[56px] leading-none font-semibold tracking-tight">
           SEJUVE
         </p>
-        <p className="mt-7 w-[640px] text-[48px] leading-[1.1] font-medium tracking-tight text-muted-foreground">
-          {PREGUNTA_RC}
-        </p>
       </motion.div>
+      {/* un renglón por pregunta: arriba de la calle la de la edad, abajo la de la residencia */}
+      <motion.p
+        className="absolute text-[48px] leading-none font-medium tracking-tight whitespace-nowrap text-muted-foreground"
+        style={{ left: X_SEJUVE, top: RENGLON.y1, opacity: sejuve }}
+      >
+        {PREGUNTA_RC}
+      </motion.p>
+      <motion.p
+        className="absolute text-[48px] leading-none font-medium tracking-tight whitespace-nowrap text-muted-foreground"
+        style={{ left: X_SEJUVE, top: RENGLON.y2, opacity: pregunta2 }}
+      >
+        {PREGUNTA_CEA}
+      </motion.p>
       <Viajero x0={x0} x1={x1} y={Y} prog={entraPregunta} />
       <Viajero x0={x1} x1={x0} y={Y} prog={saleSi} tono="si" />
+      <Viajero x0={x0} x1={x1} y={Y} prog={entraPregunta2} />
+      <Viajero x0={x1} x1={x0} y={Y} prog={saleSi2} tono="si" />
       <motion.div
-        className="absolute origin-left"
-        style={{ left: X_SEJUVE, top: 620, opacity: si, scale: siEscala }}
+        className="absolute origin-right"
+        style={{ left: X_SEJUVE + RENGLON.ancho - 200, width: 200, top: RENGLON.y1 - 22, opacity: si, scale: siEscala }}
       >
-        <Si px={190} />
+        <Si px={104} className="justify-end w-full" />
       </motion.div>
+      <motion.div
+        className="absolute origin-right"
+        style={{ left: X_SEJUVE + RENGLON.ancho - 200, width: 200, top: RENGLON.y2 - 22, opacity: si2, scale: si2Escala }}
+      >
+        <Si px={104} className="justify-end w-full" />
+      </motion.div>
+      <motion.p
+        className="absolute flex items-baseline gap-5 text-[40px] leading-none text-muted-foreground"
+        style={{ left: X_SEJUVE, top: 800, opacity: cero }}
+      >
+        Documentos copiados
+        <span className="text-[72px] font-semibold text-foreground tabular-nums">0</span>
+      </motion.p>
 
       {/* el conector, montado sobre la frontera */}
       <motion.div
@@ -204,9 +258,10 @@ export const queEsC: Escena = {
   beats: BEATS,
   Componente: QueEsC,
   notas: [
-    "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial. Cada dependencia tiene su sistema y sus expedientes, y ahí se quedan.",
-    "(clic) ARCO es un conector que se instala en cada dependencia, encima de su sistema. Solo lo lee: no copia nada ni lo cambia.",
-    "(clic) Cuando SEJUVE necesita validar que un joven tiene entre 18 y 29 años, no pide documentos: le pregunta al conector de la dependencia dueña del dato…",
-    "…y recibe solo un sí firmado. Como una terminal bancaria: el comercio no se queda con tu cuenta, recibe un aprobado. El expediente nunca sale de su dueño.",
+    "Les presentamos ARCO. ¿Pero qué es?",
+    "(clic) ARCO es un puente que permite a las instituciones confirmar requisitos entre sí con preguntas simples de sí o no.",
+    "(clic) Por ejemplo: SEJUVE confirma edad…",
+    "…directo con Registro Civil…",
+    "(clic) …y domicilio con CEA, sin pedir papeles, sin quedarse con ningún dato y con total validez oficial.",
   ],
 };
