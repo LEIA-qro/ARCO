@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useHubEvents, useHubStatus } from "@/lib/arco/hooks";
-import { getPanelStore } from "./source";
+import { enPresentacion, getPanelStore } from "./source";
 
 export function usePanelEvents() {
   return useHubEvents(getPanelStore());
@@ -51,5 +51,7 @@ export function useNow(ms = 1000): number {
 
 export const fmtHora = (msOrS: number) => {
   const ms = msOrS < 1e12 ? msOrS * 1000 : msOrS;
-  return new Date(ms).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  // en la presentación las horas del guion son fijas: se leen igual en cualquier zona horaria del equipo
+  const timeZone = enPresentacion() ? "America/Mexico_City" : undefined;
+  return new Date(ms).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone });
 };

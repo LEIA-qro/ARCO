@@ -126,7 +126,8 @@ export function controladorGuion(g: GuionVerificar, programa: string | null): Ve
 export function CuerpoVerificar({ c, codigos }: { c: VerifyController; codigos: string[] }) {
   return (
     <div className="px-5 py-6 md:px-8 md:py-8">
-      <VerifyWorkbench c={c} codigos={codigos} />
+      {/* sin ayudas de operación: fuera «Generar folio», «Datos de ejemplo» y la cuota (el producto las conserva) */}
+      <VerifyWorkbench c={c} codigos={codigos} sinAyudas />
     </div>
   );
 }

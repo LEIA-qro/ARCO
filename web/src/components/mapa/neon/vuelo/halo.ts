@@ -73,12 +73,40 @@ const sombras = new Map<string, Sprite>();
 /** diagnóstico: cuántas sombras se han pintado de verdad (no copiado) */
 export const sombrasPintadas = () => sombras.size;
 
+/** cadenas `c.font` cuya familia principal ya cargó (no se vuelve a preguntar en cada cuadro) */
+const fuentesListas = new Set<string>();
+let atentoAFuentes = false;
+/**
+ * ¿Ya cargó la fuente? Se pregunta solo por la PRIMERA familia de la lista: next/font añade una
+ * "<fuente> Fallback" (`src: local(...)`) que nunca pasa a `loaded` mientras la principal cubra el texto,
+ * y con ella en la lista `document.fonts.check` responde `false` para siempre. Eso dejaba la caché de
+ * sombras sin usar: cada rótulo creaba un lienzo y repetía sus `shadowBlur` en cada cuadro.
+ */
+function fuenteLista(font: string): boolean {
+  if (typeof document === "undefined" || !document.fonts) return true;
+  if (fuentesListas.has(font)) return true;
+  if (!atentoAFuentes) {
+    atentoAFuentes = true;
+    // si después carga otra fuente (un respaldo, otro peso), las sombras guardadas se rehacen
+    document.fonts.addEventListener?.("loadingdone", () => sombras.clear());
+  }
+  const coma = font.indexOf(",");
+  let lista: boolean;
+  try {
+    lista = document.fonts.check(coma < 0 ? font : font.slice(0, coma));
+  } catch {
+    lista = document.fonts.check(font);
+  }
+  if (lista) fuentesListas.add(font);
+  return lista;
+}
+
 function sombraDe(c: CanvasRenderingContext2D, texto: string, f: number, dpr: number): Sprite | null {
-  // mientras la fuente no carga no se guarda nada: la sombra tendría la forma de la fuente de respaldo
-  const lista = typeof document === "undefined" || !document.fonts || document.fonts.check(c.font);
   const clave = [c.font, c.letterSpacing, c.textBaseline, dpr, texto].join("|");
   const previa = sombras.get(clave);
   if (previa) return previa;
+  // mientras la fuente no carga no se guarda nada: la sombra tendría la forma de la fuente de respaldo
+  const lista = fuenteLista(c.font);
   const { color, pasadas } = HALO.sombra;
   const margen = Math.ceil(pasadas[0].blur * 1.6);
   const ancho = c.measureText(texto).width;

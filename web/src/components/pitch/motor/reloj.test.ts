@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Beat } from "../tipos";
 import { crearReloj, finDeBeat, lineaDeTiempo, type OpcionesReloj } from "./reloj";
 
@@ -123,5 +123,34 @@ describe("reloj del pitch", () => {
     expect(r.cuadro.p(1)).toBe(1);
     expect(r.cuadro.p(2)).toBe(0);
     expect(r.cuadro.desde(1)).toBeCloseTo(2);
+  });
+
+  it("un suscriptor que lanza no detiene el bucle ni tapa a los demás", () => {
+    let pedido: ((ms: number) => void) | null = null;
+    const { r } = reloj({ raf: (cb) => ((pedido = cb), 1) });
+    const errores = vi.spyOn(console, "error").mockImplementation(() => {});
+    let vistos = 0;
+    r.suscribir(() => {
+      throw new Error("rota");
+    });
+    r.suscribir(() => vistos++);
+    r.iniciar();
+    for (let k = 1; k <= 5; k++) (pedido as unknown as (ms: number) => void)(k * 16);
+    expect(vistos).toBeGreaterThanOrEqual(6);
+    expect(r.avanzar()).toBe(true);
+    // se registra una sola vez, no 60 por segundo
+    expect(errores).toHaveBeenCalledTimes(1);
+    errores.mockRestore();
+  });
+
+  it("con la pestaña oculta (sin cuadros) se pone al día con el reloj: los beats encadenados entran", () => {
+    let ms = 0;
+    const { r, beats } = reloj({ raf: () => 1, ahora: () => ms });
+    r.iniciar();
+    r.avanzar(); // 0 → 1 (dur 2, sin hold: encadena 2)
+    ms += 3000; // 3 s sin un solo cuadro
+    r.alcanzar();
+    expect(beats).toEqual([1, 2]);
+    expect(r.cuadro.p(1)).toBe(1);
   });
 });

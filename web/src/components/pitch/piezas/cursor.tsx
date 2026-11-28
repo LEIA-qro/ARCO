@@ -17,6 +17,7 @@ import { cn } from "cn";
 import { CURVAS, clamp01, mezcla } from "../motor/curvas";
 import { useCuadro, useEscena } from "../motor/contexto";
 import { useLienzo } from "../lienzo";
+import { alCargarFuentes } from "./fuentes";
 import type { Cuadro } from "../tipos";
 
 export type Punto = { x: number; y: number } | { ancla: string; dx?: number; dy?: number };
@@ -58,11 +59,10 @@ export function CursorFantasma({ ruta, tiempo, visible, className }: { ruta: rea
       pintar.current(cuadro);
     };
     resolver();
-    let vivo = true;
-    document.fonts?.ready.then(() => vivo && resolver());
+    const baja = alCargarFuentes(resolver);
     const id = requestAnimationFrame(resolver);
     return () => {
-      vivo = false;
+      baja();
       cancelAnimationFrame(id);
     };
   }, [ruta, beat, aLienzo, raiz, cuadro]);

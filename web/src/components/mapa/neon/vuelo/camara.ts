@@ -43,6 +43,21 @@ export function lente(area: Area, giro: number, toma: Toma) {
       escala,
     };
   }
+  /**
+   * Lo mismo que `p`, sin crear un objeto: escribe x, y, d y escala en `out[i]`…`out[i + 3]`. La ciudad en
+   * 2D proyecta miles de puntos por cuadro; las cuentas son las mismas, así que el resultado es idéntico.
+   */
+  function en(out: Float64Array, i: number, x: number, y: number, z: number) {
+    const dx = x - foco.x,
+      dy = y - foco.y,
+      dz = z - foco.z,
+      d = distancia - sv * (sn * dx + cs * dy) - cv * dz;
+    const escala = f / Math.max(3, d);
+    out[i] = centro.x + escala * (cs * dx - sn * dy);
+    out[i + 1] = centro.y + escala * (cv * (sn * dx + cs * dy) - sv * dz);
+    out[i + 2] = d;
+    out[i + 3] = escala;
+  }
   // Matriz homogénea restringida al plano z=0. x/w e y/w coinciden con p().
   const wx = -sv * sn,
     wy = -sv * cs,
@@ -76,7 +91,7 @@ export function lente(area: Area, giro: number, toma: Toma) {
     2 * (x + centro.x * w) / area.w - w, w - 2 * (y + centro.y * w) / area.h,
     w * 1.0004 - (i === 3 ? 6.0012 : 0), w,
   ]));
-  return { p, matriz, clip, giro };
+  return { p, en, matriz, clip, giro };
 }
 export type Lente = ReturnType<typeof lente>;
 

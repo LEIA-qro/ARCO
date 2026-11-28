@@ -13,7 +13,13 @@ export const contextosVivos = () => vivos.size;
 
 export function tomarContexto(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
   if (!vivos.has(canvas) && vivos.size >= MAX_GL) return null;
-  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
+  let gl: WebGL2RenderingContext | null;
+  try {
+    gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
+  } catch {
+    // una GPU en lista negra o un controlador que falla puede lanzar en vez de dar null: ciudad en 2D
+    return null;
+  }
   if (!gl || gl.isContextLost()) return null;
   vivos.add(canvas);
   return gl;
