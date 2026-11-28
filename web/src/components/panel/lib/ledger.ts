@@ -181,6 +181,11 @@ export function tamperDelete(node: LedgerNode, tx_id: string): number | null {
   return target.seq;
 }
 
+/** Cuántas entradas de la simulación se borraron "en la base" y siguen sin restaurar. */
+export function deletedCount(node: LedgerNode): number {
+  return ledgers[node].deleted.size;
+}
+
 export function restoreLedger(node: LedgerNode) {
   ledgers[node].deleted.clear();
   bump();

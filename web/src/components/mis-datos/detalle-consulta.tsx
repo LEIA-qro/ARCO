@@ -4,8 +4,6 @@ import { ChevronLeft } from "lucide-react";
 import { forwardRef } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import { contactoDe } from "@/lib/rastreador/contactos";
-import { nodeLabel } from "@/lib/arco/labels";
 import { T, fechaLegible, frase } from "@/lib/rastreador/textos";
 import type { AcuseDenuncia } from "@/lib/rastreador/denuncia";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
@@ -46,13 +44,15 @@ export const DetalleConsulta = forwardRef<HTMLHeadingElement, Props>(function De
         </Button>
       </BarraSesion>
 
-      <h1 ref={tituloRef} tabIndex={-1} className={TITULO}>
-        {f.quien} {f.verbo} {f.aQuien}
-      </h1>
+      {/* el resultado va pegado al título: es lo primero que la persona quiere saber */}
+      <div className="flex flex-col gap-3">
+        <h1 ref={tituloRef} tabIndex={-1} className={TITULO}>
+          {f.quien} {f.verbo} {f.aQuien}
+        </h1>
+        <Desenlace c={c} className="text-[17px]" />
+      </div>
 
       <dl className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card px-4 py-5 sm:px-5">
-        <Dato etiqueta={T.quien}>Un funcionario de {nodeLabel(c.solicitante)}</Dato>
-        <Dato etiqueta={T.aQuien}>{contactoDe(c.custodio).nombre}</Dato>
         <Dato etiqueta={T.cuando}>
           <time dateTime={c.fecha} className="tabular">
             {fechaLegible(c.fecha)}
@@ -61,16 +61,13 @@ export const DetalleConsulta = forwardRef<HTMLHeadingElement, Props>(function De
         <Dato etiqueta={T.tramite}>{c.tramite}</Dato>
         <Dato etiqueta={T.pregunta}>{pregunta}</Dato>
         <Dato etiqueta={T.fundamento}>{c.fundamento ?? <span className="text-muted-foreground">{T.sinFundamento}</span>}</Dato>
-        <Dato etiqueta={T.respuesta}>
-          <Desenlace c={c} className="text-[17px]" />
-        </Dato>
       </dl>
 
       <section aria-labelledby="md-que-hacer" className="flex flex-col gap-4 pt-4">
         <h2 id="md-que-hacer" className="text-xl font-semibold tracking-[-0.01em] text-foreground">
           {T.queHacer}
         </h2>
-        <QuePuedoHacer consulta={c} acuse={acuse} onDenunciar={onDenunciar} onVerAcuse={onVerAcuse} abrirNoReconozco={conBorrador || !!acuse} />
+        <QuePuedoHacer consulta={c} acuse={acuse} onDenunciar={onDenunciar} onVerAcuse={onVerAcuse} abrirNoReconozco={conBorrador || !!acuse || c.desenlace === "bloqueada"} />
       </section>
     </div>
   );

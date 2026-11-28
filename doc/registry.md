@@ -16,7 +16,7 @@ actualización inválida, conserva la versión válida y registra un incidente.
 La caché persiste la versión más alta: rechaza retrocesos y dos contenidos distintos
 con la misma versión. Al vencer, las consultas fallan con 503. Una actualización
 válida puede recuperarla mediante `POST /api/registry/refresh` en la API local.
-Este endpoint es para administración de la demo local; el control de roles corresponde a #16.
+Este endpoint es para administración de la demo local; el control de roles ya está activo vía `#16` (`admin_nodo` para `/api/registry/refresh` y `dpo`/`supervisor_area` para `/api/audit`, por lo que los `curl` requieren `Authorization: Bearer <token>`).
 
 ## Demostración de una firma
 

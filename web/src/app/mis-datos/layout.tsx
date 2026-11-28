@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ArcoGlyph } from "@/components/brand/logo";
 import { VolverAlAcceso } from "@/components/mis-datos/volver";
 import { T } from "@/lib/rastreador/textos";
@@ -16,7 +17,15 @@ export default function MisDatosLayout({ children }: { children: React.ReactNode
     <div className="flex min-h-dvh flex-col bg-background text-[17px] text-foreground selection:bg-signal/35">
       <header className="border-b border-border">
         <div className="mx-auto flex h-16 w-full max-w-xl items-center gap-3 px-4 sm:px-6">
-          <ArcoGlyph className="size-8 text-brand dark:text-foreground" />
+          {/* el logo lleva a la portada; sin prefetch: la portada precarga fuente y CSS del mapa que aquí no se usan */}
+          <Link
+            href="/"
+            prefetch={false}
+            aria-label="ARCO, ir al inicio"
+            className="-m-1.5 rounded-md p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <ArcoGlyph aria-hidden="true" className="size-8 text-brand dark:text-foreground" />
+          </Link>
           <span className="text-[17px] font-semibold tracking-[-0.01em]">{T.marca}</span>
           <VolverAlAcceso />
         </div>

@@ -4,7 +4,7 @@
 
 - A = `arco-wt/e1-panel` @ `92d6d22`, servida en :3301. B = `arco-wt/e2-panel` @ `cf13a38`, servida en :3302.
 - **Ojo:** mientras juzgaba, `e2-panel` avanzó a `486686d` (rama `cs/ui-panel-base`, con un merge de main y una nota "base del panel y del acceso"). Entre `cf13a38` y `HEAD` no cambió nada en `components/panel/`; sí cambió `lib/arco/labels`: "póliza" pasó a "política". Hacia las 19:46, :3302 devolvió un 404 pasajero, señal de que se reconstruyó a media captura. Repetí la que salió rota.
-- Capturas en `/private/tmp/claude-502/-Volumes-Nuevo-vol-Trabajo-Proyectos-hackaton-cripto-2026/e3b2f566-f31f-4fab-9cf1-76a3354da615/scratchpad/segundo-juicio/`, con nombre `<A|B>-<vista>-<ancho>.png`: 98 capturas, todas las vistas a 1366×768 y 1920×1080, en oscuro (el tema por defecto del sistema) y con versiones `-claro` donde importa.
+- Capturas generadas localmente en sesión de evaluación (`<A|B>-<vista>-<ancho>.png`): 98 capturas, todas las vistas a 1366×768 y 1920×1080, en oscuro (el tema por defecto del sistema) y con versiones `-claro` donde importa.
 - **Desvío de método:** el comando pedido (`--screenshot` con `--virtual-time-budget`) no terminó en ninguna de las dos: el flujo de eventos en vivo no deja que se agote el tiempo virtual y `timeout 40` lo mató sin PNG. Usé el mismo Brave sin ventana, manejado por CDP (`scratchpad/foto-cdp.mjs`), con 7 s de espera real (14 s en los pasos de la demo). No usé el navegador integrado.
 
 ## Notas (1–5)
