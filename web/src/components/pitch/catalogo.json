@@ -98,9 +98,9 @@
       "opciones": [
         {
           "id": "solucion-a",
-          "nombre": "Terminal que da el Sí",
-          "tipo": "hibrida",
-          "se_ve": "Lockup ARCO; una tarjeta sin marca entra a una terminal que muestra «aprobado»; la pantalla de la terminal se vuelve el comprobante real con un «Sí» verde gigante.",
+          "nombre": "El login real que entra solo",
+          "tipo": "ui",
+          "se_ve": "La pantalla de acceso real de ARCO de principio a fin, con la proporción del producto (mapa 2/3, panel 1/3, sin CAPTCHA): el cursor escribe una cuenta de prueba de SEJUVE, da clic en «Continuar», entra el código y queda «Verificando…» mientras el mapa muestra a SEJUVE preguntar a Registro Civil y a CEA y recibir los dos sí en verde.",
           "recomendada": true
         },
         {

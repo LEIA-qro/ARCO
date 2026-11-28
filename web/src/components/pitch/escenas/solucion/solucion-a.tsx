@@ -1,112 +1,125 @@
 "use client";
 /**
- * solucion-a · Terminal que da el Sí (híbrida).
+ * solucion-a · El login real que entra solo (ui).
  *
- * El lockup ARCO (el componente de marca, no un redibujo) entra y se va a la esquina. Una tarjeta sin
- * marca entra por abajo a una terminal; la pantalla dice «aprobado» en marino (el lado del banco, no
- * el verde de la firma). La pantalla crece y se vuelve el comprobante «Sí» firmado de la página de
- * inicio 3 (reimplementado a escala de lienzo en `comun.tsx`). Al final todo se va menos el «Sí», que
- * se encoge, y queda la frase con el número honesto: 0 documentos copiados.
+ * La escena es LA PANTALLA DE ACCESO de ARCO, de principio a fin, con la proporción del producto: la
+ * página a 1440×810 px agrandada ×1.333 (mapa 2/3, panel 1/3, pestañas «Acceso / Demo», lockup,
+ * «Simulación» y crédito en su sitio), sin CAPTCHA (`LoginReal` en modo `fiel`).
+ *
+ * 0 · plano completo: el login vacío y el mapa que baja del estado a la capital.
+ * 1 · la cámara se acerca al formulario (el texto del panel pasa de ~19 px a 28 px); el cursor entra,
+ *     escribe la cuenta de prueba de SEJUVE y la contraseña, y se queda sobre «Continuar».
+ * 2 · el clic del presentador ES el clic en «Continuar»: el formulario pasa a su paso real del código,
+ *     se escriben los seis dígitos y el botón queda en «Verificando…». La cámara vuelve al plano
+ *     completo y el mapa cuenta lo que dice la voz: SEJUVE pregunta a Registro Civil y a CEA y los dos
+ *     sí vuelven en verde. Ahí se queda.
+ *
+ * La analogía de la terminal bancaria solo se dice: no hay tarjeta, terminal ni comprobante en pantalla.
  */
 import { motion } from "motion/react";
-import { ArcoLockup } from "@/components/brand/logo";
-import { useValor } from "../../motor/contexto";
-import { mezcla } from "../../motor/curvas";
-import { Rotulo } from "../../piezas";
+import { useMemo, useState } from "react";
+import { useDiscreto, useEscena, useValor } from "../../motor/contexto";
+import { clamp01 } from "../../motor/curvas";
+import { LIENZO, type Region } from "../../lienzo";
+import { Camara, CursorFantasma, Rotulo, entreRegiones, escrito, type Parada } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
-import { Aprobado, Comprobante, MARINO, SiGigante, Tarjeta, Terminal } from "./comun";
+import { CODIGO_PRUEBA, HALO_MAPA, LoginReal, USUARIO_PRUEBA, type FaseAcceso, type FocoAcceso, type PuntosAcceso } from "../acceso-real";
 
 const BEATS = [
-  { dur: 1.2, hold: 1.2 }, // 0 · lockup
-  { dur: 2.4, hold: 3.5 }, // 1 · tarjeta → terminal → aprobado
-  { dur: 1.4, hold: 8 }, //   2 · la pantalla se vuelve el comprobante Sí
-  { dur: 1.1, hold: 2.5 }, // 3 · el Sí se encoge; 0 documentos copiados
+  { dur: 1.0, hold: 2.5 }, //  0 · login vacío, mapa vivo
+  { dur: 4.4, hold: 2.5 }, //  1 · acercamiento; usuario, contraseña, cursor sobre «Continuar»
+  { dur: 4.6, hold: 10.5 }, // 2 · clic; código; «Verificando…»; plano completo y el mapa corre el flujo
 ] as const;
 
-// geometría (px del lienzo)
-const TERM = { x: 700, y: 110, w: 520, h: 700 } as const;
-const PANT = { x: TERM.x + 45, y: TERM.y + 45, w: 440, h: 300 } as const; // pantalla (dentro del borde de 5 px)
-const COMP = { x: 440, y: 300, w: 1040, h: 480 } as const;
+/** la página real a 1440×810 px CSS: el panel de 30 rem es 1/3 del ancho, como en la pantalla de Felipe */
+const ESCALA = 1920 / 1440;
 
-// el «Sí» del comprobante (abajo a la derecha) y adónde va al encogerse
-const SI = { cx: COMP.x + COMP.w - 56 - 100, cy: COMP.y + COMP.h - 60 - 96 } as const;
-const SI_FIN = { cx: 960, cy: 410, s: 0.72 } as const;
+/** la contraseña no se lee nunca (el campo es `type="password"`) */
+const CONTRASENA = "x".repeat(12);
+const CPS = 16;
+/** el código se teclea más despacio: seis dígitos que alguien copia de su teléfono */
+const CPS_CODIGO = 8;
 
-const aCaja = (c: Cuadro) => c.rampa(2, 0.2, 1.1, "inOut");
+/** segundos del beat 1 */
+const G = { cerca: 1.0, entra: 0.5, usuario: 1.2, tecleaUsuario: 1.32, contrasena: 2.5, tecleaContrasena: 2.62, boton: 4.1 } as const;
+/** segundos del beat 2 */
+const K = { clic: 0.15, sale: 0.2, paso: 0.35, listo: 0.6, teclea: 1.1, lejos: [2.4, 3.8], mapa: 3.6 } as const;
+const VALIDA = K.teclea + CODIGO_PRUEBA.length / CPS_CODIGO;
+
+/** encuadre del tecleo: ×1.5 sobre el panel (queda a la vista el tercio derecho del mapa) */
+const CERCA: Region = { x: 640, y: 128, w: 1280, h: 720 };
+const cerca = (c: Cuadro) => c.rampa(1, 0, G.cerca, "inOut") * (1 - c.rampa(2, K.lejos[0], K.lejos[1], "inOut"));
+
+/**
+ * El mapa (segundos de `components/mapa/guion.ts`): baja del estado a la capital al arrancar (1.4 → 4.8),
+ * espera mientras se escribe, y ya de vuelta en el plano completo (una cosa se mueve a la vez) corre las dos consultas que se firman:
+ * Registro Civil (sale 5.40, vuelve verde 8.01) y CEA (10.61 → 13.2). Se detiene en 14.6, antes de la de
+ * Finanzas (el rechazo es del momento «bloqueo»). Usa `desde()` para seguir corriendo durante el hold.
+ */
+const M = { inicio: 1.4, zona: 4.8, fin: 14.6 } as const;
+function instanteMapa(c: Cuadro) {
+  if (c.reducido) return c.beat >= 2 ? M.fin : M.zona;
+  const baja = Math.min(c.desde(0) ?? 0, M.zona - M.inicio);
+  const flujo = Math.min(Math.max((c.desde(2) ?? 0) - K.mapa, 0), M.fin - M.zona);
+  return M.inicio + baja + flujo;
+}
+
+/** tiempo del cursor: el beat 1 y, pegado, el beat 2 */
+const mano = (c: Cuadro) => c.en(1) + c.en(2);
+const FUERA = { x: -200, y: -200 };
 
 function SolucionA() {
-  // lockup: centro → esquina
-  const esquina = (c: Cuadro) => c.rampa(1, 0, 0.8, "inOut");
-  const lo = useValor((c) => c.rampa(0, 0, 1.0));
-  const ls = useValor((c) => mezcla(0.94, 1, c.rampa(0, 0, 1.2)) * mezcla(1, 0.3, esquina(c)));
-  const lx = useValor((c) => mezcla(0, 96 + 114 - 960, esquina(c)));
-  const ly = useValor((c) => mezcla(0, 96 + 57 - 540, esquina(c)));
+  const { congelado, reducido } = useEscena();
+  const [puntos, setPuntos] = useState<PuntosAcceso | null>(null);
 
-  // terminal y tarjeta
-  const to = useValor((c) => c.rampa(1, 0.2, 0.8) * (1 - c.rampa(2, 0, 0.5, "lineal")));
-  const ty = useValor((c) => mezcla(40, 0, c.rampa(1, 0.2, 0.9)));
-  const tarjetaY = useValor((c) => mezcla(420, 0, c.rampa(1, 0.5, 1.4, "inOut")));
-  const tarjetaO = useValor((c) => c.rampa(1, 0.5, 0.8, "lineal") * (1 - c.rampa(2, 0, 0.4, "lineal")));
-  const aprobado = useValor((c) => c.rampa(1, 1.5, 2.1) * (1 - c.rampa(2, 0, 0.25, "lineal")));
-  const aprobadoS = useValor((c) => mezcla(0.88, 1, c.rampa(1, 1.5, 2.1)));
+  const usuario = useDiscreto((c) => escrito(USUARIO_PRUEBA, c.en(1) - G.tecleaUsuario, CPS));
+  const contrasena = useDiscreto((c) => escrito(CONTRASENA, c.en(1) - G.tecleaContrasena, CPS));
+  const codigo = useDiscreto((c) => escrito(CODIGO_PRUEBA, c.en(2) - K.teclea, CPS_CODIGO));
+  const fase = useDiscreto<FaseAcceso>((c) => (c.en(2) >= VALIDA ? "validando" : c.en(2) >= K.paso ? "codigo" : "credenciales"));
+  const foco = useDiscreto<FocoAcceso>((c) => (c.en(2) >= K.clic ? null : c.en(1) >= G.contrasena ? "contrasena" : c.en(1) >= G.usuario ? "usuario" : null));
 
-  // la pantalla crece hasta el tamaño del comprobante (placa vacía) y entra el contenido
-  const placaO = useValor((c) => (c.p(2) > 0 ? 1 : 0) * (1 - c.rampa(2, 1.0, 1.3, "lineal")));
-  const placaSx = useValor((c) => mezcla(PANT.w / COMP.w, 1, aCaja(c)));
-  const placaSy = useValor((c) => mezcla(PANT.h / COMP.h, 1, aCaja(c)));
-  const placaX = useValor((c) => mezcla(PANT.x + PANT.w / 2 - (COMP.x + COMP.w / 2), 0, aCaja(c)));
-  const placaY = useValor((c) => mezcla(PANT.y + PANT.h / 2 - (COMP.y + COMP.h / 2), 0, aCaja(c)));
-  const compO = useValor((c) => c.rampa(2, 0.95, 1.4, "lineal"));
-  const resto = useValor((c) => 1 - c.rampa(3, 0, 0.45, "lineal"));
-  const siO = useValor((c) => c.rampa(2, 1.0, 1.4, "lineal"));
-  const siS = useValor((c) => mezcla(1.25, 1, c.rampa(2, 1.0, 1.4, "out")) * mezcla(1, SI_FIN.s, c.rampa(3, 0.15, 1.0, "inOut")));
-  const siX = useValor((c) => mezcla(0, SI_FIN.cx - SI.cx, c.rampa(3, 0.15, 1.0, "inOut")));
-  const siY = useValor((c) => mezcla(0, SI_FIN.cy - SI.cy, c.rampa(3, 0.15, 1.0, "inOut")));
-  const frase = useValor((c) => c.rampa(3, 0.55, 1.1));
-  const fraseY = useValor((c) => mezcla(24, 0, c.rampa(3, 0.55, 1.1)));
-  const rotulo = useValor((c) => c.rampa(2, 1.0, 1.4, "lineal"));
+  const entrada = useValor((c) => c.rampa(0, 0, 0.6, "lineal"));
+  // el cambio de paso es un remontaje: el formulario se apaga un instante y vuelve ya en el paso 2
+  const formulario = useValor((c) => clamp01(1 - c.rampa(2, K.sale, K.paso, "lineal") + c.rampa(2, K.paso, K.listo, "lineal")));
+
+  // el cursor va DENTRO de la cámara, con puntos de layout (no de pantalla): el acercamiento no los mueve
+  const ruta = useMemo<readonly Parada[]>(() => {
+    const p = puntos ?? { usuario: FUERA, contrasena: FUERA, continuar: FUERA };
+    const u = { x: p.usuario.x + 70, y: p.usuario.y + 8 };
+    const k = { x: p.contrasena.x + 70, y: p.contrasena.y + 8 };
+    const b = { x: p.continuar.x + 80, y: p.continuar.y - 2 };
+    return [
+      { x: 1960, y: b.y + 60, t: G.entra },
+      { ...u, t: G.usuario, clic: true },
+      { ...u, t: G.contrasena - 0.45 },
+      { ...k, t: G.contrasena, clic: true },
+      { ...k, t: G.boton - 0.55 },
+      { ...b, t: G.boton },
+      { ...b, t: BEATS[1].dur + K.clic, clic: true },
+    ];
+  }, [puntos]);
 
   return (
     <div className="absolute inset-0 bg-background">
-      {/* lockup */}
-      <motion.div className="absolute top-[350px] left-[580px] h-[380px] w-[760px]" style={{ opacity: lo, scale: ls, x: lx, y: ly }}>
-        <ArcoLockup className={`h-full w-full ${MARINO}`} />
-      </motion.div>
-
-      {/* la tarjeta va DETRÁS de la terminal: entra por la ranura de abajo */}
-      <motion.div className="absolute" style={{ left: 960 - 95, top: TERM.y + TERM.h - 120, y: tarjetaY, opacity: tarjetaO }}>
-        <div className="origin-top-left translate-x-[190px] rotate-90 text-foreground/70">
-          <Tarjeta ancho={300} />
-        </div>
-      </motion.div>
-      <motion.div className="absolute" style={{ left: TERM.x, top: TERM.y, opacity: to, y: ty }}>
-        <Terminal
-          pantalla={
-            <motion.div className="h-full" style={{ opacity: aprobado, scale: aprobadoS }}>
-              <Aprobado />
-            </motion.div>
-          }
-        />
-      </motion.div>
-
-      {/* la pantalla crece y se vuelve el comprobante */}
-      <motion.div
-        className="absolute rounded-[40px] bg-muted"
-        style={{ left: COMP.x, top: COMP.y, width: COMP.w, height: COMP.h, opacity: placaO, scaleX: placaSx, scaleY: placaSy, x: placaX, y: placaY }}
-      />
-      <motion.div className="absolute" style={{ left: COMP.x, top: COMP.y, opacity: compO }}>
-        <Comprobante resto={resto} si={<span className="invisible block text-[240px] leading-[0.8]">Sí</span>} />
-      </motion.div>
-      <motion.div className="absolute grid h-[192px] w-[200px] place-items-center" style={{ left: SI.cx - 100, top: SI.cy - 96, opacity: siO, scale: siS, x: siX, y: siY }}>
-        <SiGigante />
-      </motion.div>
-
-      <motion.p className="absolute inset-x-0 top-[540px] text-center text-[72px] leading-none font-semibold tracking-tight" style={{ opacity: frase, y: fraseY }}>
-        0 documentos copiados
-      </motion.p>
-
-      <motion.div style={{ opacity: rotulo }}>
-        <Rotulo />
+      <motion.div className="absolute inset-0" style={{ opacity: entrada }}>
+        <Camara region={(c) => entreRegiones(LIENZO, CERCA, cerca(c))}>
+          <LoginReal
+            escala={ESCALA}
+            fiel
+            instante={instanteMapa}
+            fase={fase}
+            usuario={usuario}
+            contrasena={contrasena}
+            codigo={codigo}
+            foco={foco}
+            opacidadFormulario={formulario}
+            quieto={congelado || reducido}
+            alMedir={setPuntos}
+          />
+          <CursorFantasma ruta={ruta} tiempo={mano} visible={(c) => (puntos ? 1 - c.rampa(2, K.listo, K.listo + 0.3, "lineal") : 0)} />
+        </Camara>
+        {/* el rótulo es del pitch, no de la página: no entra a la cámara. Va sobre el mapa, oscuro en los dos temas */}
+        <Rotulo className={`text-white/75 ${HALO_MAPA}`} />
       </motion.div>
     </div>
   );
@@ -115,14 +128,13 @@ function SolucionA() {
 export const solucionA: Escena = {
   id: "solucion-a",
   momento: "solucion",
-  nombre: "Terminal que da el Sí",
-  tipo: "hibrida",
+  nombre: "El login real que entra solo",
+  tipo: "ui",
   beats: BEATS,
   Componente: SolucionA,
   notas: [
-    "Les presentamos ARCO.",
+    "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial.",
     "Funciona como una terminal bancaria: el comercio nunca se queda con tu cuenta, solo recibe un «aprobado» del banco.",
-    "Con ARCO, cuando SEJUVE necesita validar que un joven tiene entre 18 y 29 años y vive en Querétaro, no pide documentos: consulta a la dependencia dueña del dato, con un fundamento legal registrado, y recibe solo un «sí» firmado.",
-    "El documento nunca sale de su dueño.",
+    "(el clic es el de «Continuar») Con ARCO, cuando SEJUVE necesita validar que un joven tiene entre 18 y 29 años y vive en Querétaro, no pide documentos: consulta a la dependencia dueña del dato y recibe solo un «sí» firmado. El dato nunca sale de su dueño.",
   ],
 };
