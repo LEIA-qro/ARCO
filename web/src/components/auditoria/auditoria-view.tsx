@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useId, useRef, useState } from "react";
 import { ArrowLeft, Check, Copy, FileArchive, LogOut, X } from "lucide-react";
 import { ArcoGlyph } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -104,7 +104,7 @@ async function revisar(f: File): Promise<Revision> {
   };
 }
 
-const kb = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`);
+const tamano = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`);
 /**
  * Lo que pegó la persona, listo para comparar. Acepta la línea de `shasum -a 256` / `sha256sum`
  * (hash y nombre), `SHA256 (x) = …`, `sha256:` o `0x` delante y el hash partido en varias líneas.
@@ -123,7 +123,7 @@ function leerSha(dado: string): { sha: string } | { faltan: number } | { malo: t
 export function AuditoriaView() {
   const [estado, setEstado] = useState<"vacio" | "leyendo" | "listo" | "error">("vacio");
   const [rev, setRev] = useState<Revision | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ nombre: string; motivo: string } | null>(null);
   const [arrastre, setArrastre] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const turno = useRef(0);
@@ -141,7 +141,7 @@ export function AuditoriaView() {
       setEstado("listo");
     } catch (e) {
       if (t !== turno.current) return;
-      setError(e instanceof ZipInvalido || e instanceof PaqueteInvalido ? e.message : "No se pudo leer el archivo.");
+      setError({ nombre: f.name, motivo: e instanceof ZipInvalido || e instanceof PaqueteInvalido ? e.message : "No se pudo leer el archivo." });
       setEstado("error");
     } finally {
       if (input.current) input.current.value = "";
@@ -181,7 +181,7 @@ export function AuditoriaView() {
         <p className="text-[15px] text-muted-foreground">
           {estado === "leyendo" ? "Leyendo…" : rev ? (
             <>
-              <span className="font-mono text-foreground">{rev.nombre}</span> · {kb(rev.bytes)}
+              <span className="font-mono break-all text-foreground">{rev.nombre}</span> · {tamano(rev.bytes)}
             </>
           ) : (
             "o arrastra aquí el .zip. Se lee en este navegador; no se envía."
@@ -191,7 +191,10 @@ export function AuditoriaView() {
 
       {estado === "error" && error && (
         <p role="alert" className="border-l-4 border-blocked py-1 pl-4 text-[15px]">
-          <span className="font-semibold text-blocked">No se pudo revisar.</span> {error}
+          <span className="font-semibold text-blocked">
+            No se pudo revisar <span className="font-mono break-all">{error.nombre}</span>.
+          </span>{" "}
+          {error.motivo}
         </p>
       )}
 
@@ -216,11 +219,22 @@ function Resultado({ rev }: { rev: Revision }) {
         </h2>
         <ul className="divide-y border-y">
           {rev.archivos.map((a) => (
-            <li key={a.name} className="grid gap-x-4 gap-y-0.5 py-2 sm:grid-cols-[minmax(0,15rem)_1fr]">
-              <span className="truncate font-mono text-sm font-medium" title={a.name}>
-                {a.name}
+            <li key={a.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-2 sm:grid-cols-[minmax(10rem,1fr)_auto_auto]">
+              {/* el nombre se parte en vez de cortarse: la extensión es lo que distingue registro_civil.json de .pub */}
+              <span className="col-span-2 font-mono text-sm font-medium wrap-anywhere sm:col-span-1">
+                {a.name.split("/").map((parte, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && (
+                      <>
+                        /<wbr />
+                      </>
+                    )}
+                    {parte}
+                  </Fragment>
+                ))}
               </span>
-              <span className="font-mono text-[11px] break-all text-muted-foreground sm:self-center">{a.sha}</span>
+              <Hash h={a.sha} className="text-xs text-muted-foreground" />
+              <Copiar texto={a.sha} etiqueta={`Copiar el SHA-256 de ${a.name}`} size="icon-xs" />
             </li>
           ))}
         </ul>
@@ -275,7 +289,6 @@ function VeredictoBitacora({ x, titulo }: { x: RevisionBitacora; titulo: string 
 function ShaZip({ sha }: { sha: string }) {
   const id = useId();
   const [dado, setDado] = useState("");
-  const [copiado, setCopiado] = useState(false);
   const leido = leerSha(dado);
   // rojo solo con 64 caracteres que no coinciden; incompleto o mal pegado es neutro
   const coincide = leido && "sha" in leido ? leido.sha === sha : null;
@@ -283,21 +296,9 @@ function ShaZip({ sha }: { sha: string }) {
     <section aria-label="SHA-256 del paquete" className="flex flex-col gap-4">
       <div>
         <h2 className="mb-1 text-[15px] font-semibold">SHA-256 del paquete</h2>
-        <div className="flex items-start gap-2">
-          <p className="min-w-0 flex-1 font-mono text-[13px] break-all">{sha}</p>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label="Copiar el SHA-256"
-            onClick={() => {
-              void navigator.clipboard?.writeText(sha).then(() => {
-                setCopiado(true);
-                setTimeout(() => setCopiado(false), 1600);
-              });
-            }}
-          >
-            {copiado ? <Check /> : <Copy />}
-          </Button>
+        <div className="flex items-center gap-1.5">
+          <Hash h={sha} className="min-w-0 text-[13px]" />
+          <Copiar texto={sha} etiqueta="Copiar el SHA-256 del paquete" size="icon-sm" />
         </div>
       </div>
       <Field>
@@ -319,5 +320,38 @@ function ShaZip({ sha }: { sha: string }) {
         )}
       </Field>
     </section>
+  );
+}
+
+/**
+ * Un SHA-256 en una línea si cabe; si no, en dos mitades de 32 (más fáciles de comparar a ojo que un
+ * corte donde caiga). Un clic lo selecciona entero y al copiarlo sale sin espacios.
+ */
+function Hash({ h, className }: { h: string; className?: string }) {
+  return (
+    <span className={cn("font-mono select-all", className)}>
+      <span className="inline-block">{h.slice(0, 32)}</span>
+      <wbr />
+      <span className="inline-block">{h.slice(32)}</span>
+    </span>
+  );
+}
+
+function Copiar({ texto, etiqueta, size }: { texto: string; etiqueta: string; size: "icon-xs" | "icon-sm" }) {
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <Button
+      size={size}
+      variant="ghost"
+      aria-label={etiqueta}
+      onClick={() => {
+        void navigator.clipboard?.writeText(texto).then(() => {
+          setCopiado(true);
+          setTimeout(() => setCopiado(false), 1600);
+        });
+      }}
+    >
+      {copiado ? <Check /> : <Copy />}
+    </Button>
   );
 }
