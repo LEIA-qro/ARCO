@@ -211,9 +211,16 @@ export function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area
     // la segunda línea (si hay) cuelga debajo de la sigla y ocupa su propia altura en la caja
     const fs = Math.round(f * 0.72);
     const extra = n.sub ? fs + 3 : 0;
+    // la segunda línea puede ser más ancha que la sigla: que tampoco se salga por el borde
+    let medio = w / 2;
+    if (n.sub) {
+      c.font = "600 " + fs + "px " + font;
+      medio = Math.max(medio, c.measureText(n.sub.texto).width / 2);
+      c.font = "600 " + f + "px " + font;
+    }
     for (const [lado, fila] of sitiosRotulo) {
       const dx = lado * (w / 2 + 12), dy = fila + Math.sign(fila) * radio;
-      const x = Math.max(w / 2 + 6, Math.min(area.w - w / 2 - 6, q.x + dx)),
+      const x = Math.max(medio + 6, Math.min(area.w - medio - 6, q.x + dx)),
         y = q.y + dy;
       const caja = { x0: x - w / 2 - 4, x1: x + w / 2 + 4, y0: y - f / 2 - 2, y1: y + f / 2 + 2 + extra };
       if (caja.y0 < area.seguro.y0 - 8 || caja.y1 > area.seguro.y1 || cajas.some((b) => choca(b, caja))) continue;
