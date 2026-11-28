@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  arcosAcceso, faseAcceso, FA, instanteAcceso, LEYENDA_ACCESO, lucesAcceso, MOMENTOS_ACCESO, RETRO, retrocesoAcceso, T_REGRESO, VIBRA, vibracion,
+  arcosAcceso, faseAcceso, FA, instanteAcceso, MARCAS_ACCESO, lucesAcceso, MOMENTOS_ACCESO, RETRO, retrocesoAcceso, T_REGRESO, VIBRA, vibracion,
   PERIODO, prepararCamaraAcceso, pulsosAcceso, T_INTRO, T_QUIETO_ACCESO, tomaAcceso, tomasAcceso, VUELTA, VUELTAS,
 } from "./guion-acceso";
 import { colorDe, TINTAS_NEON } from "./escena-acceso";
@@ -58,7 +58,6 @@ describe("guion de Acceso: el flujo real en bucle", () => {
         const l = luz(t, id);
         expect(l.fuerza).toBe(0);
         expect(l.marca).toBeNull();
-        expect(l.sub).toBeNull();
         expect(l.tenue).toBeGreaterThan(0.2);
         expect(l.tenue).toBeLessThan(0.6);
       }
@@ -66,11 +65,12 @@ describe("guion de Acceso: el flujo real en bucle", () => {
     }
   });
 
-  it("el no firmado se distingue del sí por palabra y forma, y no usa rojo", () => {
-    const { si, no } = LEYENDA_ACCESO;
-    expect(no.texto).not.toBe(si.texto);
-    expect(no.marca.forma).not.toBe(si.marca.forma);
-    expect(no.marca.tono).toBe("no");
+  it("el no firmado se distingue del sí por forma y color (sin palabras), y no usa rojo", () => {
+    const { si, no } = MARCAS_ACCESO;
+    expect(no.forma).not.toBe(si.forma);
+    expect(no.tono).not.toBe(si.tono);
+    expect(no.tono).toBe("no");
+    expect(colorDe("no", TINTAS_NEON)).not.toBe(colorDe("ok", TINTAS_NEON));
     expect(colorDe("no", TINTAS_NEON)).not.toBe(colorDe("blocked", TINTAS_NEON));
     let vistoNo = false;
     for (const t of tiempos) {
@@ -86,7 +86,6 @@ describe("guion de Acceso: el flujo real en bucle", () => {
       const rc = luz(t, "registro_civil");
       if (rc.marca) {
         expect(rc.marca.tono).not.toBe("blocked");
-        expect(rc.sub?.tono).not.toBe("blocked");
       }
     }
     expect(vistoNo).toBe(true);
@@ -96,7 +95,7 @@ describe("guion de Acceso: el flujo real en bucle", () => {
     for (const t of tiempos) {
       const m = instanteAcceso(t);
       for (const l of lucesAcceso(t)) {
-        const rojo = l.marca?.tono === "blocked" || l.sub?.tono === "blocked" || l.alerta > 0;
+        const rojo = l.marca?.tono === "blocked" || l.alerta > 0;
         if (!rojo) continue;
         expect(["finanzas", "sejuve"]).toContain(l.id);
         const fin = (m as { consultas: typeof VUELTAS[0]; u: number }).consultas.find((c) => c.destino === "finanzas")!;
@@ -106,13 +105,12 @@ describe("guion de Acceso: el flujo real en bucle", () => {
     }
   });
 
-  it("el rechazo no lleva ni una palabra, ni en el momento ni en el resumen", () => {
-    expect(LEYENDA_ACCESO.rechazo.texto).toBeNull();
+  it("ninguna sede lleva texto de estado: las luces solo traen color, forma y opacidad", () => {
+    const permitidas = ["id", "color", "fuerza", "tenue", "marca", "realce", "alerta"];
     for (const t of tiempos) {
-      for (const id of ["finanzas", "sejuve"] as const) {
-        const l = luz(t, id);
-        if (l.marca?.tono === "blocked") expect(l.sub).toBeNull();
-        if (l.sub) expect(l.sub.tono).not.toBe("blocked");
+      for (const l of lucesAcceso(t)) {
+        expect(Object.keys(l).sort()).toEqual([...permitidas].sort());
+        if (l.marca) expect(Object.keys(l.marca).sort()).toEqual(["forma", "tono"]);
       }
     }
   });
@@ -197,7 +195,7 @@ describe("guion de Acceso: el flujo real en bucle", () => {
     expect(faseAcceso(MOMENTOS_ACCESO.resumen)).toBe("resumen");
     expect(luz(MOMENTOS_ACCESO.si, "sejuve").marca?.forma).toBe("visto");
     expect(luz(MOMENTOS_ACCESO.no, "sejuve").marca?.forma).toBe("anillo");
-    expect(luz(MOMENTOS_ACCESO.no, "registro_civil").sub?.texto).toBe("NO · FIRMADO");
+    expect(luz(MOMENTOS_ACCESO.no, "registro_civil").marca).toEqual(MARCAS_ACCESO.no);
     expect(PROTAGONISTAS.map((id) => luz(T_QUIETO_ACCESO, id).marca?.forma ?? null)).toEqual([null, "visto", "visto", "raya"]);
   });
 
