@@ -1,37 +1,17 @@
 "use client";
 /** Derechos ARCO como tres acciones claras. Cada una abre un bloque corto: a quién, cómo, qué llevar. */
-import { Check, ChevronDown, Copy } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Copy, Flag } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { CONTACTO_PENDIENTE, contactoDe } from "@/lib/rastreador/contactos";
 import { T, referenciaLegible } from "@/lib/rastreador/textos";
+import type { AcuseDenuncia } from "@/lib/rastreador/denuncia";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
+import { copiarTexto } from "./copiar";
+import { BOTON_PRINCIPAL } from "./estilos";
 
 type Accion = "noReconozco" | "corregir" | "aclaracion";
-
-async function copiarTexto(t: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(t);
-    return true;
-  } catch {
-    // fuera de un contexto seguro (IP de la red local) no hay portapapeles asíncrono
-    try {
-      const area = document.createElement("textarea");
-      area.value = t;
-      area.setAttribute("readonly", "");
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      const ok = document.execCommand("copy");
-      area.remove();
-      return ok;
-    } catch {
-      return false;
-    }
-  }
-}
 
 function Linea({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
@@ -46,8 +26,18 @@ function Contacto({ contacto }: { contacto: string | null }) {
   return contacto ? <>{contacto}</> : <span className="text-muted-foreground italic">{CONTACTO_PENDIENTE}</span>;
 }
 
-export function QuePuedoHacer({ consulta }: { consulta: ConsultaCiudadana }) {
-  const [abierta, setAbierta] = useState<Accion | null>(null);
+interface Props {
+  consulta: ConsultaCiudadana;
+  /** acuse si ya se denunció esta consulta en esta visita */
+  acuse: AcuseDenuncia | null;
+  onDenunciar: () => void;
+  onVerAcuse: () => void;
+  /** abre "No reconozco esta consulta" (al volver de la denuncia) */
+  abrirNoReconozco?: boolean;
+}
+
+export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirNoReconozco = false }: Props) {
+  const [abierta, setAbierta] = useState<Accion | null>(abrirNoReconozco ? "noReconozco" : null);
   const [copia, setCopia] = useState<"ok" | "fallo" | null>(null);
   const base = useId();
   const quien = contactoDe(consulta.solicitante);
@@ -66,6 +56,23 @@ export function QuePuedoHacer({ consulta }: { consulta: ConsultaCiudadana }) {
       titulo: T.noReconozco,
       cuerpo: (
         <>
+          {acuse ? (
+            <div className="flex flex-col gap-3 rounded-lg bg-muted px-4 py-3">
+              <p className="text-[15px] leading-snug text-foreground">
+                {T.denunciada} Folio <span className="font-mono font-semibold whitespace-nowrap">{acuse.folio}</span>
+              </p>
+              <Button variant="outline" className="h-11 w-fit gap-1.5 px-4 text-[15px]" onClick={onVerAcuse}>
+                {T.verAcuse}
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+          ) : (
+            <Button className={cn(BOTON_PRINCIPAL, "gap-2")} onClick={onDenunciar}>
+              <Flag className="size-5" aria-hidden="true" />
+              {T.denunciar}
+            </Button>
+          )}
+          <p className="pt-1 text-[15px] font-medium text-foreground">{T.enPersona}</p>
           <dl className="flex flex-col gap-3">
             <Linea etiqueta="A quién">{quien.unidad}</Linea>
             <Linea etiqueta="Cómo">

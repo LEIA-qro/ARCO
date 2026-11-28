@@ -1,8 +1,9 @@
 "use client";
 /**
- * Selector de rol del Modo demo: los 8 roles de la matriz sobre RadioGroup de Base UI. Flechas
- * mueven, `1`–`8` seleccionan, `Enter` entra. Clic entra directo, salvo en los roles que piden
- * dependencia o firmante: ahí el clic selecciona y debajo se elige con quién (`eleccion-demo.ts`).
+ * Selector de rol del Modo demo: los 8 roles de la matriz sobre RadioGroup de Base UI. Una sola
+ * regla para todos los roles (`accionSelector` en `eleccion-demo.ts`): clic, toque, flechas y
+ * `1`–`8` solo SELECCIONAN (se lee la descripción y, si aplica, se elige dependencia o firmante);
+ * se ENTRA con el botón Entrar, con `Enter` o con doble clic en la fila.
  */
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
@@ -13,7 +14,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
 import { nodeLabel } from "@/lib/arco/labels";
 import { FIRMANTE_IDS, FIRMANTE_LABELS } from "@/lib/sesion/sesion";
-import { eleccionDemo, elegirDemo } from "./eleccion-demo";
+import { accionSelector, eleccionDemo, elegirDemo } from "./eleccion-demo";
 import { ROLE_IDS, ROLE_LIST, ROLES, type RoleId } from "./roles";
 
 /** El rol pide elegir dependencia o firmante antes de entrar. */
@@ -76,7 +77,7 @@ export function SelectorRol({
         aria-label="Rol de la sesión de demostración"
         className="flex flex-col"
         onKeyDown={(e) => {
-          if (e.key === "Enter") {
+          if (accionSelector("enter") === "entrar" && e.key === "Enter") {
             e.preventDefault();
             onEntrar(valor);
           }
@@ -90,9 +91,8 @@ export function SelectorRol({
               key={r.id}
               value={r.id}
               data-rol={r.id}
-              onClick={(e) => {
-                // clic con puntero entra directo (si no hay que elegir con quién); la barra espaciadora solo selecciona
-                if (e.detail > 0 && !pideEleccion(r.id)) onEntrar(r.id);
+              onDoubleClick={() => {
+                if (accionSelector("dobleclic") === "entrar") onEntrar(r.id);
               }}
               className={cn(
                 "group/rol relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3.5 border-t border-border py-2 pr-2 pl-4 text-left outline-none transition-colors last:border-b",

@@ -6,6 +6,8 @@
  */
 import { MOCK_APPLICANTS } from "../arco/mock";
 import type { NodeId } from "../arco/types";
+import { contactoDe } from "./contactos";
+import type { AcuseDenuncia, Denuncia } from "./denuncia";
 import { ErrorRastreador, type ConsultaCiudadana, type Identificacion } from "./tipos";
 import { normalizarCurp, ordenarConsultas } from "./textos";
 
@@ -92,5 +94,40 @@ export function crearSimulado({ latenciaMs = 700, fallar = false }: OpcionesSimu
     // CURP desconocida y folio equivocado responden igual: no revela si la CURP existe
     if (!FOLIOS[c] || FOLIOS[c] !== f) throw new ErrorRastreador("IDENTIFICACION");
     return ordenarConsultas((BITACORA[c] ?? []).map(proyectar));
+  };
+}
+
+// ---------------------------------------------------------------- denuncia
+
+export interface OpcionesDenunciaSimulada {
+  latenciaMs?: number;
+  /** cuántos envíos fallan antes de aceptar uno (para probar el reintento) */
+  fallos?: number;
+  ahora?: () => Date;
+}
+
+/** Folio de demostración: "DEMO-" y 8 caracteres al azar. Nunca parece uno real. */
+function folioDemo(): string {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const b = new Uint8Array(8);
+  crypto.getRandomValues(b);
+  const s = [...b].map((x) => abc[x % abc.length]).join("");
+  return `DEMO-${s.slice(0, 4)}-${s.slice(4)}`;
+}
+
+/**
+ * Denuncia simulada: no hay endpoint (issue #26), así que no sale nada del navegador. Contesta con
+ * un acuse marcado como `simulada`; la UI dice que no se envió a ninguna autoridad.
+ */
+export function crearDenunciaSimulada({ latenciaMs = 900, fallos = 0, ahora = () => new Date() }: OpcionesDenunciaSimulada = {}) {
+  let pendientes = fallos;
+  return async function presentar(d: Denuncia, solicitante: NodeId): Promise<AcuseDenuncia> {
+    if (latenciaMs) await new Promise((r) => setTimeout(r, latenciaMs));
+    if (pendientes > 0) {
+      pendientes--;
+      throw new ErrorRastreador("CONEXION");
+    }
+    if (!d.referencia || !d.motivo || !d.contacto.valor) throw new Error("denuncia incompleta");
+    return { folio: folioDemo(), recibida: ahora().toISOString(), turnadaA: contactoDe(solicitante).unidad, simulada: true };
   };
 }

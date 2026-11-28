@@ -2,10 +2,12 @@
 /**
  * "Quién soy y dónde" (ESPEC §4.2): un solo indicador en el encabezado, "DPO · Registro Civil", con
  * la insignia Demo si la sesión es de demo. Si el escenario actúa por otro (`actuarComo`), dice el
- * actor y "(escenario)". Su menú: cambiar de rol (solo en demo) y cerrar sesión.
+ * actor y "(escenario)". Su menú: volver al acceso o cambiar de rol (solo en demo) y cerrar sesión.
+ * "Volver al acceso" conserva la sesión demo (el acceso no redirige); "Cerrar sesión" la borra y la
+ * guarda lleva a /acceso?motivo=salida.
  */
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ArrowLeft, ChevronDown, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,6 +26,7 @@ import { inicioDe } from "@/lib/permisos/derivar";
 import { ROLES } from "@/lib/permisos/matriz";
 import { ROL_IDS, type Dependencia, type FirmanteId, type RolId } from "@/lib/permisos/tipos";
 import { FIRMANTE_IDS, FIRMANTE_LABELS, cerrarSesion, guardarSesion, sesionDemo, useActor, useActuando, useSesion, type Sesion } from "@/lib/sesion/sesion";
+import { rutaCambioRol } from "@/lib/sesion/navegacion";
 import { cn } from "@/lib/utils";
 import { clearPanelSession } from "../lib/panel-state";
 import { Desfase } from "./desfase";
@@ -41,10 +44,13 @@ export function identidadDe(s: Pick<Sesion, "rol" | "dependencia" | "firmante">)
   return lugar ? `${ROLES[s.rol].corto} · ${lugar}` : ROLES[s.rol].corto;
 }
 
-/** Entra al rol elegido en modo demo y va a su inicio. */
-export function entrarComoDemo(router: { push: (href: string) => void }, rol: RolId, dep: Dependencia | null = null, firmante?: FirmanteId) {
+/**
+ * Entra al rol elegido en modo demo y va a su inicio. Reemplaza la entrada del historial: la vista
+ * anterior era del otro rol y, con Atrás, la guarda la volvería a mandar al inicio (rebote).
+ */
+export function entrarComoDemo(router: { replace: (href: string) => void }, rol: RolId, dep: Dependencia | null = null, firmante?: FirmanteId) {
   guardarSesion(sesionDemo(rol, dep, firmante));
-  router.push(inicioDe(rol));
+  router.replace(inicioDe(rol));
 }
 
 export function IdentidadChip() {
@@ -88,6 +94,9 @@ export function IdentidadChip() {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuLabel>Cambiar de rol</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => router.push(rutaCambioRol(s)!)}>
+                <ArrowLeft /> Ir al selector de roles
+              </DropdownMenuItem>
               {ROL_IDS.map((id) => (
                 <RolItem key={id} rol={id} actual={s} onElegir={(dep, f) => entrarComoDemo(router, id, dep, f)} />
               ))}
