@@ -5,6 +5,8 @@
 **Duración objetivo:** 2:50 – 3:00 min (~395 palabras + pausas tácticas y clics de la demo).  
 **Fuente de cifras:** [`doc/pitch-analytics.md`](pitch-analytics.md) (v3.0, 100% verificadas contra fuentes primarias).
 
+> **RECORDATORIO PRE-ENSAYO (Auditoría Documental 2026-11-27):** Este guion es el **esqueleto base** (~476 palabras habladas actualmente, ~20% por encima del presupuesto de 3:00 min). Antes de los ensayos cronometrados, **consolidar y recortar a ≤395 palabras junto con Felipe** para alinearlo beat por beat con la presentación `/pitch` (`doc/design/pitch/DISENO.md`), y afinar la mención de Arts. 12/19 vs Art. 33 + Anexo A ISO 27001.
+
 ---
 
 ## 1. Guion Completo (3:00 min — Voz + Visual en `/pitch`)

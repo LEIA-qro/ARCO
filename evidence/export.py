@@ -32,33 +32,33 @@ SOA_CONTROLS: tuple[dict[str, str], ...] = (
     {
         "control": "A.5.3",
         "name": "Segregación de funciones",
-        "status": "Planificado",
-        "mechanism": "Roles disjuntos operador / supervisor / DPO / admin de nodo (en demo usa officer_ref por defecto).",
-        "evidence": "soa_extract.html (matriz de roles)",
+        "status": "Implementado",
+        "mechanism": "Roles disjuntos operador / supervisor / DPO / admin de nodo exigidos en cada endpoint autenticado (node/auth.py, node/app.py).",
+        "evidence": "soa_extract.html (matriz de roles) · audit_logs/*.json",
         "lpdppso": "Arts. 24, 28",
     },
     {
         "control": "A.5.14",
         "name": "Transferencia de información",
-        "status": "Parcial",
-        "mechanism": "Sobre E2EE bajo política autorizada con policy_id en bitácora (cifrado híbrido X25519+ML-KEM en integración).",
+        "status": "Implementado",
+        "mechanism": "Sobre E2EE híbrido X25519+ML-KEM-768/AES-256-GCM bajo política autorizada con policy_id en bitácora (common/crypto.py, arco_core).",
         "evidence": "audit_logs/*.json",
         "lpdppso": "Arts. 59–64 (60, 61, 63, 64 fr. II)",
     },
     {
         "control": "A.5.15",
         "name": "Control de acceso",
-        "status": "Parcial",
-        "mechanism": "Deny-by-default con custodio autoritativo; firma 2-de-3 de políticas y expedientes_activos en integración.",
+        "status": "Implementado",
+        "mechanism": "Deny-by-default con custodio autoritativo, políticas firmadas 2-de-3 (registry/trust.py) y folios ligados por ciudadano (node/expedientes.py).",
         "evidence": "audit_logs/*.json · incidentes.json",
         "lpdppso": "Arts. 11, 12, 25",
     },
     {
         "control": "A.5.17 / A.8.5",
         "name": "Información y tecnologías de autenticación",
-        "status": "Planificado",
-        "mechanism": "Password + TOTP con bloqueo por intentos fallidos (C29) y llaves por nodo; OIDC estatal en producción.",
-        "evidence": "soa_extract.html (perfil de autenticación)",
+        "status": "Implementado",
+        "mechanism": "Argon2 + TOTP con bloqueo de 5 min tras 5 fallos (node/auth.py, C29) y llaves por nodo; OIDC estatal en producción.",
+        "evidence": "soa_extract.html (perfil de autenticación) · incidentes.json",
         "lpdppso": "Arts. 25, 28",
     },
     {
@@ -72,8 +72,8 @@ SOA_CONTROLS: tuple[dict[str, str], ...] = (
     {
         "control": "A.5.24",
         "name": "Planificación y preparación para la gestión de incidentes",
-        "status": "Implementado",
-        "mechanism": "Registro estructurado de rechazos y alertas de seguridad (BAD_SIGNATURE, POLICY_NO_PURPOSE, etc.) conforme al Art. 33.",
+        "status": "Parcial",
+        "mechanism": "Registro estructurado de rechazos y alertas de seguridad (BAD_SIGNATURE, POLICY_NO_PURPOSE, LOGIN_FAILED, etc.) conforme al Art. 33; plan integral de respuesta y notificación Art. 34 corresponden al SGSI de cada dependencia.",
         "evidence": "incidentes.json",
         "lpdppso": "Arts. 31–35 (33 bitácora)",
     },
@@ -81,7 +81,7 @@ SOA_CONTROLS: tuple[dict[str, str], ...] = (
         "control": "A.5.28",
         "name": "Recolección de evidencia",
         "status": "Implementado",
-        "mechanism": "Paquete evidencia.zip determinista con manifiesto SHA-256 de todos los artefactos y reporte de verificación en vivo.",
+        "mechanism": "Paquete evidencia.zip con ordenamiento determinista de entradas, manifiesto SHA-256 de todos los artefactos y reporte de verificación en vivo.",
         "evidence": "manifest.json · verify_report.json",
         "lpdppso": "Arts. 24, 29–30",
     },
@@ -105,7 +105,7 @@ SOA_CONTROLS: tuple[dict[str, str], ...] = (
         "control": "A.8.3",
         "name": "Restricción de acceso a la información",
         "status": "Implementado",
-        "mechanism": "Conexión SQLite de solo lectura (mode=ro) sobre vistas restringidas y catálogo cerrado de predicados.",
+        "mechanism": "Conexión SQLite de solo lectura (mode=ro) sobre tablas base (vistas restringidas en producción) y catálogo cerrado de predicados.",
         "evidence": "soa_extract.html (catálogo de predicados)",
         "lpdppso": "Arts. 19, 25",
     },
@@ -136,8 +136,8 @@ SOA_CONTROLS: tuple[dict[str, str], ...] = (
     {
         "control": "A.8.16",
         "name": "Actividades de monitoreo",
-        "status": "Planificado",
-        "mechanism": "Límite de tasa por funcionario y alertas deterministas de anomalías (C29).",
+        "status": "Implementado",
+        "mechanism": "Límite de tasa por funcionario (30/h) y alertas deterministas de anomalías en bitácora y hub (node/ratelimit.py, node/alerts.py, C29).",
         "evidence": "incidentes.json",
         "lpdppso": "Arts. 25, 30",
     },
@@ -152,24 +152,24 @@ SOA_CONTROLS: tuple[dict[str, str], ...] = (
     {
         "control": "A.8.20 / A.8.22",
         "name": "Seguridad y segregación de redes",
-        "status": "Parcial",
-        "mechanism": "Puertos separados para API peer (:900x) y API local (127.0.0.1:800x); mTLS con CA estatal en integración.",
+        "status": "Implementado",
+        "mechanism": "Puertos separados para API peer (:900x) con mTLS y CA local (pki/, node/peers.py) y API local (127.0.0.1:800x).",
         "evidence": "soa_extract.html",
         "lpdppso": "Arts. 25, 28",
     },
     {
         "control": "A.8.24",
         "name": "Uso de criptografía",
-        "status": "Parcial",
-        "mechanism": "Ed25519 activo en bitácoras y checkpoints; sobre híbrido X25519+ML-KEM-768/AES-256-GCM en integración con campo alg para agilidad (C6).",
+        "status": "Implementado",
+        "mechanism": "Ed25519 en bitácoras, aserciones y checkpoints; sobre híbrido X25519+ML-KEM-768/AES-256-GCM activo (common/crypto.py, arco_core) con campo alg para agilidad (C6).",
         "evidence": "audit_logs/*.pub · verify_report.json",
         "lpdppso": "Arts. 25, 28",
     },
     {
         "control": "A.8.26",
         "name": "Requisitos de seguridad en aplicaciones",
-        "status": "Parcial",
-        "mechanism": "IDs aleatorios no secuenciales y ausencia de oráculo de existencia (C29); cabeceras HTTP de seguridad (C31) en integración.",
+        "status": "Implementado",
+        "mechanism": "IDs aleatorios no secuenciales, ausencia de oráculo de existencia (C29) y cabeceras HTTP de seguridad activas vía middleware (common/headers.py, C31).",
         "evidence": "soa_extract.html",
         "lpdppso": "Arts. 24, 25",
     },
@@ -223,21 +223,41 @@ def _read_node_audit_entries(db_path: Path) -> list[dict]:
     return entries
 
 
-def _corrective_action_for(reason: str) -> str:
+def _affected_data_for(reason: str, decision: str) -> str:
+    if reason in ("LOGIN_FAILED", "LOGIN_LOCKED", "ROLE_FORBIDDEN"):
+        return "Ninguno — incidente de autenticación/autorización sin acceso a BD de ciudadanos."
+    if reason.startswith("CONFIG_"):
+        return "Ninguno — incidente de validación de configuración firmada; se conservó versión válida previa."
+    if reason in ("BAD_SIGNATURE", "BAD_CLAIMS", "SUBJECT_COMMIT_MISMATCH") and decision == "incident":
+        return "Ninguno expuesto en bitácora — respuesta de custodio rechazada antes de aceptar resultado."
+    return "Ninguno — solicitud bloqueada antes de acceso a BD."
+
+
+def _corrective_action_for(reason: str, decision: str = "deny") -> str:
     actions = {
-        "POLICY_NO_PURPOSE": "Solicitud bloqueada por política deny-by-default; checkpoint emitido al testigo externo.",
+        "POLICY_NO_PURPOSE": "Solicitud bloqueada por política deny-by-default; checkpoint emitido al testigo.",
         "PREDICATE_NOT_ALLOWED": "Predicado rechazado por catálogo cerrado del custodio; incidente registrado.",
         "SUBJECT_FIELDS_NOT_ALLOWED": "Campos excedentes bloqueados antes de evaluación; principio de proporcionalidad (Art. 19).",
         "BAD_SIGNATURE": "Firma criptográfica rechazada; revisar integridad de llaves del nodo emisor.",
+        "BAD_CLAIMS": "Claims JWS inválidos rechazados; revisar configuración y sincronía del nodo emisor.",
+        "SUBJECT_COMMIT_MISMATCH": "Compromiso criptográfico de sujeto no coincide; aserción descartada.",
         "REPLAY": "Token jti duplicado rechazado por caché anti-replay.",
         "EXPIRED": "Solicitud expirada rechazada fuera de ventana temporal.",
         "RATE_LIMIT": "Límite de consultas por funcionario aplicado; revisar posible enumeración.",
         "UNKNOWN_NODE": "Nodo no autorizado o revocado rechazado por la capa de aplicación.",
+        "LOGIN_FAILED": "Intento fallido de autenticación MFA registrado en bitácora.",
+        "LOGIN_LOCKED": "Cuenta bloqueada temporalmente (5 min) tras 5 intentos fallidos (C29).",
+        "ROLE_FORBIDDEN": "Operación denegada por segregación de roles (A.5.3).",
+        "FOLIO_MISSING": "Consulta rechazada por ausencia de folio de expediente.",
+        "FOLIO_SUBJECT_MISMATCH": "Folio vinculado a otro sujeto rechazado (C15); posible consulta indebida.",
     }
-    return actions.get(
-        reason,
-        "Solicitud bloqueada por el nodo custodio y registrada en bitácora firmada con checkpoint al testigo.",
-    )
+    if reason in actions:
+        return actions[reason]
+    if reason.startswith("CONFIG_"):
+        return "Actualización de configuración rechazada por quórum/integridad; se mantiene última caché válida."
+    if decision == "deny":
+        return "Solicitud bloqueada y registrada en bitácora firmada con checkpoint al testigo."
+    return "Incidente de seguridad registrado en bitácora firmada para revisión del DPO."
 
 
 def build_incidents(entries_by_node: dict[str, list[dict]], generated_at: str) -> dict:
@@ -263,8 +283,8 @@ def build_incidents(entries_by_node: dict[str, list[dict]], generated_at: str) -
                     "decision": decision,
                     "nature": reason,
                     "purpose_code": entry.get("purpose_code"),
-                    "affected_data": "Ninguno — solicitud bloqueada antes de acceso a BD",
-                    "corrective_actions": _corrective_action_for(reason),
+                    "affected_data": _affected_data_for(reason, decision),
+                    "corrective_actions": _corrective_action_for(reason, decision),
                     "preventive_actions": (
                         "Mantener política deny-by-default, verificación bilateral de bitácoras y revisión periódica por el DPO."
                     ),
@@ -381,7 +401,7 @@ def build_soa_html(
 
   <h2>2. Mapeo al Documento de Seguridad (Arts. 29–30 LPDPPSO Qro)</h2>
   <ul>
-    <li><strong>Inventario de tratamientos y transferencias:</strong> Catálogo cerrado de predicados (<code>edad_en_rango</code> en Registro Civil, <code>cuenta_activa_en_municipio</code> en CEA; bloqueo por defecto en Finanzas por reserva fiscal estatal y Arts. 12 y 19).</li>
+    <li><strong>Inventario de tratamientos y transferencias:</strong> Catálogo cerrado de predicados (<code>edad_en_rango</code> en Registro Civil, <code>cuenta_activa_en_municipio</code> en CEA; bloqueo por defecto en Finanzas conforme a Arts. 12 y 19 LPDPPSO Qro).</li>
     <li><strong>Monitoreo y revisión:</strong> <code>verify_report.json</code> verifica cadenas SHA-256, firmas Ed25519 por entrada, reconciliación bilateral (<code>tx_id</code> + <code>req_hash</code>) y testigo externo (<code>testigo/checkpoints.jsonl</code>).</li>
     <li><strong>Bitácora de vulneraciones (Art. 33):</strong> Exportada en <code>incidentes.json</code> con fecha, naturaleza, datos afectados y acciones correctivas/preventivas.</li>
   </ul>
