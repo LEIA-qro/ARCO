@@ -117,7 +117,7 @@ describe("kinds y reasons", () => {
   });
 
   it("cada DenyCode y ConfigCode tiene texto y no sobra ninguno", () => {
-    expect(sorted(Object.keys(REASON_LABELS))).toEqual(sorted([...DENY_CODES, ...CONFIG_CODES, "unauthorized_purpose"]));
+    expect(sorted(Object.keys(REASON_LABELS))).toEqual(sorted([...DENY_CODES, ...CONFIG_CODES, "unauthorized_purpose", "LOGIN_FAILED", "ROLE_FORBIDDEN"]));
   });
 
   it("CONFIG_CODES sigue a registry/ y node/", () => {
@@ -174,7 +174,7 @@ describe("funciones", () => {
 
   it("usan los textos conocidos y — para vacío", () => {
     expect(nodeLabel("registro_civil")).toBe("Registro Civil");
-    expect(reasonLabel("POLICY_NO_PURPOSE")).toBe("No hay póliza para ese propósito");
+    expect(reasonLabel("POLICY_NO_PURPOSE")).toBe("No hay política para ese propósito");
     expect(nodeLabel(null)).toBe("—");
   });
 });

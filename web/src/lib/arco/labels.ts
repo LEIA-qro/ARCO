@@ -80,15 +80,18 @@ export function kindLabel(kind: string): string {
 
 // ---------------------------------------------------------------- reasons
 
+/** `node/auth.py` y `node/app.py`: errores de sesión y de permiso por rol. */
+export type AuthCode = "LOGIN_FAILED" | "ROLE_FORBIDDEN";
+
 /**
  * `reason` de los eventos, `code` de los Deny y `detail` de los HTTP ≠ 2xx. Incluye todo
  * `DenyCode` de common/schemas.py (FOLIO_MISSING y FOLIO_SUBJECT_MISMATCH todavía no los emite
  * nadie), los códigos del registro firmado (registry/trust.py) y el `reason` del evento `attack`.
  */
-export const REASON_LABELS: Record<DenyCode | ConfigCode | "unauthorized_purpose", string> = {
-  POLICY_NO_PURPOSE: "No hay póliza para ese propósito",
-  PREDICATE_NOT_ALLOWED: "Pregunta no permitida por la póliza",
-  SUBJECT_FIELDS_NOT_ALLOWED: "Se enviaron datos que la póliza no permite",
+export const REASON_LABELS: Record<DenyCode | ConfigCode | AuthCode | "unauthorized_purpose", string> = {
+  POLICY_NO_PURPOSE: "No hay política para ese propósito",
+  PREDICATE_NOT_ALLOWED: "Pregunta no permitida por la política",
+  SUBJECT_FIELDS_NOT_ALLOWED: "Se enviaron datos que la política no permite",
   FOLIO_MISSING: "Falta el folio del trámite",
   FOLIO_SUBJECT_MISMATCH: "El folio no corresponde a la persona",
   SUBJECT_COMMIT_MISMATCH: "El compromiso de la persona no coincide",
@@ -99,6 +102,8 @@ export const REASON_LABELS: Record<DenyCode | ConfigCode | "unauthorized_purpose
   BAD_SIGNATURE: "Firma inválida",
   UNKNOWN_NODE: "Nodo desconocido",
   unauthorized_purpose: "Consulta sin propósito autorizado",
+  LOGIN_FAILED: "Usuario, contraseña o código incorrectos",
+  ROLE_FORBIDDEN: "Tu rol no permite esta acción",
   CONFIG_BAD_FORMAT: "Registro firmado mal formado",
   CONFIG_BAD_SIGNATURE: "Firma del registro inválida",
   CONFIG_QUORUM: "El registro no tiene las firmas requeridas (2 de 3)",
