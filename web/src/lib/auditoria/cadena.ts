@@ -223,11 +223,16 @@ export function ultimoPunto(b: Bitacora, puntos: readonly PuntoControl[], unaSol
   return suyos.length ? suyos.reduce((a, x) => (x.seq >= a.seq ? x : a)) : null;
 }
 
-export type Veredicto = { ok: true; primero: number; ultimo: number } | { ok: false; ruptura: number; por: "cadena" | "punto" };
+export type Veredicto =
+  /** encadenada, cada hash cuadra y el último punto de control coincide */
+  | { estado: "integra"; primero: number; ultimo: number }
+  /** encadenada y cada hash cuadra, pero sin punto de control (o vacía): un corte del final no se notaría */
+  | { estado: "encadenada"; primero: number; ultimo: number }
+  | { estado: "ruptura"; ruptura: number; por: "cadena" | "punto" };
 
 /** Veredicto de una bitácora: la cadena y, si hay, el último punto de control. */
 export function veredicto(cadena: ResultadoCadena, punto: ResultadoPunto | null): Veredicto {
-  if (!cadena.ok) return { ok: false, ruptura: cadena.ruptura, por: "cadena" };
-  if (punto && punto.estado !== "coincide") return { ok: false, ruptura: punto.ruptura, por: "punto" };
-  return { ok: true, primero: cadena.primero, ultimo: cadena.ultimo };
+  if (!cadena.ok) return { estado: "ruptura", ruptura: cadena.ruptura, por: "cadena" };
+  if (punto && punto.estado !== "coincide") return { estado: "ruptura", ruptura: punto.ruptura, por: "punto" };
+  return { estado: punto ? "integra" : "encadenada", primero: cadena.primero, ultimo: cadena.ultimo };
 }

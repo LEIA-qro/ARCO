@@ -120,13 +120,28 @@ describe("punto de control", () => {
     expect(verificarEncadenado(truncada).ok).toBe(true);
     const r = compararPunto(truncada, p);
     expect(r).toMatchObject({ estado: "falta", ruptura: 8 });
-    expect(veredicto(verificarEncadenado(truncada), r)).toEqual({ ok: false, ruptura: 8, por: "punto" });
+    expect(veredicto(verificarEncadenado(truncada), r)).toEqual({ estado: "ruptura", ruptura: 8, por: "punto" });
   });
 
   it("coincide y cuenta las posteriores; hash distinto", () => {
     const c = cadena(8);
     expect(compararPunto(c, { node: null, seq: 5, head_hash: c[4].hash })).toMatchObject({ estado: "coincide", posteriores: 3 });
     expect(compararPunto(c, { node: null, seq: 5, head_hash: "0".repeat(64) })).toMatchObject({ estado: "distinto", ruptura: 5 });
+  });
+});
+
+describe("veredicto", () => {
+  it("íntegra solo con punto de control que coincide; sin él, encadenada", () => {
+    const c = cadena(6);
+    const cad = verificarEncadenado(c);
+    expect(veredicto(cad, compararPunto(c, { node: null, seq: 6, head_hash: c[5].hash }))).toEqual({ estado: "integra", primero: 1, ultimo: 6 });
+    expect(veredicto(cad, null)).toEqual({ estado: "encadenada", primero: 1, ultimo: 6 });
+  });
+
+  it("vacía: encadenada sin punto; con punto, ruptura", () => {
+    const cad = verificarEncadenado([]);
+    expect(veredicto(cad, null)).toEqual({ estado: "encadenada", primero: 0, ultimo: 0 });
+    expect(veredicto(cad, compararPunto([], { node: null, seq: 4, head_hash: "a".repeat(64) }))).toEqual({ estado: "ruptura", ruptura: 1, por: "punto" });
   });
 });
 
@@ -138,21 +153,21 @@ describe("paquete", () => {
         { name: "audit_log.jsonl", data: jsonl(entries) },
         { name: "checkpoints.json", data: enc.encode(JSON.stringify([{ node: "sejuve", seq: 12, head_hash: f[11].hash, ts: 1 }])) },
       ]);
-    expect(await revisarZip(zip(f))).toEqual([{ ok: true, primero: 1, ultimo: 12 }]);
-    expect(await revisarZip(zip(f.filter((e) => e.seq !== 4)))).toEqual([{ ok: false, ruptura: 5, por: "cadena" }]);
+    expect(await revisarZip(zip(f))).toEqual([{ estado: "integra", primero: 1, ultimo: 12 }]);
+    expect(await revisarZip(zip(f.filter((e) => e.seq !== 4)))).toEqual([{ estado: "ruptura", ruptura: 5, por: "cadena" }]);
   });
 
   it("paquete real de Evidencia (web): íntegro; con un campo cambiado y el hash intacto, ruptura en esa entrada", async () => {
     const fs = WEB_JSONL.trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
     const punto = enc.encode(JSON.stringify([{ node: "sejuve", seq: 3, head_hash: fs[2].hash, ts: 1795841420 }], null, 2));
     const zip = (x: Record<string, unknown>[]) => makeZip([{ name: "audit_log.jsonl", data: jsonl(x) }, { name: "checkpoints.json", data: punto }]);
-    expect(await revisarZip(zip(fs))).toEqual([{ ok: true, primero: 1, ultimo: 3 }]);
+    expect(await revisarZip(zip(fs))).toEqual([{ estado: "integra", primero: 1, ultimo: 3 }]);
     // el caso del tester (v-contenido-alterado.zip): otro peer y otro officer_ref, mismos prev y hash
     const alterado = fs.map((f) => (f.seq === 2 ? { ...f, peer: "cea", officer_ref: "sejuve:op:FALSO" } : f));
     const files = await leerZip(zip(alterado));
     const [b] = bitacorasDe(files);
     expect(verificarEncadenado(b.entradas)).toMatchObject({ ok: false, ruptura: 2, motivo: "contenido" });
-    expect(await revisarZip(zip(alterado))).toEqual([{ ok: false, ruptura: 2, por: "cadena" }]);
+    expect(await revisarZip(zip(alterado))).toEqual([{ estado: "ruptura", ruptura: 2, por: "cadena" }]);
   });
 
   it("paquete real de evidence/export.py: íntegro con el testigo; con un campo cambiado, ruptura", async () => {
@@ -161,11 +176,11 @@ describe("paquete", () => {
       { name: "audit_logs/sejuve.pub", data: new Uint8Array(32) },
       { name: "testigo/checkpoints.jsonl", data: enc.encode(NODO_TESTIGO) },
     ];
-    expect(await revisarZip(makeZip(files))).toEqual([{ ok: true, primero: 1, ultimo: 3 }]);
+    expect(await revisarZip(makeZip(files))).toEqual([{ estado: "integra", primero: 1, ultimo: 3 }]);
     const doc = JSON.parse(NODO_JSON) as { node: string; entries: Record<string, unknown>[] };
     doc.entries[0] = { ...doc.entries[0], peer: "cea" };
     const alterado = [{ name: "audit_logs/sejuve.json", data: enc.encode(JSON.stringify(doc, null, 2)) }, ...files.slice(1)];
-    expect(await revisarZip(makeZip(alterado))).toEqual([{ ok: false, ruptura: 1, por: "cadena" }]);
+    expect(await revisarZip(makeZip(alterado))).toEqual([{ estado: "ruptura", ruptura: 1, por: "cadena" }]);
   });
 
   it("formato de evidence/export.py: una bitácora por nodo y testigo en JSONL", () => {

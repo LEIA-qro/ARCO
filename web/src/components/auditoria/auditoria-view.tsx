@@ -251,7 +251,7 @@ function faltanEntradas(desde: number, hasta: number): string {
 
 /** En las frases se dice "entrada N"; "seq" queda para los rótulos (titular y punto de control), como en el archivo. */
 function porQue({ v, cadena, punto }: RevisionBitacora): string {
-  if (v.ok) return cadena.revisadas ? "Cada entrada corresponde a su hash y apunta al de la anterior." : "La bitácora no tiene entradas.";
+  if (v.estado !== "ruptura") return cadena.revisadas ? "Cada entrada corresponde a su hash y apunta al de la anterior." : "La bitácora no tiene entradas.";
   if (!cadena.ok) {
     const { ruptura: r, faltan, motivo } = cadena;
     const hueco = faltan.length ? faltanEntradas(faltan[0], faltan[faltan.length - 1]) : null;
@@ -268,17 +268,24 @@ function porQue({ v, cadena, punto }: RevisionBitacora): string {
   return `El punto de control registró la entrada ${seq} y la bitácora ya no la tiene.`;
 }
 
+function titular(v: Veredicto, revisadas: number): string {
+  if (v.estado === "ruptura") return `Ruptura en seq ${v.ruptura}`;
+  if (v.estado === "integra") return `Íntegra: seq ${v.primero}–${v.ultimo}`;
+  return revisadas ? `Encadenada: seq ${v.primero}–${v.ultimo}` : "Bitácora vacía";
+}
+
+/** Verde solo si encadena, cada hash cuadra y el punto de control coincide; sin punto de control, color normal. */
 function VeredictoBitacora({ x, titulo }: { x: RevisionBitacora; titulo: string | null }) {
   const { v, cadena, punto } = x;
   const porque = porQue(x);
   return (
-    <div role="status" className={cn("border-l-4 py-1 pl-5", v.ok ? "border-ok" : "border-blocked")}>
+    <div role="status" className={cn("border-l-4 py-1 pl-5", v.estado === "integra" ? "border-ok" : v.estado === "ruptura" ? "border-blocked" : "border-muted-foreground")}>
       {titulo && <p className="text-sm font-medium text-muted-foreground">{titulo}</p>}
-      <p className={cn("text-2xl font-semibold tracking-tight", v.ok ? "text-ok" : "text-blocked")}>{v.ok ? (cadena.revisadas ? `Íntegra: seq ${v.primero}–${v.ultimo}` : "Íntegra: vacía") : `Ruptura en seq ${v.ruptura}`}</p>
+      <p className={cn("text-2xl font-semibold tracking-tight", v.estado === "integra" ? "text-ok" : v.estado === "ruptura" ? "text-blocked" : "text-foreground")}>{titular(v, cadena.revisadas)}</p>
       <p className="mt-1 text-[15px]">{porque}</p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className={cn("mt-1 text-sm", punto ? "text-muted-foreground" : "text-foreground")}>
         {!punto
-          ? "El paquete no trae punto de control."
+          ? "Sin punto de control: no se puede saber si cortaron el final."
           : punto.estado === "coincide"
             ? `Último punto de control: seq ${punto.punto.seq}, coincide${punto.posteriores ? ` (${punto.posteriores} ${punto.posteriores === 1 ? "entrada posterior" : "entradas posteriores"})` : " con la última entrada"}.`
             : `Último punto de control: seq ${punto.punto.seq}, ${punto.estado === "falta" ? "falta en la bitácora" : "con otro hash"}.`}
