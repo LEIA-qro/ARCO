@@ -118,6 +118,12 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider open={open} onOpenChange={setOpen} className="min-h-svh">
+      <a
+        href="#contenido"
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-50 focus-visible:rounded-md focus-visible:bg-background focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Saltar al contenido
+      </a>
       <Sidebar collapsible="icon">
         <SidebarHeader className="h-14 justify-center px-3 py-0">
           <Link
@@ -157,9 +163,10 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
             <IdentidadChip />
           </div>
         </header>
-        <main className="min-w-0 flex-1">
+        {/* SidebarInset ya es el <main> */}
+        <div id="contenido" tabIndex={-1} className="min-w-0 flex-1 outline-none">
           <GuardaVista pathname={pathname}>{children}</GuardaVista>
-        </main>
+        </div>
       </SidebarInset>
       <CommandPalette open={cmd} onOpenChange={setCmd} />
       {/* useSearchParams en un export estático necesita su Suspense; solo este nodo se pinta en el cliente */}
