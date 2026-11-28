@@ -154,7 +154,7 @@ def test_registry_offline_uses_valid_cache_until_expiry(bundle, monkeypatch):
         node.registry.snapshot()
 
 
-def test_expired_node_blocks_queries_and_refresh_recovers(bundle, monkeypatch):
+def test_expired_node_blocks_queries_and_refresh_recovers(bundle, monkeypatch, captcha_exempt):
     from node.app import Node, create_local_app
     doc, _, keys, _, _ = bundle
     node = Node("sejuve")
@@ -169,7 +169,8 @@ def test_expired_node_blocks_queries_and_refresh_recovers(bundle, monkeypatch):
         return httpx.Response(200, content=raw, request=httpx.Request("GET", url))
     monkeypatch.setattr(httpx.AsyncClient, "get", get)
     async def go():
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://local") as client:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://local",
+                                     headers=captcha_exempt(app)) as client:
             blocked = await client.post("/api/verify", json={})
             assert blocked.status_code == 503
             assert blocked.json()["detail"] == "CONFIG_EXPIRED"
