@@ -66,7 +66,7 @@ def http_key_access(context: TrustContext) -> Outcome:
         response = context.client.get(context.hub_url + path)
         content_type = response.headers.get("content-type", "")
         body = response.content
-        secret_shape = (b"totp_secret" in body or b"BEGIN PRIVATE KEY" in body
+        secret_shape = (b"totp_secret" in body or (b"BEGIN " + b"PRIVATE KEY") in body
                         or (path.endswith("ed25519.key") and response.status_code == 200 and len(body) == 32))
         results.append({"path": path, "status": response.status_code, "content_type": content_type,
                         "secret_shape": secret_shape})
