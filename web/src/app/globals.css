@@ -62,8 +62,8 @@
     --brand: #242B57;      /* marino institucional: el color en común con el estado */
     --brand-2: #266FB6;    /* azul medio: enlaces y apoyo */
     --brand-3: #5B95C5;    /* azul claro */
-    --signal: #F2A93B;     /* ámbar: acento propio. Nunca como texto sobre blanco */
-    --signal-ink: #9A5B00; /* ámbar para texto sobre fondo claro */
+    --signal: #5B95C5;     /* azul: acento propio. Nunca como texto sobre blanco */
+    --signal-ink: #266FB6; /* azul para texto sobre fondo claro */
     --ok: #1F7A5C;         /* respuesta firmada / permitido */
     --blocked: #B3261E;    /* consulta bloqueada */
 
@@ -103,7 +103,7 @@
 
 .dark {
     /* Fondo negro neutro a propósito: el azul queda solo en enlaces, foco y líneas de consulta. */
-    --signal-ink: #F2A93B;
+    --signal-ink: #5B95C5;
     --ok: #4CC9A0;
     --blocked: #FF8A80;
 
