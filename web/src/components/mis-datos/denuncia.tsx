@@ -32,6 +32,7 @@ import {
 import { T, fechaLegible } from "@/lib/rastreador/textos";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
 import { copiarTexto } from "./copiar";
+import { TX } from "./textos-extra";
 import { BOTON_PRINCIPAL, BOTON_TEXTO, ENTRADA, TITULO } from "./estilos";
 import { BarraSesion } from "./tus-consultas";
 
@@ -374,11 +375,14 @@ export const AcuseDenunciaVista = forwardRef<HTMLHeadingElement, PropsAcuse>(fun
       <BarraSesion curpMascara={curpMascara} onSalir={onSalir} />
 
       <div className="flex flex-col gap-3">
-        <span className="grid size-11 place-items-center rounded-full bg-secondary text-ok" aria-hidden="true">
-          <Check className="size-5" />
-        </span>
+        {/* la palomita verde confirma un registro real; en demo no se registró nada */}
+        {!a.simulada && (
+          <span className="grid size-11 place-items-center rounded-full bg-secondary text-ok" aria-hidden="true">
+            <Check className="size-5" />
+          </span>
+        )}
         <h1 ref={tituloRef} tabIndex={-1} className={TITULO}>
-          {T.acuseTitulo}
+          {a.simulada ? TX.acuseTituloPrueba : T.acuseTitulo}
         </h1>
       </div>
 
