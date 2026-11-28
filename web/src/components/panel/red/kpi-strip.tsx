@@ -3,8 +3,10 @@ import { animate, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef } from "react";
 import { countEvents } from "@/lib/arco/derive";
 import type { HubEvent } from "@/lib/arco/types";
+import { nodeLabel } from "@/lib/arco/labels";
 import { ease } from "@/lib/motion";
 import { usePanelState } from "../lib/panel-state";
+import { useFirmaReal } from "./tx-list";
 
 /** Cifra que sube hasta su valor y late una vez cuando cambia. */
 function Figure({ value, tone }: { value: number; tone?: "blocked" | "ok" }) {
@@ -39,19 +41,20 @@ export function KpiStrip({ events, from, className }: { events: readonly HubEven
   const scoped = useMemo(() => events.filter((e) => e.ts >= since), [events, since]);
   const c = useMemo(() => countEvents(scoped), [scoped]);
   const alteraciones = new Set(s.chainChecks.filter((x) => !x.ok && x.at / 1000 >= since).map((x) => x.breakAt)).size;
-  const items: { label: string; value: number; tone?: "blocked"; note?: string }[] = [
-    // por diseño SEJUVE nunca recibe el documento ni el dato fuente; lo que sí recibe (un sí/no
-    // firmado por requisito) también es dato personal (BLUEPRINT §2.Q5), por eso se cuenta aparte
-    { label: "Documentos o datos fuente recibidos por SEJUVE", value: 0 },
-    { label: "Sí/no firmados recibidos", value: c.permitidas },
+  const firma = useFirmaReal();
+  // quién preguntó, de los propios eventos (hoy solo SEJUVE es solicitante)
+  const solicitantes = [...new Set(scoped.filter((e) => e.kind === "query_out").map((e) => nodeLabel(e.node)))];
+  const quien = solicitantes.length === 1 ? ` por ${solicitantes[0]}` : "";
+  const items: { label: string; value: number; tone?: "blocked" }[] = [
+    { label: `Sí/no ${firma ? "firmados " : ""}recibidos${quien}`, value: c.permitidas },
     { label: "Consultas bloqueadas", value: c.bloqueadas, tone: "blocked" },
     { label: "Alteraciones detectadas", value: alteraciones, tone: "blocked" },
   ];
   return (
-    <dl className={`grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:flex lg:flex-wrap lg:gap-0 ${className ?? ""}`} aria-live="polite">
+    <dl className={`grid grid-cols-3 gap-x-6 gap-y-3 lg:flex lg:flex-wrap lg:gap-0 ${className ?? ""}`} aria-live="polite">
       {items.map((it, i) => (
-        <div key={it.label} className={`min-w-0 lg:pr-8 ${i ? "lg:border-l lg:pl-6" : ""}`}>
-          <dt className="min-h-[2.5em] max-w-[24ch] text-[13px] leading-tight text-muted-foreground">{it.label}</dt>
+        <div key={i} className={`min-w-0 lg:pr-8 ${i ? "lg:border-l lg:pl-6" : ""}`}>
+          <dt className="min-h-[2.5em] max-w-[24ch] text-[clamp(13px,0.9vw,17px)] leading-tight text-muted-foreground">{it.label}</dt>
           <dd className="mt-1.5">
             <Figure value={it.value} tone={it.tone} />
           </dd>

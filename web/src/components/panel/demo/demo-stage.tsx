@@ -7,30 +7,31 @@
  */
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { ArcoLockup } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { newFolio } from "@/lib/arco/client";
+import { reasonLabel } from "@/lib/arco/labels";
 import { MOCK_APPLICANTS } from "@/lib/arco/mock";
 import { ease } from "@/lib/motion";
 import { PURPOSE, unauthorizedPredial, VerifyFailed } from "../lib/api";
-import { EvidencePanel, IsoControlList, useEvidence, type EvidenceController } from "../evidencia/evidence";
+import { EvidencePanel, useEvidence, type EvidenceController } from "../evidencia/evidence";
 import { IntegrityPanel, useIntegrity, type IntegrityController } from "../integridad/integrity";
 import { tamperDelete } from "../lib/ledger";
 import { usePanelEvents, usePanelHubStatus, useQueryParam } from "../lib/hooks";
-import { actuarComo } from "@/lib/sesion/sesion";
+import { actuarComo, useSesion } from "@/lib/sesion/sesion";
 import { resetDemoSession, usePanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
 import { Partitura } from "../partitura/partitura";
 import { KpiStrip } from "../red/kpi-strip";
-import { MetaSign } from "../red/red-view";
+import { Desfase } from "../shell/desfase";
 import { useVerify, type VerifyController } from "../verificar/use-verify";
 import { VerifyForm, VerifyResult } from "../verificar/verify-view";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-type Who = "nadie" | "operadora" | "cliente" | "dpo";
+type Who = "nadie" | "operadora" | "ciberseguridad" | "dpo";
 
 interface StepDef {
   caption: string;
@@ -39,9 +40,9 @@ interface StepDef {
 }
 
 const STEPS: StepDef[] = [
-  { caption: "Cuatro dependencias corriendo en nuestras laptops, sin internet.", who: "nadie" },
+  { caption: "Cuatro dependencias, sin internet.", who: "nadie" },
   { caption: "Una joven pide el apoyo. SEJUVE verifica sin pedirle documentos.", who: "operadora" },
-  { caption: "Un funcionario curioso pregunta a Finanzas si esta persona debe predial.", who: "cliente" },
+  { caption: "Un funcionario curioso pregunta a Finanzas si esta persona debe predial.", who: "ciberseguridad" },
   { caption: "Alguien borra ese registro directamente en la base.", who: "dpo" },
   { caption: "Cada consulta deja evidencia ISO 27001, exportable con un botón.", who: "dpo" },
   { caption: "ARCO: verificar sin copiar.", who: "nadie" },
@@ -67,7 +68,6 @@ export function DemoStage() {
   const [caption, setCaption] = useState(STEPS[0].caption);
   const [attack, setAttack] = useState<Attack>({ status: "listo" });
   const [tampered, setTampered] = useState<number | null>(null);
-  const [preflight, setPreflight] = useState<null | "revisando" | "ok">(null);
   const [focus, setFocus] = useState<string[] | null>(null);
   // el escenario muestra solo lo de esta sesión: antes de correr, la partitura está quieta
   const [mountedAt] = useState(() => Date.now());
@@ -124,7 +124,7 @@ export function DemoStage() {
       setCaption(STEPS[i].caption);
       const who = STEPS[i].who;
       if (who === "operadora") actuarComo("operador");
-      else if (who === "cliente") actuarComo("operador", "Cliente alterado");
+      else if (who === "ciberseguridad") actuarComo("ciberseguridad", "Ciberseguridad · simula un cliente alterado de SEJUVE");
       else if (who === "dpo") actuarComo("dpo");
 
       if (i === 1) {
@@ -167,9 +167,6 @@ export function DemoStage() {
     setRunning(true);
     setPaused(false);
     ctl.current.paused = false;
-    setPreflight("revisando");
-    await sleep(ctl.current.target > 0 ? 50 : 900);
-    setPreflight("ok");
     resetDemoSession();
     setTampered(null);
     setAttack({ status: "listo" });
@@ -198,7 +195,6 @@ export function DemoStage() {
     ctl.current.paused = false;
     setStep(0);
     setCaption(STEPS[0].caption);
-    setPreflight(null);
     setAttack({ status: "listo" });
     setTampered(null);
     setFocus(null);
@@ -246,7 +242,7 @@ export function DemoStage() {
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-5 md:px-6">
             <AnimatePresence mode="wait">
               <motion.div key={step} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.35, ease: ease.out }}>
-                {step === 0 && <Intro preflight={preflight} />}
+                {step === 0 && <Intro />}
                 {step === 1 && <StageVerify c={verify} />}
                 {step === 2 && <AttackPane a={attack} onFire={() => void doAttack()} />}
                 {step === 3 && <StageIntegrity c={integ} tampered={tampered} />}
@@ -257,10 +253,7 @@ export function DemoStage() {
           </div>
         </section>
         <section aria-label="Partitura de custodia" className="relative flex min-h-[360px] min-w-0 flex-1 flex-col">
-          <div className="px-4 pt-3 pb-1">
-            <MetaSign />
-          </div>
-          <Partitura events={stageEvents} windowS={step === LAST ? 150 : 45} focus={focus} breaks={breaks} className="min-h-0 flex-1 px-2 pb-1" />
+          <Partitura events={stageEvents} windowS={step === LAST ? 150 : 45} focus={focus} breaks={breaks} className="min-h-0 flex-1 px-2 pt-3 pb-1" />
         </section>
       </div>
       <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t bg-background px-5 py-3 md:px-8">
@@ -305,7 +298,7 @@ function RoleHeader({ who }: { who: Who }) {
   const t: Record<Who, { name: string; tag?: string }> = {
     nadie: { name: "" },
     operadora: { name: "Operadora · SEJUVE" },
-    cliente: { name: "Cliente alterado · SEJUVE", tag: "Intento" },
+    ciberseguridad: { name: "Ciberseguridad · prueba guionizada", tag: "Intento" },
     dpo: { name: "DPO · SEJUVE" },
   };
   const x = t[who];
@@ -317,22 +310,18 @@ function RoleHeader({ who }: { who: Who }) {
   );
 }
 
-function Intro({ preflight }: { preflight: null | "revisando" | "ok" }) {
+/** Paso 0: solo el estado real de lo que va a correr. */
+function Intro() {
   const st = usePanelHubStatus();
+  const sesion = useSesion();
   const mock = getPanelStore().source === "mock";
-  const items = ["SEJUVE", "Registro Civil", "CEA", "Finanzas", "Hub (observador)"];
+  const conectado = st.state === "abierto";
   return (
-    <div className="space-y-6 pt-2">
-      <p className="text-[clamp(1.5rem,2.2vw,2.25rem)] leading-tight font-semibold tracking-tight">Cada dependencia es un carril. El dato no sale del suyo.</p>
-      <ul className="space-y-1.5">
-        {items.map((n) => (
-          <li key={n} className="flex items-center gap-2.5 text-[17px]">
-            {preflight === "ok" || (preflight === null && (mock || st.state === "abierto")) ? <Check className="size-5 text-ok" /> : <span className="size-5 rounded-full border border-border" />}
-            {n}
-            {!mock && n.startsWith("Hub") && <span className="font-mono text-xs text-muted-foreground">{st.state}</span>}
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-3 pt-2" role="status">
+      <p className="text-[clamp(1.5rem,2.2vw,2.25rem)] leading-tight font-semibold tracking-tight">
+        {mock ? "Simulación" : conectado ? "Hub: conectado" : "Hub: sin conexión"}
+      </p>
+      {!mock && <p className="text-[17px]">{sesion?.rol === "operador" && sesion.token ? "Con sesión de operador." : "Sin sesión de operador."}</p>}
     </div>
   );
 }
@@ -354,8 +343,6 @@ function AttackPane({ a, onFire }: { a: Attack; onFire: () => void }) {
         <dd className="font-semibold">Finanzas</dd>
         <dt className="text-muted-foreground">Pregunta</dt>
         <dd>¿Esta persona debe predial?</dd>
-        <dt className="text-muted-foreground">Recibiría</dt>
-        <dd>la CURP, cifrada</dd>
         <dt className="text-muted-foreground">Finalidad</dt>
         <dd>Juventudes 2026 (sin política con Finanzas)</dd>
       </dl>
@@ -368,11 +355,12 @@ function AttackPane({ a, onFire }: { a: Attack; onFire: () => void }) {
             <span className="block h-2.5 w-8 rounded-[1px] bg-blocked" aria-hidden />
             Consulta rechazada
           </p>
-          <p className="mt-2 text-[17px] font-medium">Finanzas no la contestó: no hay fundamento legal.</p>
+          <p className="mt-2 text-[17px] font-medium">Finanzas no la contestó: {reasonLabel(a.code).toLowerCase()}.</p>
           <p className="mt-1 text-[15px] text-muted-foreground">Quedó en las bitácoras de SEJUVE y Finanzas.</p>
         </motion.div>
       )}
       {a.status === "error" && <p className="text-blocked">No se pudo enviar: {a.message}</p>}
+      {getPanelStore().source === "hub" && <Desfase id="ataque-rol" />}
     </div>
   );
 }
@@ -382,7 +370,7 @@ function StageIntegrity({ c, tampered }: { c: IntegrityController; tampered: num
     <div className="space-y-5">
       {tampered !== null ? (
         <p className="border-l-4 border-signal py-1 pl-4 text-[15px]">
-          Se borró la entrada <span className="font-mono font-semibold">seq {tampered}</span> directo en la base. Sin evento: el mapa no cambia.
+          Se borró la entrada <span className="font-mono font-semibold">seq {tampered}</span> directo en la base.
         </p>
       ) : null}
       <IntegrityPanel c={c} compact />
@@ -391,16 +379,7 @@ function StageIntegrity({ c, tampered }: { c: IntegrityController; tampered: num
 }
 
 function StageEvidence({ c }: { c: EvidenceController }) {
-  const events = usePanelEvents();
-  return (
-    <div className="space-y-5">
-      <div>
-        <h3 className="mb-1 text-[15px] font-semibold">Controles con evidencia</h3>
-        <IsoControlList events={events} limit={6} />
-      </div>
-      <EvidencePanel c={c} compact />
-    </div>
-  );
+  return <EvidencePanel c={c} compact />;
 }
 
 function Closing() {
@@ -408,12 +387,6 @@ function Closing() {
     <div className="space-y-6 pt-4">
       <ArcoLockup className="h-20 w-auto text-brand dark:text-foreground" />
       <p className="text-[clamp(2rem,3vw,3rem)] leading-[1.05] font-semibold tracking-tight">Verificar sin copiar.</p>
-      <ul className="space-y-2 text-[17px]">
-        <li>El dato se quedó en su carril.</li>
-        <li>Lo que no tenía fundamento se bloqueó y quedó en dos bitácoras.</li>
-        <li>El registro borrado se detectó.</li>
-        <li>La evidencia sale con un botón. Software libre.</li>
-      </ul>
     </div>
   );
 }

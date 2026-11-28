@@ -1,0 +1,273 @@
+"use client";
+/**
+ * Auditoría (R8): una sola tarea. Cargar el paquete de evidencia y revisarlo aquí, en el navegador,
+ * sin red: SHA-256 del zip y de cada archivo, encadenado de cada bitácora y el último punto de
+ * control contra la bitácora. De las filas solo se leen `seq`, `prev` y `hash`.
+ */
+import { usePathname } from "next/navigation";
+import { useCallback, useId, useRef, useState } from "react";
+import { Check, Copy, FileArchive, LogOut, X } from "lucide-react";
+import { ArcoGlyph } from "@/components/brand/logo";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { sha256 } from "@/components/panel/lib/sha256";
+import { clearPanelSession } from "@/components/panel/lib/panel-state";
+import { GuardaVista } from "@/components/panel/shell/guarda";
+import { IdentidadChip } from "@/components/panel/shell/identidad";
+import { nodeLabel } from "@/lib/arco/labels";
+import { PaqueteInvalido, bitacorasDe, compararPunto, puntosDe, ultimoPunto, veredicto, verificarEncadenado, type Bitacora, type ResultadoCadena, type ResultadoPunto, type Veredicto } from "@/lib/auditoria/cadena";
+import { ZipInvalido, leerZip } from "@/lib/auditoria/unzip";
+import { cerrarSesion, useSesion } from "@/lib/sesion/sesion";
+import { cn } from "@/lib/utils";
+
+// ---------------------------------------------------------------- marco
+
+/** Encabezado propio, sin el shell del funcionario: marca, identidad y Salir. La guarda decide quién entra. */
+export function AuditoriaMarco({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const sesion = useSesion();
+  return (
+    <div className="flex min-h-dvh flex-col bg-background text-[16px] text-foreground">
+      <header className="border-b border-border">
+        <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-3 px-4 sm:px-6">
+          <ArcoGlyph className="size-8 shrink-0 text-brand dark:text-foreground" />
+          <span className="text-[17px] font-semibold tracking-[-0.01em]">Auditoría</span>
+          {sesion && (
+            <div className="ml-auto flex min-w-0 items-center gap-1.5">
+              <IdentidadChip />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-1.5"
+                onClick={() => {
+                  clearPanelSession();
+                  void cerrarSesion();
+                }}
+              >
+                <LogOut className="size-4" aria-hidden />
+                <span className="max-sm:sr-only">Salir</span>
+              </Button>
+            </div>
+          )}
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-8 pb-16 sm:px-6 sm:pt-12">
+        <GuardaVista pathname={pathname}>{children}</GuardaVista>
+      </main>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- revisión
+
+interface RevisionBitacora {
+  b: Bitacora;
+  cadena: ResultadoCadena;
+  punto: ResultadoPunto | null;
+  v: Veredicto;
+}
+
+interface Revision {
+  nombre: string;
+  bytes: number;
+  zipSha: string;
+  archivos: { name: string; sha: string; bytes: number }[];
+  bitacoras: RevisionBitacora[];
+}
+
+async function revisar(f: File): Promise<Revision> {
+  const buf = new Uint8Array(await f.arrayBuffer());
+  const archivos = await leerZip(buf);
+  const bitacoras = bitacorasDe(archivos);
+  const puntos = puntosDe(archivos);
+  return {
+    nombre: f.name,
+    bytes: buf.length,
+    zipSha: sha256(buf),
+    archivos: archivos.map((a) => ({ name: a.name, sha: sha256(a.data), bytes: a.data.length })),
+    bitacoras: bitacoras.map((b) => {
+      const cadena = verificarEncadenado(b.entradas);
+      const p = ultimoPunto(b, puntos, bitacoras.length === 1);
+      const punto = p ? compararPunto(b.entradas, p) : null;
+      return { b, cadena, punto, v: veredicto(cadena, punto) };
+    }),
+  };
+}
+
+const kb = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`);
+const normalizarSha = (s: string) => s.trim().toLowerCase().replace(/^sha-?256:\s*/, "").replace(/\s+/g, "");
+
+export function AuditoriaView() {
+  const [estado, setEstado] = useState<"vacio" | "leyendo" | "listo" | "error">("vacio");
+  const [rev, setRev] = useState<Revision | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [arrastre, setArrastre] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const turno = useRef(0);
+
+  const cargar = useCallback(async (f: File | undefined) => {
+    if (!f) return;
+    const t = ++turno.current;
+    setEstado("leyendo");
+    setError(null);
+    setRev(null);
+    try {
+      const r = await revisar(f);
+      if (t !== turno.current) return;
+      setRev(r);
+      setEstado("listo");
+    } catch (e) {
+      if (t !== turno.current) return;
+      setError(e instanceof ZipInvalido || e instanceof PaqueteInvalido ? e.message : "No se pudo leer el archivo.");
+      setEstado("error");
+    } finally {
+      if (input.current) input.current.value = "";
+    }
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-7">
+      <div className="space-y-3">
+        <h1 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.022em] sm:text-[2rem]">Verifica un paquete de evidencia</h1>
+        <p className="border-l-2 border-border pl-3 text-sm leading-snug text-muted-foreground">El verificador oficial es verify.py; aquí se revisa el encadenado, no las firmas.</p>
+      </div>
+
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setArrastre(true);
+        }}
+        onDragLeave={() => setArrastre(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setArrastre(false);
+          void cargar(e.dataTransfer.files[0]);
+        }}
+        className={cn("flex flex-col items-stretch gap-3 rounded-xl border border-dashed p-5 transition-colors sm:flex-row sm:items-center", arrastre && "border-foreground bg-muted")}
+      >
+        <input ref={input} id="paquete" type="file" accept=".zip,application/zip" className="sr-only" onChange={(e) => void cargar(e.target.files?.[0])} />
+        <Button size="lg" className="h-12 px-6 text-base font-semibold" onClick={() => input.current?.click()} disabled={estado === "leyendo"}>
+          {estado === "leyendo" ? <Spinner /> : <FileArchive />}
+          {rev ? "Cargar otro paquete" : "Cargar paquete"}
+        </Button>
+        <p className="text-[15px] text-muted-foreground">
+          {estado === "leyendo" ? "Leyendo…" : rev ? (
+            <>
+              <span className="font-mono text-foreground">{rev.nombre}</span> · {kb(rev.bytes)}
+            </>
+          ) : (
+            "o arrastra aquí el .zip. Se lee en este navegador; no se envía."
+          )}
+        </p>
+      </div>
+
+      {estado === "error" && error && (
+        <p role="alert" className="border-l-4 border-blocked py-1 pl-4 text-[15px]">
+          <span className="font-semibold text-blocked">No se pudo revisar.</span> {error}
+        </p>
+      )}
+
+      {rev && <Resultado rev={rev} />}
+    </div>
+  );
+}
+
+function Resultado({ rev }: { rev: Revision }) {
+  const varias = rev.bitacoras.length > 1;
+  return (
+    <div className="flex flex-col gap-8">
+      <section aria-label="Cadena" className="flex flex-col gap-4">
+        {rev.bitacoras.map((x) => (
+          <VeredictoBitacora key={x.b.archivo} x={x} titulo={varias ? (x.b.nodo ? nodeLabel(x.b.nodo) : x.b.archivo) : null} />
+        ))}
+      </section>
+      <ShaZip sha={rev.zipSha} />
+      <section aria-label="Archivos del paquete">
+        <h2 className="mb-2 text-[15px] font-semibold">
+          Archivos <span className="font-normal text-muted-foreground">· {rev.archivos.length}</span>
+        </h2>
+        <ul className="divide-y border-y">
+          {rev.archivos.map((a) => (
+            <li key={a.name} className="grid gap-x-4 gap-y-0.5 py-2 sm:grid-cols-[minmax(0,15rem)_1fr]">
+              <span className="truncate font-mono text-sm font-medium" title={a.name}>
+                {a.name}
+              </span>
+              <span className="font-mono text-[11px] break-all text-muted-foreground sm:self-center">{a.sha}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function VeredictoBitacora({ x, titulo }: { x: RevisionBitacora; titulo: string | null }) {
+  const { v, cadena, punto } = x;
+  let porque: string;
+  if (v.ok) porque = cadena.revisadas ? "Cada entrada apunta al hash de la anterior." : "La bitácora no tiene entradas.";
+  else if (v.por === "cadena" && !cadena.ok)
+    porque =
+      cadena.motivo === "orden"
+        ? `El seq ${cadena.ruptura} está repetido o fuera de orden.`
+        : `${cadena.faltan.length ? `Falta la entrada ${cadena.faltan.join(", ")}: ` : ""}la ${cadena.ruptura} no apunta al hash de la anterior.`;
+  else porque = punto?.estado === "distinto" ? `La entrada ${punto.punto.seq} tiene otro hash que el del punto de control.` : `El punto de control registró la seq ${punto?.punto.seq} y la bitácora ya no la tiene.`;
+  return (
+    <div role="status" className={cn("border-l-4 py-1 pl-5", v.ok ? "border-ok" : "border-blocked")}>
+      {titulo && <p className="text-sm font-medium text-muted-foreground">{titulo}</p>}
+      <p className={cn("text-2xl font-semibold tracking-tight", v.ok ? "text-ok" : "text-blocked")}>{v.ok ? (cadena.revisadas ? `Íntegra: seq ${v.primero}–${v.ultimo}` : "Íntegra: vacía") : `Ruptura en seq ${v.ruptura}`}</p>
+      <p className="mt-1 text-[15px]">{porque}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {!punto
+          ? "El paquete no trae punto de control."
+          : punto.estado === "coincide"
+            ? `Último punto de control: seq ${punto.punto.seq}, coincide${punto.posteriores ? ` (${punto.posteriores} ${punto.posteriores === 1 ? "entrada posterior" : "entradas posteriores"})` : " con la última entrada"}.`
+            : `Último punto de control: seq ${punto.punto.seq}, no coincide.`}
+      </p>
+    </div>
+  );
+}
+
+function ShaZip({ sha }: { sha: string }) {
+  const id = useId();
+  const [dado, setDado] = useState("");
+  const [copiado, setCopiado] = useState(false);
+  const esperado = normalizarSha(dado);
+  const coincide = esperado ? esperado === sha : null;
+  return (
+    <section aria-label="SHA-256 del paquete" className="flex flex-col gap-4">
+      <div>
+        <h2 className="mb-1 text-[15px] font-semibold">SHA-256 del paquete</h2>
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 font-mono text-[13px] break-all">{sha}</p>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label="Copiar el SHA-256"
+            onClick={() => {
+              void navigator.clipboard?.writeText(sha).then(() => {
+                setCopiado(true);
+                setTimeout(() => setCopiado(false), 1600);
+              });
+            }}
+          >
+            {copiado ? <Check /> : <Copy />}
+          </Button>
+        </div>
+      </div>
+      <Field>
+        <FieldLabel htmlFor={id} className="text-[15px] font-medium">
+          SHA-256 que te dieron <span className="font-normal text-muted-foreground">(opcional)</span>
+        </FieldLabel>
+        <Input id={id} value={dado} onChange={(e) => setDado(e.target.value)} spellCheck={false} autoComplete="off" className="h-11 font-mono text-[13px]" placeholder="64 caracteres hexadecimales" />
+        {coincide !== null && (
+          <p role="status" className={cn("flex items-center gap-1.5 text-[15px] font-medium", coincide ? "text-ok" : "text-blocked")}>
+            {coincide ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
+            {coincide ? "Coincide" : "No coincide"}
+          </p>
+        )}
+      </Field>
+    </section>
+  );
+}
