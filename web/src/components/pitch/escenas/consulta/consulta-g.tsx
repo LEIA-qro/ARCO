@@ -13,7 +13,8 @@
  *   5 · consulta a la Secretaría de Finanzas, fuera del trámite: bloqueada por política
  *   6 · corte a `/mis-datos/`: así lo ve la persona. Una sola incidencia, grande: el intento bloqueado
  *       (aquí la página va más grande que en el producto y sin lo que no es la incidencia)
- *   7 · se abre esa consulta: el detalle real con su botón «Denunciar esta consulta» a la vista
+ *       con el perfil de la persona; el cursor despliega la tarjeta y aparece «Denunciar esta consulta»
+ *   7 · clic en «Denunciar esta consulta»: el formulario real de denuncia
  *
  * La página del panel es una captura de la app en una ventana de 1280×720 (escala 1.5), montada con
  * el arnés `panel-real`. Todo lo que se lee es del producto: del pitch solo es el cursor. No hay texto
@@ -36,7 +37,7 @@ import { LIENZO, type Region } from "../../lienzo";
 import { Camara, CursorFantasma, Rotulo, entreRegiones, escrito, type Parada } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
 import { CODIGO_PRUEBA, HALO_MAPA, LoginReal, USUARIO_PRUEBA, type FaseAcceso, type FocoAcceso, type PuntosAcceso } from "../acceso-real";
-import { ALTO_MIS_DATOS, ANILLO, CuerpoDetalleBloqueada, CuerpoMisDatos, ESCALA_DENUNCIA, SOLO_DENUNCIA, ESCALA_INCIDENCIA, SOLO_INCIDENCIA, CuerpoVerificar, PaginaReal, SEL_VERIFICAR, SESION_FUNCIONARIA, TRAMITE, controladorGuion, useConsultasDeLaPersona, usePuntos, type CajaPunto } from "../panel-real";
+import { ALTO_MIS_DATOS, ANILLO, CuerpoDenuncia, CuerpoIncidencia, CuerpoVerificar, ESCALA_INCIDENCIA, INCIDENCIA_ABIERTA, PaginaReal, SEL_MIS_DATOS, SEL_VERIFICAR, SESION_FUNCIONARIA, SOLO_FORMULARIO, SOLO_INCIDENCIA, TRAMITE, controladorGuion, useConsultasDeLaPersona, usePuntos, type CajaPunto } from "../panel-real";
 import { Capa } from "./comun";
 
 const BEATS = [
@@ -46,8 +47,8 @@ const BEATS = [
   { dur: 4.6, hold: 3 }, //    3 · teclea folio, CURP y cuenta
   { dur: 3.2, hold: 9 }, //    4 · «Verificar»; llegan los dos sí
   { dur: 3.0, hold: 15 }, //   5 · plano completo; Finanzas: bloqueada
-  { dur: 1.4, hold: 2.0 }, //  6 · /mis-datos/: quién consultó (una incidencia, grande)
-  { dur: 0.8, hold: 2.7 }, //  7 · su detalle: la acción real de denunciar
+  { dur: 2.6, hold: 1.6 }, //  6 · /mis-datos/: quién consultó (una incidencia); la tarjeta se despliega
+  { dur: 1.2, hold: 1.5 }, //  7 · clic en «Denunciar esta consulta»: el formulario real de denuncia
 ] as const;
 /** índice de cada beat */
 const B = { acceso: 0, entra: 1, dentro: 2, teclea: 3, verifica: 4, finanzas: 5, misDatos: 6, denuncia: 7 } as const;
@@ -224,6 +225,28 @@ function ruta(p: Partial<Record<keyof typeof SEL_VERIFICAR, CajaPunto>>): Parada
   ];
 }
 
+// ---------------------------------------------------------------- el cierre en «Mis datos» (beats 6 y 7)
+
+/** segundos del beat 6 (la tarjeta) y del 7 (la denuncia) */
+const D = { abre: 1.5, abierta: 2.1, denunciar: 0.4, seVa: [0.5, 0.9], llega: [0.6, 1.0] } as const;
+const abreTarjeta = (c: Cuadro) => c.rampa(B.misDatos, D.abre, D.abierta, "inOut");
+/** el cursor del cierre corre sobre el tiempo de animación de los beats 6 y 7 */
+const tCierre = (c: Cuadro) => c.en(B.misDatos) + c.en(B.denuncia);
+
+function rutaCierre(p: Partial<Record<keyof typeof SEL_MIS_DATOS, CajaPunto>>): Parada[] {
+  const fila = p.fila ? { x: p.fila.x + p.fila.w * 0.36, y: p.fila.y + 30 } : FUERA;
+  const boton = p.denunciar ? { x: p.denunciar.x + p.denunciar.w * 0.2, y: p.denunciar.y + 14 } : fila;
+  const t7 = BEATS[B.misDatos].dur;
+  return [
+    { x: 1700, y: 1180, t: 0.8 },
+    { ...fila, t: D.abre - 0.1 },
+    { ...fila, t: D.abre, clic: true },
+    { ...fila, t: t7 },
+    { ...boton, t: t7 + D.denunciar - 0.05 },
+    { ...boton, t: t7 + D.denunciar, clic: true },
+  ];
+}
+
 // ---------------------------------------------------------------- escena
 
 function ConsultaG() {
@@ -253,6 +276,9 @@ function ConsultaG() {
   // la página del ciudadano se monta cuando se acerca su turno (y con `?t=` desde el principio si toca)
   const consultas = useConsultasDeLaPersona();
   const conMisDatos = beat >= B.finanzas;
+  const abierta = useDiscreto((q) => q.p(B.misDatos) > 0 && q.en(B.misDatos) >= D.abre);
+  const puntosCierre = usePuntos("mis-datos", SEL_MIS_DATOS, [conMisDatos, consultas.length, abierta, beat]);
+  const paradasCierre = useMemo(() => rutaCierre(puntosCierre), [puntosCierre]);
   // el acceso (y su mapa en WebGL) se desmonta en cuanto el panel ya está a la vista
   const conAcceso = beat <= B.dentro;
 
@@ -273,16 +299,17 @@ function ConsultaG() {
       )}
       {conMisDatos && (
         <Capa o={(q) => q.rampa(B.misDatos, T.corte[0] + 0.15, T.corte[1], "inOut")}>
-          {/* plano completo y quieto: el encabezado real («Mis datos») dice de quién es la pantalla */}
-          <Capa o={(q) => 1 - q.rampa(B.denuncia, 0.1, 0.5, "inOut")}>
-            <PaginaReal nombre="mis-datos" ruta="/mis-datos" sesion={null} marco="libre" escala={ESCALA_INCIDENCIA} className={`${ALTO_MIS_DATOS} ${SOLO_INCIDENCIA}`}>
-              <CuerpoMisDatos consultas={consultas} soloBloqueada />
+          {/* la lista con la única incidencia y el perfil; la tarjeta se despliega en su sitio */}
+          <Capa o={(q) => 1 - q.rampa(B.denuncia, D.seVa[0], D.seVa[1], "inOut")}>
+            <PaginaReal nombre="mis-datos" ruta="/mis-datos" sesion={null} marco="libre" escala={ESCALA_INCIDENCIA} className={`${ALTO_MIS_DATOS} ${SOLO_INCIDENCIA} ${abierta ? INCIDENCIA_ABIERTA : ""}`}>
+              <CuerpoIncidencia consultas={consultas} abre={abreTarjeta} />
             </PaginaReal>
+            <CursorFantasma ruta={paradasCierre} tiempo={tCierre} />
           </Capa>
-          {/* la fila se abre: el detalle real, con el mismo encabezado en su sitio */}
-          <Capa o={(q) => q.rampa(B.denuncia, 0.3, 0.7, "inOut")}>
-            <PaginaReal nombre="mis-datos-detalle" ruta="/mis-datos" sesion={null} marco="libre" escala={ESCALA_DENUNCIA} className={`${ALTO_MIS_DATOS} ${SOLO_DENUNCIA}`}>
-              <CuerpoDetalleBloqueada consultas={consultas} />
+          {/* «Denunciar esta consulta» lleva aquí en el producto: el formulario real, sin llenar */}
+          <Capa o={(q) => q.rampa(B.denuncia, D.llega[0], D.llega[1], "inOut")}>
+            <PaginaReal nombre="mis-datos-denuncia" ruta="/mis-datos" sesion={null} marco="libre" escala={ESCALA_INCIDENCIA} className={`${ALTO_MIS_DATOS} ${SOLO_FORMULARIO}`}>
+              <CuerpoDenuncia consultas={consultas} />
             </PaginaReal>
           </Capa>
         </Capa>

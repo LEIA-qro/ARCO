@@ -356,7 +356,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
     );
     // quién la bloqueó, como las confirmadas dicen quién confirmó; la razón lleva el peso
     title = `Bloqueada por ${name}`;
-    body = <p className="text-xl leading-snug font-semibold text-balance">{o.code === "FOLIO_SUBJECT_MISMATCH" ? "Ese folio ya está asociado a otra persona." : "No hay fundamento legal para esa pregunta."}</p>;
+    body = <p className="text-xl leading-snug font-semibold text-balance">{o.code === "FOLIO_SUBJECT_MISMATCH" ? "Ese folio ya está asociado a otra persona." : "No hay fundamento legal para esa consulta."}</p>;
   } else if (o?.status === "skipped") {
     icon = (
       <StatusIcon tone="gray">
