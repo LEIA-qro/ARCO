@@ -114,7 +114,7 @@
           "id": "que-es-c",
           "nombre": "El conector",
           "tipo": "hibrida",
-          "se_ve": "Un plano: Registro Civil es un recinto con su sistema y sus expedientes dentro; el conector de ARCO se monta sobre la frontera y lee el sistema (solo lectura). Entra una pregunta de SEJUVE, sale un sí firmado; los expedientes no cruzan.",
+          "se_ve": "Un plano: Registro Civil es un recinto con su sistema y sus expedientes dentro; el conector de ARCO se monta sobre la frontera y lee el sistema (solo lectura). Entra una pregunta de SEJUVE, sale un sí firmado; los expedientes no cruzan. Dos vueltas: la edad con Registro Civil y la residencia con CEA.",
           "recomendada": false
         },
         {
