@@ -24,6 +24,7 @@ import { RelojPresentacion, type RelojCompartido } from "../motor/presentacion";
 import { abrirCanal, type EstadoPitch } from "./canal";
 import { CRUCE_MS, crearControl, leerArranque, type Arranque, type Control, type Papel } from "./control";
 import { LimiteEscena } from "./limite";
+import { BotonPantallaCompleta } from "./pantalla-completa";
 import { enAnexo, ESCENAS_PITCH, RECORRIDO } from "./secuencia";
 import { AVANZA, RETROCEDE, alternarPantallaCompleta } from "./teclas";
 import { useTemaPitch } from "./tema";
@@ -256,6 +257,7 @@ function Escenario({ arranque }: { arranque: Arranque }) {
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               Salir
             </Link>
+            <BotonPantallaCompleta />
             <div
               ref={indicador}
               aria-live="off"
