@@ -333,6 +333,27 @@
           "tipo": "datos",
           "se_ve": "Una balanza o dos columnas: «USD 2.76 M» de un lado y «0 copias» del otro.",
           "recomendada": false
+        },
+        {
+          "id": "valor-g",
+          "nombre": "La superficie se encoge",
+          "tipo": "datos",
+          "se_ve": "Una franja de tinta cubre las cuatro dependencias que guardan el expediente; se retira una a una hasta quedar sobre la dueña, y entra «USD 2.76 M» por brecha.",
+          "recomendada": false
+        },
+        {
+          "id": "valor-h",
+          "nombre": "La cifra y lo que cuelga",
+          "tipo": "datos",
+          "se_ve": "«USD 2.76 M» fija y enorme; de ella cuelgan cuatro copias del expediente; con ARCO se sueltan tres y el contador baja de 4 a 1.",
+          "recomendada": false
+        },
+        {
+          "id": "valor-i",
+          "nombre": "Hoy y con ARCO",
+          "tipo": "datos",
+          "se_ve": "Las mismas cuatro dependencias al centro: a la izquierda las cuatro guardan el expediente (4); a la derecha solo la dueña y las demás tienen la respuesta firmada (1). Arriba, «USD 2.76 M» por brecha.",
+          "recomendada": false
         }
       ]
     },
