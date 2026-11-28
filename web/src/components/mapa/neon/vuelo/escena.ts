@@ -10,8 +10,21 @@ import { escribir, fondoRotulo } from "./halo";
 import { rotularLegacy, rotulosLegacy, type PinRotulado } from "./rotulos-legacy";
 import { crearRecorrido, elevacion, iluminacion, progreso, relieve, suave, VUELO, type EstadoLuz, type Vuelo } from "./partitura";
 
+/**
+ * Tinta opcional de un arco (el guion de Acceso la usa para el "no" firmado y los tokens --ok/--blocked).
+ * Sin ella el arco se pinta como siempre: verde si es firma, cian si es pulso, rojo al final si se bloquea.
+ */
+export interface TintaArco {
+  /** color #rrggbb de la curva, la cola y la cabeza */
+  color?: string;
+  /** color #rrggbb del tramo final y la cabeza cuando la consulta se bloquea */
+  bloqueo?: string;
+  /** trazo punteado (px) de la curva y del núcleo de la cola */
+  guiones?: readonly number[];
+}
+
 /** `sostener`: segundos que la curva sigue entera tras llegar, antes de apagarse (0 en Acceso) */
-export function arco(c: CanvasRenderingContext2D, p: Lente, v: Vuelo, edad: number, reducido: boolean, sostener = 0) {
+export function arco(c: CanvasRenderingContext2D, p: Lente, v: Vuelo, edad: number, reducido: boolean, sostener = 0, tinta: TintaArco = {}) {
   if (edad < 0 || edad > v.duracion + sostener + VUELO.estela) return;
   const fin = progreso(v, edad),
     llegada = edad - v.duracion,
@@ -46,7 +59,9 @@ export function arco(c: CanvasRenderingContext2D, p: Lente, v: Vuelo, edad: numb
   const trazo = segmento(0, fin),
     cola = segmento(Math.max(0, fin - VUELO.cola), fin);
   const col = VUELO.color;
-  const color = v.firma ? col.firma : col.pulso;
+  const color = tinta.color ?? (v.firma ? col.firma : col.pulso);
+  const rojo = tinta.bloqueo ?? col.bloqueo;
+  const guiones = tinta.guiones ? [...tinta.guiones] : [];
   c.save();
   c.lineCap = "round";
   c.lineJoin = "round";
@@ -66,19 +81,23 @@ export function arco(c: CanvasRenderingContext2D, p: Lente, v: Vuelo, edad: numb
     grad.addColorStop(1, rgb + intensidad);
     return grad;
   };
+  c.setLineDash(guiones);
   trazar(trazo, color + "ab", 1.3);
+  c.setLineDash([]);
   trazar(cola, energia(color, "14"), VUELO.halo * 1.7);
   trazar(cola, energia(color, "44"), VUELO.halo);
+  c.setLineDash(guiones);
   trazar(cola, energia(color, "dc"), 3.2);
+  c.setLineDash([]);
   trazar(cola, energia(col.luz, "ff"), VUELO.nucleo);
-  if (v.signo === "bloqueo" && llegada >= 0) trazar(segmento(0.84, 1), col.bloqueo, 1.8);
+  if (v.signo === "bloqueo" && llegada >= 0) trazar(segmento(0.84, 1), rojo, 1.8);
   const q = punto(fin),
     r = reducido ? 8 : 17;
-  const tinta = v.signo === "bloqueo" && llegada >= 0 ? col.bloqueo : color;
+  const cabezaColor = v.signo === "bloqueo" && llegada >= 0 ? rojo : color;
   const luz = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
-  luz.addColorStop(0, tinta);
-  luz.addColorStop(0.23, tinta + "88");
-  luz.addColorStop(1, tinta + "00");
+  luz.addColorStop(0, cabezaColor);
+  luz.addColorStop(0.23, cabezaColor + "88");
+  luz.addColorStop(1, cabezaColor + "00");
   c.fillStyle = luz;
   c.fillRect(q.x - r, q.y - r, r * 2, r * 2);
   c.fillStyle = "#f7ffff";
@@ -101,6 +120,13 @@ export interface Marca extends EstadoLuz {
   tenue?: number;
   /** segunda línea bajo el rótulo, en el color de su estado (el guion de consultas) */
   sub?: { texto: string; color: string };
+  /**
+   * marca del pin con forma y color propios (gana sobre `signo`): `visto` ✓, `anillo` ○, `raya` −.
+   * El guion de Acceso la usa para distinguir el sí, el "no" firmado y el rechazo por forma, no solo color.
+   */
+  marca?: { forma: "visto" | "anillo" | "raya"; color: string };
+  /** opacidad (0–1) de la marca y de la segunda línea, para que aparezcan y se borren sin saltos (1 por omisión) */
+  realce?: number;
 }
 // Si varios pines comparten una manzana en pantalla, busca un hueco por filas.
 const sitiosRotulo = [
@@ -143,20 +169,46 @@ export function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area
     c.lineWidth = 1.5;
     c.stroke();
     c.beginPath();
-    if (n.signo) c.strokeStyle = VUELO.color[n.signo];
-    if (n.signo === "firma") {
-      c.moveTo(q.x - 3, q.y);
-      c.lineTo(q.x - 1, q.y + 2);
-      c.lineTo(q.x + 3, q.y - 2);
-      c.stroke();
-    } else if (n.signo === "bloqueo") {
-      c.moveTo(q.x - 3, q.y);
-      c.lineTo(q.x + 3, q.y);
-      c.stroke();
-    } else {
+    const realce = n.marca || n.sub ? Math.max(0, Math.min(1, n.realce ?? 1)) : 1;
+    if (n.marca && realce < 1) {
+      // el punto de siempre se desvanece mientras entra la marca (y vuelve cuando se borra)
+      c.globalAlpha = A * (1 - realce);
       c.fillStyle = n.color;
       c.arc(q.x, q.y, 1.6, 0, Math.PI * 2);
       c.fill();
+      c.beginPath();
+    }
+    if (n.marca) {
+      c.globalAlpha = A * realce;
+      c.strokeStyle = n.marca.color;
+      if (n.marca.forma === "visto") {
+        c.moveTo(q.x - 3, q.y);
+        c.lineTo(q.x - 1, q.y + 2);
+        c.lineTo(q.x + 3, q.y - 2);
+      } else if (n.marca.forma === "raya") {
+        c.moveTo(q.x - 3, q.y);
+        c.lineTo(q.x + 3, q.y);
+      } else {
+        c.arc(q.x, q.y, 2.3, 0, Math.PI * 2);
+      }
+      c.stroke();
+      c.globalAlpha = A;
+    } else {
+      if (n.signo) c.strokeStyle = VUELO.color[n.signo];
+      if (n.signo === "firma") {
+        c.moveTo(q.x - 3, q.y);
+        c.lineTo(q.x - 1, q.y + 2);
+        c.lineTo(q.x + 3, q.y - 2);
+        c.stroke();
+      } else if (n.signo === "bloqueo") {
+        c.moveTo(q.x - 3, q.y);
+        c.lineTo(q.x + 3, q.y);
+        c.stroke();
+      } else {
+        c.fillStyle = n.color;
+        c.arc(q.x, q.y, 1.6, 0, Math.PI * 2);
+        c.fill();
+      }
     }
     if (legacy) {
       pines.push({ marca: n, radio });
@@ -171,9 +223,16 @@ export function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area
     // la segunda línea (si hay) cuelga debajo de la sigla y ocupa su propia altura en la caja
     const fs = Math.round(f * 0.72);
     const extra = n.sub ? fs + 3 : 0;
+    // la segunda línea puede ser más ancha que la sigla: que tampoco se salga por el borde
+    let medio = w / 2;
+    if (n.sub) {
+      c.font = "600 " + fs + "px " + font;
+      medio = Math.max(medio, c.measureText(n.sub.texto).width / 2);
+      c.font = "600 " + f + "px " + font;
+    }
     for (const [lado, fila] of sitiosRotulo) {
       const dx = lado * (w / 2 + 12), dy = fila + Math.sign(fila) * radio;
-      const x = Math.max(w / 2 + 6, Math.min(area.w - w / 2 - 6, q.x + dx)),
+      const x = Math.max(medio + 6, Math.min(area.w - medio - 6, q.x + dx)),
         y = q.y + dy;
       const caja = { x0: x - w / 2 - 4, x1: x + w / 2 + 4, y0: y - f / 2 - 2, y1: y + f / 2 + 2 + extra };
       if (caja.y0 < area.seguro.y0 - 8 || caja.y1 > area.seguro.y1 || cajas.some((b) => choca(b, caja))) continue;
@@ -192,7 +251,9 @@ export function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area
       if (n.sub) {
         const ys = y + f / 2 + 2 + fs / 2;
         c.font = "600 " + fs + "px " + font;
+        c.globalAlpha = A * realce;
         escribir(c, n.sub.texto, x, ys, fs, n.sub.color, trazo);
+        c.globalAlpha = A;
       }
       break;
     }
