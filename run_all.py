@@ -42,7 +42,7 @@ import zipfile  # noqa: E402
 from pathlib import Path  # noqa: E402
 from urllib.parse import urlparse  # noqa: E402
 
-from common import config, native  # noqa: E402
+from common import config, internal, native  # noqa: E402
 from data import keys as node_keys  # noqa: E402
 from pki import make_ca, paths  # noqa: E402
 
@@ -117,6 +117,7 @@ def main() -> None:
         subprocess.run([sys.executable, "data/seed.py"], cwd=ROOT, check=True)
     if "--cuentas" in sys.argv:  # one test account per role on every node (data/cuentas.py)
         subprocess.run([sys.executable, "-m", "data.cuentas"], cwd=ROOT, check=True)
+    internal.ensure()  # data/hub/internal.key: only the nodes may publish to /internal/event (#97)
     make_ca.ensure()  # mTLS material for the peer ports (issue #20); skip if already there
     commands = [[sys.executable, "-m", "uvicorn", "registry.app:app", "--host", "127.0.0.1",
                  "--port", str(ports["registry"]), "--log-level", "warning"],

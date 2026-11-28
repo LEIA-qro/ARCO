@@ -4,7 +4,7 @@ import os
 
 import httpx
 
-from . import config
+from . import config, internal
 from .schemas import HubEvent
 from .util import now
 
@@ -14,7 +14,8 @@ _tasks: set[asyncio.Task] = set()
 async def _post(event: dict) -> None:
     try:
         async with httpx.AsyncClient(timeout=0.2) as client:
-            await client.post(config.HUB_URL + "/internal/event", json=event)
+            await client.post(config.HUB_URL + "/internal/event", json=event,
+                              headers={internal.HEADER: internal.secret()})
     except Exception:
         pass
 
