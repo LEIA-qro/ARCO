@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { nodeLabel } from "@/lib/arco/labels";
-import { CONTACTO_PENDIENTE, contactoDe } from "@/lib/rastreador/contactos";
+import { contactoDe } from "@/lib/rastreador/contactos";
 import {
   DESCRIPCION_MAX,
   MOTIVOS,
@@ -29,10 +29,11 @@ import {
   type ErroresDenuncia,
   type ViaContacto,
 } from "@/lib/rastreador/denuncia";
-import { T, fechaLegible } from "@/lib/rastreador/textos";
+import { T, desenlaceTexto, fechaLegible } from "@/lib/rastreador/textos";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
 import { copiarTexto } from "./copiar";
-import { BOTON_PRINCIPAL, BOTON_TEXTO, ENTRADA, TITULO } from "./estilos";
+import { TX } from "./textos-extra";
+import { BOTON_PRINCIPAL, BOTON_TEXTO, ENTRADA, INVALIDO_NEUTRO, OPCION_INVALIDA, TITULO } from "./estilos";
 import { BarraSesion } from "./tus-consultas";
 
 // ---------------------------------------------------------------- piezas
@@ -54,7 +55,7 @@ function ConsultaDenunciada({ c }: { c: ConsultaCiudadana }) {
         <dt className="text-muted-foreground">{T.denunciaTramite}</dt>
         <dd className="text-foreground">{c.tramite}</dd>
         <dt className="text-muted-foreground">{T.denunciaResultado}</dt>
-        <dd className={cn("font-medium", bloqueada ? "text-blocked" : "text-foreground")}>{bloqueada ? "Se bloqueó" : "Respondió sí o no"}</dd>
+        <dd className={cn("font-medium", bloqueada ? "text-blocked" : "text-foreground")}>{desenlaceTexto(c).titulo}</dd>
       </dl>
     </section>
   );
@@ -63,7 +64,7 @@ function ConsultaDenunciada({ c }: { c: ConsultaCiudadana }) {
 function ErrorCampo({ id, texto }: { id: string; texto?: string }) {
   if (!texto) return null;
   return (
-    <p id={id} className="flex items-start gap-1.5 text-[15px] leading-snug text-destructive">
+    <p id={id} className="flex items-start gap-1.5 text-[15px] leading-snug font-medium text-foreground">
       <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       {texto}
     </p>
@@ -72,7 +73,7 @@ function ErrorCampo({ id, texto }: { id: string; texto?: string }) {
 
 /** Fila táctil de 48 px para un radio o casilla nativos (foco y teclado del navegador). */
 const FILA_OPCION =
-  "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3.5 py-2.5 text-[17px] leading-snug text-foreground transition-colors hover:bg-muted has-checked:border-brand has-checked:bg-secondary has-focus-visible:ring-3 has-focus-visible:ring-ring/50 dark:bg-input/20 dark:has-checked:border-brand-3";
+  "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3.5 py-2.5 text-[17px] leading-snug text-foreground transition-colors hover:bg-muted has-checked:border-brand has-checked:bg-secondary has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background dark:bg-input/20 dark:has-checked:border-brand-3";
 const MARCA = "size-5 shrink-0 accent-brand outline-none dark:scheme-dark dark:accent-brand-3";
 
 // ---------------------------------------------------------------- 1 · formulario
@@ -137,7 +138,7 @@ export const FormularioDenuncia = forwardRef<HTMLHeadingElement, PropsFormulario
         <fieldset className="flex flex-col gap-2.5" aria-describedby={describe("motivo")}>
           <legend className="mb-2.5 text-[17px] font-semibold text-foreground">{T.denunciaMotivo}</legend>
           {MOTIVOS.map((m, i) => (
-            <label key={m} className={cn(FILA_OPCION, errores.motivo && "border-destructive/60")}>
+            <label key={m} className={cn(FILA_OPCION, errores.motivo && OPCION_INVALIDA)}>
               <input
                 ref={i === 0 ? (el) => void (refs.current.motivo = el) : undefined}
                 type="radio"
@@ -167,7 +168,7 @@ export const FormularioDenuncia = forwardRef<HTMLHeadingElement, PropsFormulario
             rows={3}
             aria-invalid={!!errores.descripcion || undefined}
             aria-describedby={describe("descripcion", `${id("descripcion")}-cuenta`)}
-            className="min-h-28 resize-none rounded-lg bg-background px-3.5 py-3 text-[17px] leading-snug md:text-[17px] dark:bg-input/20"
+            className={cn("min-h-28 resize-none rounded-lg bg-background px-3.5 py-3 text-[17px] leading-snug md:text-[17px] dark:bg-input/20", INVALIDO_NEUTRO)}
           />
           <p id={`${id("descripcion")}-cuenta`} className={cn("text-right text-sm tabular text-muted-foreground", restantes < 50 && "text-foreground")}>
             {restantes === 1 ? "Queda 1 carácter" : `Quedan ${restantes} caracteres`}
@@ -210,14 +211,14 @@ export const FormularioDenuncia = forwardRef<HTMLHeadingElement, PropsFormulario
               spellCheck={false}
               aria-invalid={!!errores.contacto || undefined}
               aria-describedby={describe("contacto")}
-              className={ENTRADA}
+              className={cn(ENTRADA, INVALIDO_NEUTRO)}
             />
             <ErrorCampo id={`${id("contacto")}-error`} texto={errores.contacto} />
           </div>
         </fieldset>
 
         <div className="flex flex-col gap-2">
-          <label className={cn(FILA_OPCION, "items-start py-3", errores.declaro && "border-destructive/60")}>
+          <label className={cn(FILA_OPCION, "items-start py-3", errores.declaro && OPCION_INVALIDA)}>
             <input
               ref={(el) => void (refs.current.declaro = el)}
               type="checkbox"
@@ -293,12 +294,11 @@ export const RevisarDenuncia = forwardRef<HTMLHeadingElement, PropsRevision>(fun
         </Linea>
       </dl>
 
-      <p className="rounded-lg bg-muted px-4 py-3 text-[15px] leading-snug text-foreground">{T.denunciaDemoAviso}</p>
-
       <div aria-live="assertive" className="empty:hidden">
         {error && (
-          <Alert variant="destructive" className="border-destructive/30 px-4 py-3">
-            <AlertDescription className="text-[15px] leading-snug text-destructive">{T.denunciaError}</AlertDescription>
+          <Alert className="px-4 py-3">
+            <AlertCircle className="size-4" aria-hidden="true" />
+            <AlertDescription className="text-[15px] leading-snug text-foreground">{T.denunciaError}</AlertDescription>
           </Alert>
         )}
       </div>
@@ -374,11 +374,14 @@ export const AcuseDenunciaVista = forwardRef<HTMLHeadingElement, PropsAcuse>(fun
       <BarraSesion curpMascara={curpMascara} onSalir={onSalir} />
 
       <div className="flex flex-col gap-3">
-        <span className="grid size-11 place-items-center rounded-full bg-secondary text-ok" aria-hidden="true">
-          <Check className="size-5" />
-        </span>
+        {/* la palomita verde confirma un registro real; en demo no se registró nada */}
+        {!a.simulada && (
+          <span className="grid size-11 place-items-center rounded-full bg-secondary text-ok" aria-hidden="true">
+            <Check className="size-5" />
+          </span>
+        )}
         <h1 ref={tituloRef} tabIndex={-1} className={TITULO}>
-          {T.acuseTitulo}
+          {a.simulada ? TX.acuseTituloPrueba : T.acuseTitulo}
         </h1>
       </div>
 
@@ -396,13 +399,10 @@ export const AcuseDenunciaVista = forwardRef<HTMLHeadingElement, PropsAcuse>(fun
 
       <dl className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card px-4 py-4 sm:px-5">
         <Linea etiqueta={T.acuseTurnada}>{a.turnadaA}</Linea>
-        <Linea etiqueta={T.acuseContactoUnidad}>
-          {unidad.contacto ?? <span className="text-muted-foreground italic">{CONTACTO_PENDIENTE}</span>}
-        </Linea>
+        {/* contacto y plazo solo cuando contactos.ts los tenga confirmados: nada de "pendiente" */}
+        {unidad.contacto && <Linea etiqueta={T.acuseContactoUnidad}>{unidad.contacto}</Linea>}
         <Linea etiqueta={T.acuseSigue}>{b.via === "correo" ? T.acuseSigueCorreo : T.acuseSigueTelefono}</Linea>
-        <Linea etiqueta={T.acusePlazo}>
-          <span className="text-muted-foreground italic">{T.acusePlazoPendiente}</span>
-        </Linea>
+        {unidad.plazo && <Linea etiqueta={T.acusePlazo}>{unidad.plazo}</Linea>}
       </dl>
 
       <div className="flex flex-col gap-3">
@@ -417,7 +417,7 @@ export const AcuseDenunciaVista = forwardRef<HTMLHeadingElement, PropsAcuse>(fun
           </Button>
         </div>
         <p role="status" className="min-h-5 text-center text-[15px] text-muted-foreground">
-          {estado === "fallo" ? T.acuseFallo : ""}
+          {estado === "fallo" ? TX.acuseFallo : ""}
         </p>
         <Button className={BOTON_PRINCIPAL} onClick={onVolver}>
           {T.volverConsultas}

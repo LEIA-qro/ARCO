@@ -4,12 +4,13 @@ import { Check, ChevronDown, ChevronRight, Copy, Flag } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import { CONTACTO_PENDIENTE, contactoDe } from "@/lib/rastreador/contactos";
+import { contactoDe } from "@/lib/rastreador/contactos";
 import { T, referenciaLegible } from "@/lib/rastreador/textos";
 import type { AcuseDenuncia } from "@/lib/rastreador/denuncia";
 import type { ConsultaCiudadana } from "@/lib/rastreador/tipos";
 import { copiarTexto } from "./copiar";
 import { BOTON_PRINCIPAL } from "./estilos";
+import { TX } from "./textos-extra";
 
 type Accion = "noReconozco" | "corregir" | "aclaracion";
 
@@ -22,8 +23,9 @@ function Linea({ etiqueta, children }: { etiqueta: string; children: React.React
   );
 }
 
-function Contacto({ contacto }: { contacto: string | null }) {
-  return contacto ? <>{contacto}</> : <span className="text-muted-foreground italic">{CONTACTO_PENDIENTE}</span>;
+/** "Cómo": solo con un contacto confirmado en contactos.ts; mientras sea null, la fila no aparece. */
+function Como({ contacto }: { contacto: string | null }) {
+  return contacto ? <Linea etiqueta="Cómo">{contacto}</Linea> : null;
 }
 
 interface Props {
@@ -32,7 +34,7 @@ interface Props {
   acuse: AcuseDenuncia | null;
   onDenunciar: () => void;
   onVerAcuse: () => void;
-  /** abre "No reconozco esta consulta" (al volver de la denuncia) */
+  /** abre "No reconozco esta consulta" (consulta bloqueada, o al volver de la denuncia) */
   abrirNoReconozco?: boolean;
 }
 
@@ -59,7 +61,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
           {acuse ? (
             <div className="flex flex-col gap-3 rounded-lg bg-muted px-4 py-3">
               <p className="text-[15px] leading-snug text-foreground">
-                {T.denunciada} Folio <span className="font-mono font-semibold whitespace-nowrap">{acuse.folio}</span>
+                {T.denunciada} {TX.folioDenuncia}: <span className="font-mono font-semibold whitespace-nowrap">{acuse.folio}</span>
               </p>
               <Button variant="outline" className="h-11 w-fit gap-1.5 px-4 text-[15px]" onClick={onVerAcuse}>
                 {T.verAcuse}
@@ -75,11 +77,9 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
           <p className="pt-1 text-[15px] font-medium text-foreground">{T.enPersona}</p>
           <dl className="flex flex-col gap-3">
             <Linea etiqueta="A quién">{quien.unidad}</Linea>
-            <Linea etiqueta="Cómo">
-              <Contacto contacto={quien.contacto} />
-            </Linea>
+            <Como contacto={quien.contacto} />
             <Linea etiqueta="Qué llevar">
-              Tu folio y este número: <span className="font-mono font-semibold tracking-[0.06em] whitespace-nowrap">{ref}</span>
+              {TX.queLlevar} <span className="font-mono font-semibold tracking-[0.06em] whitespace-nowrap">{ref}</span>
             </Linea>
           </dl>
           <div className="flex flex-wrap items-center gap-3">
@@ -108,9 +108,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
           <Linea etiqueta="A quién">
             {custodio.unidad}. Se pide ahí, no en este portal.
           </Linea>
-          <Linea etiqueta="Cómo">
-            <Contacto contacto={custodio.contacto} />
-          </Linea>
+          <Como contacto={custodio.contacto} />
           <Linea etiqueta="Qué llevar">Tu CURP y el documento con el dato correcto.</Linea>
         </dl>
       ),
@@ -121,11 +119,9 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
       cuerpo: (
         <dl className="flex flex-col gap-3">
           <Linea etiqueta="A quién">{quien.unidad}</Linea>
-          <Linea etiqueta="Cómo">
-            <Contacto contacto={quien.contacto} />
-          </Linea>
+          <Como contacto={quien.contacto} />
           <Linea etiqueta="Qué llevar">
-            Tu folio y el número <span className="font-mono font-semibold tracking-[0.06em] whitespace-nowrap">{ref}</span>
+            {TX.queLlevar} <span className="font-mono font-semibold tracking-[0.06em] whitespace-nowrap">{ref}</span>
           </Linea>
         </dl>
       ),
@@ -145,7 +141,7 @@ export function QuePuedoHacer({ consulta, acuse, onDenunciar, onVerAcuse, abrirN
                 aria-expanded={abiertaEsta}
                 aria-controls={idPanel}
                 onClick={() => setAbierta(abiertaEsta ? null : a.id)}
-                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left text-[17px] font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-5"
+                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left text-[17px] font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5"
               >
                 {a.titulo}
                 <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform duration-200", abiertaEsta && "rotate-180")} aria-hidden="true" />

@@ -10,15 +10,11 @@ La consulta 31 se rechaza antes de firmar, cifrar o contactar un custodio, con H
 429, `detail: RATE_LIMIT`, `Retry-After` y `X-ARCO-Tx-Id`. Cambiar el folio o el
 `officer_ref` del formulario no reinicia la cuota.
 
-## Identidad mientras llega #16
+## Identidad (integrada vía #16)
 
-El esqueleto aún no tiene sesiones autenticadas. Por ahora la identidad es
-`<nodo>:op:demo`, fijada en el servidor; se ignora el `officer_ref` del body. Es un
-modo de demostración de un solo funcionario, no autenticación de producción.
-El resolver de `node/app.py` está aislado para sustituirlo por la sesión de #16,
-manteniendo el limitador y las mismas pruebas por funcionario.
+Las sesiones autenticadas ya están activas en `main` (`node/auth.py`, contraseña + TOTP + roles + bloqueo temporal). El `officer_ref` que recibe el limitador proviene siempre de la sesión Bearer autenticada en el servidor (`node/app.py`), ignorando cualquier `officer_ref` enviado en el body.
 
-El estado está en memoria, protegido contra consumo concurrente. Se reinicia con
+El estado del limitador está en memoria, protegido contra consumo concurrente. Se reinicia con
 el proceso y es apropiado para una sola instancia de la demo. Varias réplicas o
 persistencia requieren un almacén compartido y operaciones atómicas.
 
@@ -29,12 +25,11 @@ del evento `deny`, el hub recibe un evento `incident` con el mismo `tx_id` y raz
 
 - `RATE_LIMIT`: consulta excedida.
 - `POLICY_NO_PURPOSE`: propósito no autorizado, localmente o en el custodio.
-- `FOLIO_SUBJECT_MISMATCH`: se emite cuando el protocolo devuelve ese rechazo;
-  el vínculo real folio–ciudadano es el trabajo de #15, no de este cambio.
+- `FOLIO_SUBJECT_MISMATCH`: emitido por `node/expedientes.py` (#15) cuando un folio ya vinculado a un sujeto se intenta reutilizar con otro.
 
 Un rechazo antes del envío lleva `direction: local` y `scope: local`. No tiene
-contraparte remota que conciliar: el verificador de #17 debe distinguirlo de una
-transferencia. Los eventos nunca llevan CURP, cuenta CEA, folio o resultados.
+contraparte remota que conciliar: el verificador (`verify.py`, #17) lo distingue de una
+transferencia bilateral. Los eventos nunca llevan CURP, cuenta CEA, folio o resultados.
 
 No se cambian los contratos congelados de `common/schemas.py`. Los tests comprueban
 30 consultas válidas y rechazo de la 31, concurrencia, separación de funcionarios,

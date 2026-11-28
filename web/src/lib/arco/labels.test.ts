@@ -148,7 +148,7 @@ describe("kinds y reasons", () => {
 
 describe("ISO 27001 (BLUEPRINT.md §4)", () => {
   const blueprint = read("BLUEPRINT.md");
-  const section = blueprint.slice(blueprint.indexOf("### Annex A controls"), blueprint.indexOf("### LGPDPPSO principles"));
+  const section = blueprint.slice(blueprint.indexOf("### Annex A controls"), blueprint.indexOf("### LPDPPSO principles"));
   const inTable = new Set([...section.matchAll(/^\| \*\*([^|]+?)\*\*/gm)].flatMap((m) => m[1].match(/A\.\d+\.\d+/g) ?? []));
   // todo literal "A.x.y" en node/: iso=[...] en emit(), y listas pasadas a incident()
   const emitted = new Set([...pyDir("node").join("\n").matchAll(/"(A\.\d+\.\d+)"/g)].map((m) => m[1]));

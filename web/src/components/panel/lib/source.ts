@@ -11,6 +11,7 @@
 import { createEventBuffer, createHubStore, EMPTY_EVENTS, INITIAL_STATUS, lazyLifecycle, type HubStore } from "@/lib/arco/events";
 import { scenarioEvents, seededRandom, type MockScenario } from "@/lib/arco/mock";
 import type { HubEvent } from "@/lib/arco/types";
+import { getPanelState } from "./panel-state";
 
 export type DataSource = "mock" | "hub";
 
@@ -44,6 +45,18 @@ export function readSource(): DataSource {
 /** Rotación de fondo: casi todo trámite normal, un intento de vez en cuando. */
 const AMBIENT: MockScenario[] = ["permitida", "permitida", "fuera_de_rango", "permitida", "permitida", "ataque"];
 
+/**
+ * Escena "CEA no responde" (`mock.offline`) en el tráfico de fondo: SEJUVE sí pregunta, pero nada
+ * vuelve. Se quitan la respuesta del custodio callado y lo que SEJUVE registra al recibirla, y queda
+ * solo el `query_out`: a los 5 s la consulta sale "Sin respuesta" en Eventos y Red, igual que la
+ * verificación de la operadora (`mockOne`).
+ */
+export function sinRespuestaDe(evs: HubEvent[], callados: readonly string[]): HubEvent[] {
+  if (callados.length === 0) return evs;
+  const mudo = new Set(callados);
+  return evs.filter((e) => (e.node === "sejuve" ? e.kind === "query_out" || !e.peer || !mudo.has(e.peer) : !mudo.has(e.node)));
+}
+
 function createPanelMockStore(): PanelHubStore {
   const buf = createEventBuffer({ maxEvents: 1000, flushMs: 16 });
   const rng = seededRandom(2026);
@@ -64,7 +77,7 @@ function createPanelMockStore(): PanelHubStore {
 
   function emitAmbient() {
     if (!running || !ambientOn) return;
-    const evs = scenarioEvents(AMBIENT[i++ % AMBIENT.length], rng, Math.floor(Date.now() / 1000));
+    const evs = sinRespuestaDe(scenarioEvents(AMBIENT[i++ % AMBIENT.length], rng, Math.floor(Date.now() / 1000)), getPanelState().mock.offline);
     evs.forEach((e, k) => later(() => running && buf.push(e), k * 200));
   }
 

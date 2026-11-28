@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { crearPresentarDenuncia } from "./cliente";
-import { CONTACTO_PENDIENTE } from "./contactos";
+import { CONTACTOS } from "./contactos";
 import { DESCRIPCION_MAX, aDenuncia, acuseTexto, borradorNuevo, correoValido, nombreAcuse, normalizarTelefono, primerError, telefonoValido, validarDenuncia, type BorradorDenuncia } from "./denuncia";
 import { EJEMPLOS, crearSimulado } from "./simulado";
 import { ErrorRastreador } from "./tipos";
@@ -77,10 +77,30 @@ describe("envío y acuse", () => {
     const a = await crearPresentarDenuncia({ latenciaMs: 0 })(aDenuncia(b, c), c.solicitante);
     const t = acuseTexto(a, c, b);
     expect(t).toContain("NO se envió a ninguna autoridad");
-    expect(t).toContain(a.folio);
-    expect(t).toContain(CONTACTO_PENDIENTE);
-    expect(t).toContain("pendiente de confirmar");
+    // mismos nombres que la pantalla: folio de la denuncia, número de referencia de la consulta
+    expect(t).toContain(`Folio de tu denuncia: ${a.folio}`);
+    expect(t).toMatch(/Número de referencia: [0-9A-F]{4} [0-9A-F]{4}/);
+    expect(t).toContain("Resultado: Se bloqueó");
+    // sin datos confirmados no hay filas de contacto ni plazo (ni "pendiente")
+    expect(t).not.toMatch(/Contacto de la unidad|Plazo|pendiente/i);
     expect(t).not.toContain(EJEMPLOS.conBloqueo.curp);
     expect(t).not.toMatch(/XX[A-Z]{2}\d{6}/);
+  });
+
+  it("cuando contactos.ts trae contacto y plazo, el acuse los muestra solo", async () => {
+    const c = await unaConsulta();
+    const b = listo({ clave: c.clave });
+    const a = await crearPresentarDenuncia({ latenciaMs: 0 })(aDenuncia(b, c), c.solicitante);
+    const unidad = CONTACTOS[c.solicitante];
+    const antes = { ...unidad };
+    try {
+      unidad.contacto = "ventanilla de prueba";
+      unidad.plazo = "plazo de prueba";
+      const t = acuseTexto(a, c, b);
+      expect(t).toContain("Contacto de la unidad: ventanilla de prueba");
+      expect(t).toContain("Plazo de respuesta: plazo de prueba");
+    } finally {
+      Object.assign(unidad, antes);
+    }
   });
 });
