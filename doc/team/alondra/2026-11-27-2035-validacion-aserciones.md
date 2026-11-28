@@ -34,6 +34,10 @@ rechazos sin `exp`, no archivar ni emitir allow al rechazar y ausencia de datos 
 `../hackaton-cripto-2026/.venv/bin/ruff check --select E9,F63,F7,F82,F401,F811 .`
 All checks passed. `git diff --check`: sin errores.
 
+Verificación conjunta en copia temporal de `git archive HEAD`, añadiendo los tres archivos
+del fix de login: `python -m pytest -q -p no:cacheprovider` → 192 passed, 1 skipped.
+`ruff check --select E9,F63,F7,F82,F401,F811 .` → All checks passed. No se hizo merge.
+
 ## Evidencia ISO / ley
 A.8.15 y A.8.24: verificar vigencia y finalidad antes de usar o archivar la prueba firmada.
 
@@ -41,7 +45,7 @@ A.8.15 y A.8.24: verificar vigencia y finalidad antes de usar o archivar la prue
 Una firma válida también debe corresponder a la solicitud, propósito y periodo de uso.
 
 ## Pendiente
-Verificación conjunta con `fix/login-incidents` y revisión de Alondra antes de PR o push.
+Revisión de Alondra antes de PR o push; verificación conjunta completada.
 Las pruebas usan nodos en proceso y datos temporales: no se intervino la demo.
 Una respuesta inválida puede dar discrepancia bilateral frente al allow del custodio;
 el incidente conserva esa evidencia, sin alterar el verificador de Perea.
