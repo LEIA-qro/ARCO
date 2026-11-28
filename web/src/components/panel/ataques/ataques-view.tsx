@@ -1,12 +1,14 @@
 "use client";
 /**
- * Ataques (R6): los ataques guionizados que se lanzan desde la web. Por fila: qué se espera, qué
- * pasó de verdad (leído de la respuesta y de la bitácora) y la entrada que lo registró. Solo el
- * primero existe con el hub, y ahí el nodo exige una sesión de operador (desfase ataque-rol).
+ * Ataques (R6): los ataques guionizados que se lanzan desde la web. Por fila: qué se espera, el
+ * veredicto (detenido o no), qué pasó de verdad (leído de la respuesta y de la bitácora) y la
+ * entrada que lo registró. Solo el primero existe con el hub, y ahí el nodo exige una sesión de
+ * operador (desfase ataque-rol). Los resultados viven en `./resultados`: siguen al volver a la vista.
  */
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { Play } from "lucide-react";
+import { useRef } from "react";
+import { Check, Play, RotateCcw, Trash2, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { newFolio } from "@/lib/arco/client";
@@ -15,35 +17,18 @@ import { MOCK_APPLICANTS } from "@/lib/arco/mock";
 import { cn } from "@/lib/utils";
 import { useIntegrity } from "../integridad/integrity";
 import { PURPOSE, unauthorizedPredial, VerifyFailed } from "../lib/api";
-import { ledgerEntries, tamperDelete, type LedgerNode } from "../lib/ledger";
+import { deletedCount, ledgerEntries, restoreLedger, tamperDelete, useLedgerVersion, type LedgerNode } from "../lib/ledger";
 import { ataquesSimulados } from "../lib/scenes";
 import { getPanelStore } from "../lib/source";
 import { Desfase } from "../shell/desfase";
-
-type AtaqueId = "predial" | "rafaga" | "firma" | "borrado";
-
-interface Observado {
-  /** true = se comportó como se esperaba */
-  ok: boolean;
-  texto: string;
-  /** dónde quedó: enlaces a la bitácora (o a Integridad, para un borrado) */
-  registros: Registro[];
-}
-
-interface Registro {
-  href: string;
-  /** "Bitácora de SEJUVE" */
-  donde: string;
-  /** "tx 6a16514d9b6d…" (mono) */
-  texto?: string;
-}
+import { getUltimoTx, setResultado, setUltimoTx, useResultados, type AtaqueId, type Observado, type Registro } from "./resultados";
 
 /** enlace a la bitácora de un nodo filtrada por `q` */
 function enBitacora(node: LedgerNode, q: string, texto: string): Registro {
   return { href: `/panel/bitacora?q=${encodeURIComponent(q)}${node !== "sejuve" ? `&nodo=${node}` : ""}`, donde: `Bitácora de ${nodeLabel(node)}`, texto };
 }
 
-type Estado = { fase: "listo" } | { fase: "corriendo" } | { fase: "hecho"; obs: Observado } | { fase: "error"; texto: string };
+const A_INTEGRIDAD: Registro = { href: "/panel/integridad", donde: `Integridad de ${nodeLabel("sejuve")}` };
 
 const ATAQUES: { id: AtaqueId; titulo: string; esperado: string; soloSimulacion: boolean }[] = [
   { id: "predial", titulo: "Propósito no autorizado", esperado: "SEJUVE pregunta a Finanzas sin política: Finanzas la rechaza y las dos bitácoras lo registran.", soloSimulacion: false },
@@ -74,26 +59,36 @@ function textoDeFallo(e: unknown): string {
 
 export function AtaquesView() {
   const hub = getPanelStore().source === "hub";
+  useLedgerVersion();
   const integ = useIntegrity("sejuve");
   const integRef = useRef(integ);
   integRef.current = integ;
-  const ultimoTx = useRef<string | null>(null);
-  const [estado, setEstado] = useState<Record<AtaqueId, Estado>>({ predial: { fase: "listo" }, rafaga: { fase: "listo" }, firma: { fase: "listo" }, borrado: { fase: "listo" } });
-  const set = (id: AtaqueId, e: Estado) => setEstado((s) => ({ ...s, [id]: e }));
+  const estado = useResultados();
+  // entradas borradas que siguen sin restaurar (de este ataque, de Integridad o del escenario)
+  const borradas = hub ? 0 : deletedCount("sejuve");
 
   const lanzar = async (id: AtaqueId) => {
-    set(id, { fase: "corriendo" });
+    setResultado(id, { fase: "corriendo" });
     try {
-      set(id, { fase: "hecho", obs: await correr(id) });
+      setResultado(id, { fase: "hecho", obs: await correr(id) });
     } catch (e) {
-      set(id, { fase: "error", texto: textoDeFallo(e) });
+      setResultado(id, { fase: "error", texto: textoDeFallo(e) });
     }
+  };
+
+  const restaurar = async () => {
+    restoreLedger("sejuve");
+    const r = await integRef.current.run(true);
+    setResultado("borrado", {
+      fase: "restaurado",
+      texto: r.ok ? `La base de demo vuelve a estar completa. Cadena íntegra: ${r.first}–${r.last}.` : `La base de demo se restauró, pero la cadena sigue rota en seq ${r.breakAt}.`,
+    });
   };
 
   async function correr(id: AtaqueId): Promise<Observado> {
     if (id === "predial") {
       const r = await unauthorizedPredial({ folio: newFolio(), purpose_code: PURPOSE, curp: MOCK_APPLICANTS.elegible.curp });
-      ultimoTx.current = r.tx_id;
+      setUltimoTx(r.tx_id);
       const ok = r.code !== "ALLOW";
       const tx = `tx ${r.tx_id.slice(0, 12)}…`;
       // con el hub, la web solo lee la bitácora de SEJUVE
@@ -125,10 +120,10 @@ export function AtaquesView() {
       };
     }
     // borrado: la última transacción de SEJUVE (la del ataque anterior, si lo hubo)
-    const tx = ultimoTx.current ?? ultimaTx("sejuve");
+    const tx = getUltimoTx() ?? ultimaTx("sejuve");
     if (!tx) return { ok: false, texto: "La bitácora de SEJUVE está vacía: no hay qué borrar.", registros: [] };
     const seq = tamperDelete("sejuve", tx);
-    ultimoTx.current = null;
+    setUltimoTx(null);
     if (seq === null) return { ok: false, texto: "Esa entrada ya no estaba.", registros: [] };
     const r = await integRef.current.run(true);
     // mismas palabras que Integridad ("Falta la entrada N"); la revisión se detiene en la primera
@@ -142,7 +137,7 @@ export function AtaquesView() {
           ? `Se borró seq ${seq}. La revisión de la cadena lo detecta: ${falta}.`
           : `Se borró seq ${seq}. La cadena ya estaba rota antes: ${falta}.`,
       // la entrada ya no está en la bitácora: donde se ve el hueco es Integridad
-      registros: [{ href: "/panel/integridad", donde: `Integridad de ${nodeLabel("sejuve")}` }],
+      registros: [A_INTEGRIDAD],
     };
   }
 
@@ -152,61 +147,93 @@ export function AtaquesView() {
         {ATAQUES.map((a) => {
           const e = estado[a.id];
           const bloqueado = a.soloSimulacion && hub;
+          const borrado = a.id === "borrado";
+          const lanzado = e.fase === "hecho";
           return (
             <li key={a.id} className="grid gap-x-6 gap-y-3 px-5 py-4 md:grid-cols-[1fr_auto]">
               <div className="min-w-0 space-y-1">
-                <h2 className="text-[17px] font-semibold tracking-tight">{a.titulo}</h2>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <h2 className="text-[17px] font-semibold tracking-tight">{a.titulo}</h2>
+                  {lanzado && <Veredicto ok={e.obs.ok} borrado={borrado} />}
+                </div>
                 <p className="text-[15px] text-muted-foreground">
                   <span className="font-medium text-foreground">Esperado:</span> {a.esperado}
                 </p>
-                {e.fase === "hecho" && (
+                {lanzado && (
                   <p role="status" className="text-[15px]">
-                    <span className={cn("font-medium", e.obs.ok ? "text-foreground" : "text-blocked")}>Observado:</span> {e.obs.texto}
-                    {e.obs.registros.map((g, i) => (
-                      <span key={g.href}>
-                        {i > 0 ? " · " : " "}
-                        <Link href={g.href} className="font-medium whitespace-nowrap underline underline-offset-4">
-                          {g.donde}
-                          {g.texto && (
-                            <>
-                              {" · "}
-                              <span className="font-mono text-sm">{g.texto}</span>
-                            </>
-                          )}
-                        </Link>
-                      </span>
-                    ))}
+                    <span className="font-medium">Observado:</span> {e.obs.texto}
+                    <Enlaces registros={e.obs.registros} />
+                  </p>
+                )}
+                {e.fase === "restaurado" && (
+                  <p role="status" className="text-[15px]">
+                    <span className="font-medium">Restaurada:</span> {e.texto}
+                    <Enlaces registros={[A_INTEGRIDAD]} />
                   </p>
                 )}
                 {e.fase === "error" && (
-                  <p role="status" className="text-[15px] text-blocked">
-                    No se pudo lanzar: {e.texto}
+                  <p role="status" className="text-[15px]">
+                    <span className="font-medium">No se pudo lanzar:</span> {e.texto}
                   </p>
                 )}
                 {a.id === "predial" && <Desfase id="ataque-rol" className="mt-2" />}
                 {bloqueado && <p className="text-sm text-muted-foreground">Solo existe en la simulación.</p>}
               </div>
-              <div className="md:pt-0.5">
+              <div className="flex flex-col gap-2 md:pt-0.5">
                 {/* sigue enfocable mientras corre: un botón disabled suelta el foco al body */}
                 <Button
                   variant="outline"
-                  className="w-full md:w-auto md:min-w-34"
+                  // el borrado altera la base de demo: borde punteado e ícono de borrar, no el de lanzar
+                  className={cn("w-full md:w-auto md:min-w-34", borrado && "border-dashed border-foreground/40")}
                   disabled={bloqueado || e.fase === "corriendo"}
                   focusableWhenDisabled={!bloqueado}
                   aria-busy={e.fase === "corriendo"}
                   onClick={() => void lanzar(a.id)}
                 >
-                  {e.fase === "corriendo" ? <Spinner /> : <Play />} {e.fase === "hecho" ? "Lanzar otra vez" : "Lanzar"}
+                  {e.fase === "corriendo" ? <Spinner /> : borrado ? <Trash2 /> : <Play />} {borrado ? (lanzado ? "Borrar otra" : "Borrar") : lanzado ? "Lanzar otra vez" : "Lanzar"}
                 </Button>
+                {borrado && borradas > 0 && e.fase !== "corriendo" && (
+                  <Button variant="ghost" className="w-full md:w-auto md:min-w-34" onClick={() => void restaurar()}>
+                    <RotateCcw /> Restaurar
+                  </Button>
+                )}
               </div>
             </li>
           );
         })}
       </ol>
-      <p className="mt-5 max-w-4xl text-[15px] text-muted-foreground">
-        Repetición, nodo renegado y enumeración se corren con <code className="font-mono text-sm text-foreground">python -m attacks.run</code>; su reporte queda en{" "}
-        <code className="font-mono text-sm text-foreground">data/pentest_report.html</code>.
-      </p>
+      <p className="mt-5 max-w-4xl text-[15px] text-muted-foreground">Repetición, nodo renegado y enumeración se prueban fuera de la web.</p>
     </div>
   );
+}
+
+/**
+ * Chip con el veredicto de la fila: se distingue por ícono y texto, no solo por color. El borrado
+ * no se detiene (la entrada sí se borra): lo que cuenta es que la cadena lo detecte.
+ */
+function Veredicto({ ok, borrado }: { ok: boolean; borrado: boolean }) {
+  const texto = borrado ? (ok ? "Detectado" : "No se detectó") : ok ? "Detenido" : "No se detuvo";
+  return (
+    <Badge className={cn("h-6 gap-1 px-2.5 text-[13px]", ok ? "bg-ok/12 text-ok" : "bg-blocked/12 text-blocked")}>
+      {ok ? <Check aria-hidden /> : <X aria-hidden />}
+      {texto}
+    </Badge>
+  );
+}
+
+function Enlaces({ registros }: { registros: Registro[] }) {
+  return registros.map((g, i) => (
+    <span key={g.href}>
+      {i > 0 ? " · " : " "}
+      <Link href={g.href} className="font-medium whitespace-nowrap underline underline-offset-4">
+        {g.donde}
+        {g.texto && (
+          <>
+            {" · "}
+            <span className="font-mono text-sm">{g.texto}</span>
+          </>
+        )}
+      </Link>
+    </span>
+  ));
 }
