@@ -426,7 +426,7 @@ One generic node codebase configured by env vars (`NODE_ID`, `PEER_PORT`, `LOCAL
 | If the SEJUVE node is breached | Today (copied PDFs) | With the Conector |
 |---|---|---|
 | Records exposed | N full files | N verdicts + pseudonyms |
-| Fields per person | INE scan, CURP, address, photo, signature… (~20) | 1 boolean + 1 pseudonym that can't be linked |
+| Fields per person | Official ID scan, CURP, address, photo, signature… (~20) | 1 boolean + 1 pseudonym that can't be linked |
 | Usable for identity theft | Yes | No |
 | Who must be notified | Unknown | Exact list from the audit log |
 
@@ -494,7 +494,7 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 Time it. If it runs long, cut the crypto sentence. If the PQ spike failed, **remove "post-cuántico"** (C6).
 
 **[0:00–0:25] Hook (presenter, eye contact)**
-> "Para inscribirnos a este hackathon, los cinco subimos INE, CURP y comprobante de domicilio en un PDF. Una pregunta: ¿cuántas copias de su INE tiene hoy el gobierno del estado? Nadie lo sabe. Y cada copia es una fuga esperando ocurrir."
+> "Para inscribirnos a este hackathon, los cinco subimos identificación oficial, CURP y comprobante de domicilio en un PDF. Una pregunta: ¿cuántas copias de su identificación oficial tiene hoy el gobierno del estado? Nadie lo sabe. Y cada copia es una fuga esperando ocurrir."
 
 **[0:25–0:50] Problem**
 > "Cada trámite pide los mismos documentos. Viajan por correo, se quedan en carpetas de cuatro dependencias. Si una cae, caen todas. Y ante la Ley de Protección de Datos del estado, la responsable es la dependencia, con equipos de TI de tres personas. Por eso hoy ninguna dependencia quiere compartir con otra: si hay una fuga, la culpa es de quien compartió."

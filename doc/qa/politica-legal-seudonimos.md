@@ -3,6 +3,7 @@
 Para leer en 10 minutos antes del pitch. Felipe contesta este tema (BLUEPRINT §5 "Q&A owners").
 
 - **Estado revisado:** `main` en el commit `26984f5`, 27-nov-2026 17:40 (corregida tras dos revisiones contra el código). El código cambia rápido: si ya entraron #15, #16, #17 o #26, revisa la sección de discrepancias.
+  - **Actualización (`main`):** `#17` (bitácora firmada con Ed25519 + `verify.py` con conciliación bilateral, PR `#47`) y `#18` (`evidence/export.py` + `incidentes.json` + `evidencia.zip`, PR `#48`) **ya están mergeados en `main`**. Las menciones de abajo que los marcan como pendientes reflejan el corte `26984f5`.
 - **Regla de esta guía:** todo sale del repo y trae su referencia. Lo que no está en el repo va al final, en "Sin respuesta en el repo". Ahí no se improvisa.
 - **Patrón de respuesta** (BLUEPRINT §1, intro): *"Correcto, en la demo… en producción…"*, en 20 segundos.
 - **Cómo nombrar la ley:** "la ley estatal de protección de datos" (LPDPPSO Qro). Ver discrepancia D10.
