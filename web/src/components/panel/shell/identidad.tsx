@@ -26,6 +26,7 @@ import { inicioDe } from "@/lib/permisos/derivar";
 import { ROLES } from "@/lib/permisos/matriz";
 import { ROL_IDS, type Dependencia, type FirmanteId, type RolId } from "@/lib/permisos/tipos";
 import { FIRMANTE_IDS, FIRMANTE_LABELS, cerrarSesion, guardarSesion, sesionDemo, useActor, useActuando, useSesion, type Sesion } from "@/lib/sesion/sesion";
+import { rutaCambioRol } from "@/lib/sesion/navegacion";
 import { cn } from "@/lib/utils";
 import { clearPanelSession } from "../lib/panel-state";
 import { Desfase } from "./desfase";
@@ -93,8 +94,8 @@ export function IdentidadChip() {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuLabel>Cambiar de rol</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => router.push(`/acceso/?demo=${s.rol}`)}>
-                <ArrowLeft /> Volver al acceso
+              <DropdownMenuItem onClick={() => router.push(rutaCambioRol(s)!)}>
+                <ArrowLeft /> Ir al selector de roles
               </DropdownMenuItem>
               {ROL_IDS.map((id) => (
                 <RolItem key={id} rol={id} actual={s} onElegir={(dep, f) => entrarComoDemo(router, id, dep, f)} />

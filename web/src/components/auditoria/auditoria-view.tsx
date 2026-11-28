@@ -20,6 +20,7 @@ import { IdentidadChip } from "@/components/panel/shell/identidad";
 import { nodeLabel } from "@/lib/arco/labels";
 import { PaqueteInvalido, bitacorasDe, compararPunto, puntosDe, ultimoPunto, veredicto, verificarEncadenado, type Bitacora, type ResultadoCadena, type ResultadoPunto, type Veredicto } from "@/lib/auditoria/cadena";
 import { ZipInvalido, leerZip } from "@/lib/auditoria/unzip";
+import { rutaCambioRol } from "@/lib/sesion/navegacion";
 import { cerrarSesion, useSesion } from "@/lib/sesion/sesion";
 import { cn } from "@/lib/utils";
 
@@ -37,10 +38,10 @@ export function AuditoriaMarco({ children }: { children: React.ReactNode }) {
           <span className="text-[17px] font-semibold tracking-[-0.01em]">Auditoría</span>
           {sesion && (
             <div className="ml-auto flex min-w-0 items-center gap-1.5">
-              {sesion.origen === "demo" && (
-                <Button variant="ghost" size="sm" className="h-8 gap-1.5" nativeButton={false} render={<Link href={`/acceso/?demo=${sesion.rol}`} />}>
+              {rutaCambioRol(sesion) && (
+                <Button variant="ghost" size="sm" className="h-8 gap-1.5" nativeButton={false} render={<Link href={rutaCambioRol(sesion)!} />}>
                   <ArrowLeft className="size-4" aria-hidden />
-                  <span className="max-sm:sr-only">Cambiar de rol</span>
+                  <span className="max-sm:sr-only">Cambiar de rol (demo)</span>
                 </Button>
               )}
               <IdentidadChip />
