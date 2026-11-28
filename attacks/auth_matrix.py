@@ -29,6 +29,7 @@ from data.cuentas import FILENAME
 from data.seed import DEMO_ACTAS, DEMO_CUENTAS, fake_curp
 
 from . import report as report_module
+from .client import automation_headers
 from .public import Outcome, source_revision
 
 ROLES = ("operador_tramite", "supervisor_area", "dpo", "admin_nodo")
@@ -87,8 +88,11 @@ class Matrix:
         now = int(self.target.clock())
         step = now // 30
         code = pyotp.TOTP(credential["totp_secret"]).at(now)
+        # The login asks for a CAPTCHA (#91); a demo started with ARCO_CAPTCHA_AUTOMATION=1 leaves a
+        # local exemption key, the same one attacks/client.py sends.
         response = self.target.request("POST", "/api/officer/auth/login", json={
-            "username": credential["username"], "password": credential["password"], "totp": code})
+            "username": credential["username"], "password": credential["password"], "totp": code},
+            headers=automation_headers("sejuve"))
         if response.status_code != 200:
             raise RuntimeError(f"login_{account}_http_{response.status_code}")
         body = response.json()
