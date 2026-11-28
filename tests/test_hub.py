@@ -1,4 +1,4 @@
-"""Hub: event intake, SSE replay, officer proxy and the page shown when web/ isn't built.
+"""Hub: event intake, SSE auth and replay, officer proxy and the page shown when web/ isn't built.
 
 Everything runs in one process. The SEJUVE upstream is an httpx.MockTransport: no sockets.
 """
@@ -9,10 +9,16 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from common import config, internal
 from hub import app as hub
 
 EVENT = {"ts": 1764259201, "node": "sejuve", "kind": "query_out", "peer": "registro_civil",
          "purpose_code": "SEJUVE-JUVENTUDES-2026", "tx_id": "tx-1", "iso": ["A.5.14"]}
+
+
+@pytest.fixture(autouse=True)
+def isolated_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)  # data/hub/internal.key goes here
 
 
 @pytest.fixture(autouse=True)
@@ -33,13 +39,31 @@ def call(method, path, *, app=hub.app, **kwargs):
 
 
 def publish(**overrides):
-    return call("POST", "/internal/event", json={**EVENT, **overrides})
+    return call("POST", "/internal/event", json={**EVENT, **overrides},
+                headers={internal.HEADER: internal.secret()})
+
+
+OPERATOR = {"officer_ref": "sejuve:op:demo", "role": "operador_tramite",
+            "purpose_codes": ["SEJUVE-JUVENTUDES-2026"], "demo_label": None}
 
 
 class FakeRequest:
-    """What the SSE handler needs from a Request: a client that never hangs up."""
+    """What the SSE handler needs from a Request: a bearer and a client that never hangs up."""
+    headers = {"authorization": "Bearer synthetic-session"}
+
     async def is_disconnected(self) -> bool:
         return False
+
+
+REAL_SESSION_CHECK = hub._session
+
+
+@pytest.fixture(autouse=True)
+def live_session(monkeypatch):
+    """SSE replay tests run with a valid operator session; the auth tests restore the real check."""
+    async def ok(_authorization):
+        return 200, OPERATOR
+    monkeypatch.setattr(hub, "_session", ok)
 
 
 def sse_data(frame: str) -> dict:
@@ -68,7 +92,8 @@ def test_invalid_event_is_rejected_and_not_stored(bad):
 
 def test_event_without_required_field_is_rejected():
     body = {k: v for k, v in EVENT.items() if k != "node"}
-    assert call("POST", "/internal/event", json=body).status_code == 422
+    resp = call("POST", "/internal/event", json=body, headers={internal.HEADER: internal.secret()})
+    assert resp.status_code == 422
     assert not hub._history
 
 
@@ -79,7 +104,8 @@ def test_history_keeps_only_the_latest_events():
         transport = httpx.ASGITransport(app=hub.app)
         async with httpx.AsyncClient(transport=transport, base_url="http://hub") as client:
             for i in range(limit + 5):
-                await client.post("/internal/event", json={**EVENT, "tx_id": f"tx-{i}"})
+                await client.post("/internal/event", json={**EVENT, "tx_id": f"tx-{i}"},
+                                  headers={internal.HEADER: internal.secret()})
     asyncio.run(go())
     assert len(hub._history) == limit
     assert hub._history[0]["tx_id"] == "tx-5" and hub._history[-1]["tx_id"] == f"tx-{limit + 4}"
@@ -90,14 +116,14 @@ def test_history_keeps_only_the_latest_events():
 def test_sse_replays_history_then_streams_live_events_once():
     async def go():
         for i in (1, 2):
-            await hub.internal_event(hub.HubEvent(**{**EVENT, "tx_id": f"tx-{i}"}))
+            hub.publish(hub.HubEvent(**{**EVENT, "tx_id": f"tx-{i}"}))
         resp = await hub.events(FakeRequest())
         assert resp.media_type == "text/event-stream"
         assert resp.headers["cache-control"] == "no-store"
         frames = resp.body_iterator
         replay = [sse_data(await anext(frames)) for _ in range(2)]
         assert len(hub._subscribers) == 1
-        await hub.internal_event(hub.HubEvent(**{**EVENT, "tx_id": "tx-3", "kind": "allow"}))
+        hub.publish(hub.HubEvent(**{**EVENT, "tx_id": "tx-3", "kind": "allow"}))
         live = sse_data(await asyncio.wait_for(anext(frames), timeout=1))
         (queue,) = hub._subscribers
         assert queue.empty()  # tx-3 arrived exactly once
@@ -113,12 +139,12 @@ def test_sse_event_racing_the_subscription_arrives_exactly_once():
     """An event published while a client is connecting is neither lost nor sent twice:
     subscribing and copying the history happen with no await in between."""
     async def go():
-        await hub.internal_event(hub.HubEvent(**{**EVENT, "tx_id": "old"}))
+        hub.publish(hub.HubEvent(**{**EVENT, "tx_id": "old"}))
         resp = await hub.events(FakeRequest())
         frames = resp.body_iterator
         first = asyncio.ensure_future(anext(frames))
         await asyncio.sleep(0)  # the generator is running: subscribed, history copied
-        await hub.internal_event(hub.HubEvent(**{**EVENT, "tx_id": "racer"}))
+        hub.publish(hub.HubEvent(**{**EVENT, "tx_id": "racer"}))
         seen = [sse_data(await asyncio.wait_for(first, timeout=1))["tx_id"]]
         seen.append(sse_data(await asyncio.wait_for(anext(frames), timeout=1))["tx_id"])
         (queue,) = hub._subscribers
@@ -134,7 +160,7 @@ def test_sse_event_published_before_the_stream_starts_is_not_duplicated():
     async def go():
         resp = await hub.events(FakeRequest())
         assert not hub._subscribers  # nothing is registered until the body is consumed
-        await hub.internal_event(hub.HubEvent(**EVENT))
+        hub.publish(hub.HubEvent(**EVENT))
         frames = resp.body_iterator
         first = sse_data(await anext(frames))
         (queue,) = hub._subscribers
@@ -159,7 +185,7 @@ def test_sse_pings_when_idle(monkeypatch):
 def test_sse_stream_ends_and_unsubscribes_when_the_client_disconnects(monkeypatch):
     monkeypatch.setattr(hub, "PING_SECONDS", 0.01)
 
-    class Leaving:
+    class Leaving(FakeRequest):
         calls = 0
 
         async def is_disconnected(self) -> bool:
@@ -179,10 +205,10 @@ def test_stalled_subscriber_is_bounded_and_keeps_the_newest_events(monkeypatch):
         frames = (await hub.events(FakeRequest())).body_iterator
         task = asyncio.ensure_future(anext(frames))  # subscribes, then waits on an empty queue
         await asyncio.sleep(0)
-        await hub.internal_event(hub.HubEvent(**{**EVENT, "tx_id": "tx-0"}))
+        hub.publish(hub.HubEvent(**{**EVENT, "tx_id": "tx-0"}))
         await task  # the client reads tx-0 and then stops reading
         for i in range(1, 11):
-            assert await hub.internal_event(hub.HubEvent(**{**EVENT, "tx_id": f"tx-{i}"})) == {"ok": True}
+            assert hub.publish(hub.HubEvent(**{**EVENT, "tx_id": f"tx-{i}"})) == {"ok": True}
         (queue,) = hub._subscribers
         queued = [queue.get_nowait()["tx_id"] for _ in range(queue.qsize())]
         await frames.aclose()
@@ -191,18 +217,108 @@ def test_stalled_subscriber_is_bounded_and_keeps_the_newest_events(monkeypatch):
     assert len(hub._history) == 11  # the history still has everything for a reconnect
 
 
+# ---------------------------------------------------------------- auth (issue #97, ARCO-LIVE-01)
+
+def test_internal_event_without_the_shared_secret_is_refused():
+    assert call("POST", "/internal/event", json=EVENT).status_code == 403
+    wrong = call("POST", "/internal/event", json=EVENT, headers={internal.HEADER: "adivinado"})
+    assert wrong.status_code == 403 and wrong.json() == {"detail": "INTERNAL_ONLY"}
+    assert not hub._history
+
+
+def test_events_without_a_session_is_401_and_never_asks_sejuve(upstream, monkeypatch):
+    monkeypatch.setattr(hub, "_session", REAL_SESSION_CHECK)
+    resp = call("GET", "/events")
+    assert resp.status_code == 401 and resp.json() == {"detail": "AUTH_REQUIRED"}
+    assert resp.headers["www-authenticate"] == "Bearer"
+    assert "text/event-stream" not in resp.headers["content-type"]
+    assert upstream["requests"] == []
+
+
+def test_events_with_an_unknown_or_expired_bearer_is_401(upstream, monkeypatch):
+    monkeypatch.setattr(hub, "_session", REAL_SESSION_CHECK)
+    upstream["reply"] = httpx.Response(401, json={"detail": "AUTH_REQUIRED"})
+    resp = call("GET", "/events", headers={"Authorization": "Bearer vencido"})
+    assert resp.status_code == 401
+    (sent,) = upstream["requests"]
+    assert str(sent.url) == "http://127.0.0.1:8001/api/auth/session"
+    assert sent.headers["authorization"] == "Bearer vencido"
+
+
+@pytest.mark.parametrize("role", sorted(hub.LIVE_ROLES))
+def test_events_with_a_live_role_session_streams(upstream, monkeypatch, role):
+    monkeypatch.setattr(hub, "_session", REAL_SESSION_CHECK)
+    upstream["reply"] = httpx.Response(200, json={**OPERATOR, "role": role})
+    hub.publish(hub.HubEvent(**EVENT))
+
+    async def go():
+        resp = await hub.events(FakeRequest())
+        assert resp.status_code == 200 and resp.media_type == "text/event-stream"
+        frames = resp.body_iterator
+        first = sse_data(await anext(frames))
+        await frames.aclose()
+        return first
+    assert asyncio.run(go())["tx_id"] == "tx-1"
+    (sent,) = upstream["requests"]
+    assert sent.headers["authorization"] == "Bearer synthetic-session"
+
+
+@pytest.mark.parametrize("role", ["ciudadano", "firmante", "auditor", None])
+def test_events_refuses_roles_outside_the_live_matrix(upstream, monkeypatch, role):
+    monkeypatch.setattr(hub, "_session", REAL_SESSION_CHECK)
+    upstream["reply"] = httpx.Response(200, json={**OPERATOR, "role": role})
+    resp = call("GET", "/events", headers={"Authorization": "Bearer synthetic-session"})
+    assert resp.status_code == 403 and resp.json() == {"detail": "ROLE_NOT_ALLOWED"}
+
+
+@pytest.mark.parametrize("error, status", [(httpx.ConnectError("down"), 502), (httpx.ReadTimeout("slow"), 504)])
+def test_events_fails_closed_when_sejuve_cannot_check_the_session(upstream, monkeypatch, error, status):
+    monkeypatch.setattr(hub, "_session", REAL_SESSION_CHECK)
+    upstream["reply"] = error
+    resp = call("GET", "/events", headers={"Authorization": "Bearer synthetic-session"})
+    assert resp.status_code == status
+    assert "text/event-stream" not in resp.headers["content-type"]
+
+
+async def _collect(frames) -> list[str]:
+    return [frame async for frame in frames]
+
+
+@pytest.mark.parametrize("later, reason", [
+    (httpx.Response(401, json={"detail": "AUTH_REQUIRED"}), "AUTH_REQUIRED"),       # expired or logged out
+    (httpx.Response(200, json={**OPERATOR, "role": "ciudadano"}), "ROLE_NOT_ALLOWED"),
+    (httpx.ConnectError("down"), "SESSION_UNVERIFIED"),
+])
+def test_open_stream_ends_when_the_session_stops_being_valid(upstream, monkeypatch, later, reason):
+    monkeypatch.setattr(hub, "_session", REAL_SESSION_CHECK)
+    monkeypatch.setattr(hub, "PING_SECONDS", 0.01)
+    monkeypatch.setattr(hub, "SESSION_RECHECK_SECONDS", 0.02)
+    replies = iter([httpx.Response(200, json=OPERATOR), httpx.Response(200, json=OPERATOR)])
+    upstream["reply"] = lambda _request: next(replies, later)
+
+    async def go():
+        frames = (await hub.events(FakeRequest())).body_iterator
+        return await asyncio.wait_for(_collect(frames), timeout=5)
+    frames = asyncio.run(go())
+    assert frames[-1] == f"event: session_end\ndata: {reason}\n\n"
+    assert ": ping\n\n" in frames  # it streamed while the session was valid
+    assert len(upstream["requests"]) >= 3  # connect, at least one good re-check, the failing one
+    assert not hub._subscribers
+
+
 # ---------------------------------------------------------------- /api/officer/{path}
 
 @pytest.fixture
 def upstream(monkeypatch):
-    """Replace the SEJUVE local API. Set `reply` to a Response or to an exception to raise."""
+    """Replace the SEJUVE local API. `reply`: a Response, an exception to raise, or a function of the request."""
     state = {"requests": [], "reply": httpx.Response(200, json={"ok": True})}
 
     def handler(request: httpx.Request) -> httpx.Response:
         state["requests"].append(request)
-        if isinstance(state["reply"], Exception):
-            raise state["reply"]
-        return state["reply"]
+        reply = state["reply"](request) if callable(state["reply"]) else state["reply"]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
 
     monkeypatch.setattr(hub, "_upstream_client",
                         lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler)))
