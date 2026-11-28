@@ -14,18 +14,27 @@ git clone https://github.com/LEIA-qro/hackaton-cripto-2026.git; cd hackaton-crip
 ```powershell
 git config core.hooksPath .githooks
 ```
-Instalar y correr:
+Instalar en un entorno virtual (`.venv`, ya está en `.gitignore`). `requirements.txt` fija las versiones exactas que prueba el CI; en un entorno propio no chocan con otros programas de Python que tengas (por ejemplo Open WebUI):
+Necesita **Python 3.12** (con 3.10 o 3.11 falla; `run_all.py` lo revisa al arrancar). Si no lo tienes: `winget install Python.Python.3.12`.
 ```powershell
-pip install -r requirements.txt
+py -3.12 -m venv .venv
 ```
 ```powershell
-python run_all.py
+.venv\Scripts\python -m pip install -r requirements.txt
 ```
-Abre http://127.0.0.1:8787. La interfaz (`web/out/`) la compila el CI en cada merge a `main` y `run_all.py` la baja sola de la rama `web-build` si no la tienes; no hace falta Node. Para bajar la versión más nueva: `python run_all.py --web`. Felipe, que compila localmente, no se ve afectado: si `web/out/` existe, se usa la suya.
+Opcional, el núcleo en Rust: bajar `arco_core-0.1.0-cp312-abi3-win_amd64.whl` del [release `arco_core-v0.1.0`](https://github.com/LEIA-qro/hackaton-cripto-2026/releases/tag/arco_core-v0.1.0) e instalarlo igual (`.venv\Scripts\python -m pip install <archivo>.whl`). Sin él, todo usa la versión en Python.
+
+Correr:
+```powershell
+.venv\Scripts\python run_all.py
+```
+Abre http://127.0.0.1:8787. La interfaz (`web/out/`) la compila el CI en cada merge a `main` y `run_all.py` la baja sola de la rama `web-build` si no la tienes; no hace falta Node. Para bajar la versión más nueva: `.venv\Scripts\python run_all.py --web`. Felipe, que compila localmente, no se ve afectado: si `web/out/` existe, se usa la suya.
+
+**Antes de cada demo y de cada ensayo:** `.venv\Scripts\python run_all.py --reset`. Borra lo generado (llaves, bitácoras, testigo, registro firmado, CA, datos sintéticos) y arranca limpio. Las bitácoras de versiones anteriores no verifican (`MISSING_SIGNATURE`) y el verificador mostraría BREAK frente a los jueces.
 
 Tests:
 ```powershell
-pytest -q
+.venv\Scripts\python -m pytest -q
 ```
 
 El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finanzas → hub → UI. Cada quien reemplaza su pieza sin bloquear a los demás. **No cambien las firmas de las funciones stub ni `common/schemas.py` sin avisar.**
@@ -56,16 +65,17 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 | Pieza | Archivo | Estado | Dueño |
 |---|---|---|---|
 | Contratos (schemas, validación estricta) | `common/schemas.py` | ✅ real, **congelado** | Alondra |
-| Cifrado del sobre | `common/crypto.py` | 🟡 stub (sin cifrado, `alg: STUB-NONE`) → Python (#11) → Rust (#29) | Santiago |
-| Firmas JWS | `common/jws.py` `sign`/`verify` | 🟡 stub (sin firma) → Python (#12) → Rust (#29) | Santiago |
+| Cifrado del sobre | `common/crypto.py` | ✅ X25519 + ML-KEM-768 + HKDF + AES-256-GCM (#11); en Rust si está la wheel (#29) | Santiago |
+| Firmas JWS | `common/jws.py` `sign`/`verify` | ✅ EdDSA (#12); en Rust si está la wheel (#29) | Santiago |
 | Chequeos de claims + `subject_commit` | `common/jws.py` | ✅ real (C13, C20) | Santiago |
 | `req_hash` sobre el sobre | `common/crypto.py` | ✅ real (C8) | Santiago |
 | Registro y políticas | `registry/`, `config/global_config.yaml` | ✅ firma 2-de-3 y caché verificada (#13) | Alondra |
 | Límite por funcionario + alertas | `node/ratelimit.py`, `node/alerts.py` | ✅ 30/h en demo; identidad de sesión pendiente de #16 | Alondra |
 | Predicados sobre BD de solo lectura | `node/predicates.py` | ✅ real, sin oráculo de existencia | Alondra |
 | Rechazos, anti-replay | `node/app.py` | ✅ real | Alondra |
-| Bitácora encadenada | `common/audit.py` | 🟡 cadena sí, firma no | Perea |
-| Transporte entre nodos | `node/peers.py`, `node/main.py` | 🟡 HTTP sin mTLS | Diego Pasaye |
+| Bitácora encadenada + verificador + evidencia | `common/audit.py`, `verify.py`, `evidence/export.py` | ✅ cadena + firma Ed25519 + conciliación + `evidencia.zip` (#17, #18) | Perea |
+| Transporte entre nodos | `pki/`, `node/peers.py`, `node/main.py` | ✅ mTLS con CA local (#20) | Diego Pasaye |
+| Cabeceras de seguridad | `common/headers.py` | ✅ middleware activo (#21) | Diego Pasaye |
 | Hub (SSE + proxy) | `hub/app.py` | ✅ real | Felipe |
 | UI | `web/` (ver `web/STACK.md`; compilar con `npm run build`) | 🔴 stack listo, sin pantallas | Felipe |
 | Datos sintéticos | `data/seed.py` | ✅ real (CURPs `XX…`) | todos |
@@ -75,25 +85,25 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 ### Santiago, DS1 (crypto)
 - [x] `rustup` 1.29.3, `rustc` 1.100.1 (stable MSVC) y `maturin` 1.16 instalados en el escritorio
 - [ ] **Ya:** clonar el repo en **tu laptop** e instalar `requirements.txt` ahí, mientras hay Wi-Fi (ver "Parsec" abajo)
-- [ ] **17:00 go/no-go ML-KEM.** [#11](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/11) Cifrado real del sobre en Python
-- [ ] [#12](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/12) Firmas EdDSA reales en Python
+- [x] **17:00 go/no-go ML-KEM: go (17:03).** [#11](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/11) Cifrado real del sobre en Python
+- [x] [#12](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/12) Firmas EdDSA reales en Python
 - [x] **Compuerta Rust de las 18:00: pasada.**
-- [ ] [#29](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/29) `arco_core` en Rust con PyO3, interoperable con Python
+- [x] [#29](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/29) `arco_core` en Rust con PyO3, interoperable con Python. Compuerta de la 01:00 pasada a las 17:18; wheel en el [Release](https://github.com/LEIA-qro/hackaton-cripto-2026/releases/tag/arco_core-v0.1.0)
 
 ### Alondra, protocolo (ITC)
-- [ ] [#13](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/13) Registro + `global_config` firmado 2-de-3
-- [ ] [#14](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/14) Rate limit por funcionario + alertas
+- [x] [#13](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/13) Registro + `global_config` firmado 2-de-3
+- [x] [#14](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/14) Rate limit por funcionario + alertas
 - [ ] *Should:* [#15](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/15) `expedientes_activos` · [#16](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/16) Login TOTP + roles
 
 ### Diego Perea, DS3 (auditoría, cumplimiento y pitch)
-- [ ] [#17](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/17) Bitácora firmada + `verify.py` con conciliación
-- [ ] [#18](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/18) `evidencia.zip`
-- [ ] [#19](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/19) Pitch cronometrado y ensayos
-- [ ] Analítica y cifras con las que abre el pitch (con fuente). La presentación en sí la arma Felipe dentro de la web
+- [x] [#17](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/17) Bitácora firmada + `verify.py` con conciliación
+- [x] [#18](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/18) `evidencia.zip`
+- [ ] [#19](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/19) Pitch cronometrado y ensayos (guion v2 en `doc/pitch.md`; ensayos pendientes)
+- [x] Analítica y cifras con las que abre el pitch (con fuente, `doc/pitch-analytics.md`). La presentación en sí la arma Felipe dentro de la web
 
 ### Diego Pasaye, robótica / sistemas
-- [ ] [#20](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/20) PKI + mTLS
-- [ ] [#21](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/21) Cabeceras de seguridad
+- [x] [#20](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/20) PKI + mTLS
+- [x] [#21](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/21) Cabeceras de seguridad
 - [ ] [#22](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/22) Scripts de ataque + `pentest_report`
 - [ ] *Should:* [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo + laptop de repuesto
 
@@ -122,7 +132,7 @@ Santiago programa en su escritorio de casa por Parsec. Eso está bien para traba
 
 - Todo se sube a GitHub en cuanto funciona. Nada importante vive solo en el escritorio.
 - La laptop de presentación y la de repuesto tienen su propio clon, Python 3.12 y `requirements.txt`, y `python run_all.py` corre en ellas **sin Parsec y sin internet**. Probarlo antes de M2.
-- La wheel de `arco_core` se baja a las laptops desde el GitHub Release en cuanto exista, y también a una USB.
+- La wheel de `arco_core` se baja a las laptops desde el [GitHub Release](https://github.com/LEIA-qro/hackaton-cripto-2026/releases/tag/arco_core-v0.1.0) y también a una USB: `pip install arco_core-0.1.0-cp312-abi3-win_amd64.whl`. Sin ella todo sigue en Python. `python run_all.py` imprime qué núcleo usa.
 
 ## Documentación
 Cada quien documenta mientras trabaja: su agente (Claude Code, Codex, Cursor…) deja una nota por tarea en `doc/team/<persona>/`, siguiendo [AGENTS.md](AGENTS.md). Claude Code lo lee solo (por `CLAUDE.md`); con otro agente, díganle que lea `AGENTS.md`. Al final, `python doc/team/combinar.py` junta todo en `doc/COMPILADO.md`.

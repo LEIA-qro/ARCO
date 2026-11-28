@@ -73,4 +73,4 @@ Una fecha de vencimiento nueva también requiere versión nueva y dos firmas.
 
 La configuración local de listeners sigue en `config/nodes.json`; el transporte
 consulta los puertos de pares del documento firmado. Los esquemas wire congelados
-no cambian. La integración de TLS y de JWS permanece en #20 y #12 respectivamente.
+no cambian. *(Nota de estado: `common/crypto.py` [#11], `common/jws.py` [#12] y mTLS/PKI [#20] ya están integrados y reales en `main`.)*

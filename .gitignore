@@ -27,6 +27,7 @@ data/authority/
 # Offline install cache and generated evidence
 wheelhouse/
 evidencia_*.zip
+data/pentest_report.*
 
 # OS / editors
 .DS_Store
@@ -40,3 +41,9 @@ web/.next/
 web/out/
 *.tsbuildinfo
 next-env.d.ts
+
+# Rust (arco_core)
+arco_core/target/
+
+# Everything generated per node/authority/witness under data/ (code in data/*.py stays tracked)
+data/*/

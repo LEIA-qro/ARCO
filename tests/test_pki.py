@@ -1,6 +1,7 @@
 """PKI generation and real mTLS handshakes against a live uvicorn peer (issue #20).
 
 Hecho cuando (#20): un cliente sin certificado o autofirmado no completa el handshake.
+The `pki` fixture now lives in tests/conftest.py (also used by #22's attacks tests).
 """
 import ipaddress
 import ssl
@@ -18,14 +19,6 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 from common import config
 from pki import make_ca, tls
-
-
-@pytest.fixture
-def pki(tmp_path, monkeypatch):
-    """PKI material in a temp dir, with every PKI helper pointed at it."""
-    monkeypatch.setenv("ARCO_PKI_DIR", str(tmp_path))
-    make_ca.generate(tmp_path)
-    return tmp_path
 
 
 def test_ca_signs_one_cert_per_node(pki):
