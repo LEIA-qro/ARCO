@@ -49,9 +49,19 @@ function pintarAtlas(canvas: HTMLCanvasElement, ciudad: Ciudad, res: number) {
 }
 
 // La capa bajo el atlas permite que su propia superficie oculte las paredes del fondo.
+// lienzos del canto que ya están vacíos: con el estado plano no se vuelven a limpiar en cada cuadro
+// (limpiar un lienzo vacío no cambia nada, pero lo marca como cambiado y el navegador lo vuelve a componer)
+const cantosVacios = new WeakSet<CanvasRenderingContext2D>();
+
 export function pintarCanto(c: CanvasRenderingContext2D, p: Lente, altura: number, w: number, h: number) {
+  if (altura < 0.001) {
+    if (cantosVacios.has(c)) return;
+    cantosVacios.add(c);
+    c.clearRect(0, 0, w, h);
+    return;
+  }
+  cantosVacios.delete(c);
   c.clearRect(0, 0, w, h);
-  if (altura < 0.001) return;
   const z = -VUELO.urbanismo.espesor * altura;
   let a = MUESTRA_CONTORNO.at(-1)!;
   let arriba = p.p(a.x, a.y, 0), abajo = p.p(a.x, a.y, z);
