@@ -26,7 +26,7 @@ interface Props {
   consulta: ConsultaCiudadana;
   curpMascara: string;
   acuse: AcuseDenuncia | null;
-  /** hay una denuncia a medias de esta consulta: "No reconozco" se abre */
+  /** hay una denuncia a medias de esta consulta: "No reconozco" se abre (también si se bloqueó) */
   conBorrador: boolean;
   onAtras: () => void;
   onSalir: () => void;
@@ -70,7 +70,7 @@ export const DetalleConsulta = forwardRef<HTMLHeadingElement, Props>(function De
         <h2 id="md-que-hacer" className="text-xl font-semibold tracking-[-0.01em] text-foreground">
           {T.queHacer}
         </h2>
-        <QuePuedoHacer consulta={c} acuse={acuse} onDenunciar={onDenunciar} onVerAcuse={onVerAcuse} abrirNoReconozco={conBorrador || !!acuse} />
+        <QuePuedoHacer consulta={c} acuse={acuse} onDenunciar={onDenunciar} onVerAcuse={onVerAcuse} abrirNoReconozco={conBorrador || !!acuse || c.desenlace === "bloqueada"} />
       </section>
     </div>
   );

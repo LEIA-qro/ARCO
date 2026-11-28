@@ -33,7 +33,7 @@ interface Props {
   acuse: AcuseDenuncia | null;
   onDenunciar: () => void;
   onVerAcuse: () => void;
-  /** abre "No reconozco esta consulta" (al volver de la denuncia) */
+  /** abre "No reconozco esta consulta" (consulta bloqueada, o al volver de la denuncia) */
   abrirNoReconozco?: boolean;
 }
 
