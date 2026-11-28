@@ -140,7 +140,8 @@ export function BitacoraView() {
                       initial={fresh ? { backgroundColor: "var(--accent)" } : false}
                       animate={{ backgroundColor: "rgba(0,0,0,0)" }}
                       transition={{ duration: 0.7 }}
-                      className="h-10 cursor-pointer border-b outline-none hover:bg-muted/60 focus-visible:bg-muted"
+                      // `!`: motion deja backgroundColor en línea tras el destello y taparía el hover y el foco
+                      className="h-10 cursor-pointer border-b outline-none hover:bg-muted/60! focus-visible:bg-muted! focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
                       tabIndex={0}
                       onClick={() => setSel(e)}
                       onKeyDown={(k) => (k.key === "Enter" || k.key === " ") && (k.preventDefault(), setSel(e))}
