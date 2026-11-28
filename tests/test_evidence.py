@@ -126,3 +126,28 @@ def test_cli_export(arco, tmp_path, capsys):
     assert code == 0
     assert out_zip.exists()
     assert str(out_zip) in capsys.readouterr().out
+
+
+def test_pentest_report_is_packed_with_its_hash(arco, tmp_path):
+    """C28 / A.8.29: the attack report written by attacks.run travels in evidencia.zip."""
+    _post(arco["local"], "/api/verify", {"folio": FOLIO, **ELIGIBLE})
+    report = {"attacks": [{"id": "unauthorized_purpose", "pass": True}]}
+    (tmp_path / "pentest_report.json").write_text(json.dumps(report), encoding="utf-8")
+    (tmp_path / "pentest_report.html").write_text("<html>pentest</html>", encoding="utf-8")
+
+    out_zip = tmp_path / "evidencia.zip"
+    evidence_export.export_evidence(data_dir=tmp_path, output_path=out_zip)
+
+    with zipfile.ZipFile(out_zip, "r") as zf:
+        assert json.loads(zf.read("pentest_report.json")) == report
+        assert zf.read("pentest_report.html") == b"<html>pentest</html>"
+        manifest = json.loads(zf.read("manifest.json"))
+    expected = hashlib.sha256((tmp_path / "pentest_report.json").read_bytes()).hexdigest()
+    assert manifest["files"]["pentest_report.json"]["sha256"] == expected
+
+
+def test_export_without_pentest_report_still_works(arco, tmp_path):
+    out_zip = tmp_path / "evidencia.zip"
+    evidence_export.export_evidence(data_dir=tmp_path, output_path=out_zip)
+    with zipfile.ZipFile(out_zip, "r") as zf:
+        assert not any(name.startswith("pentest_report") for name in zf.namelist())
