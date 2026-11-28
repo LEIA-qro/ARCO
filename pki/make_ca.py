@@ -21,6 +21,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 from common import config
+from common.util import private_dir, write_private
 from pki import paths
 
 CA_CN = "ARCO Root CA"
@@ -45,8 +46,13 @@ def _pem_key(key: ec.EllipticCurvePrivateKey) -> bytes:
 
 
 def _write(path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    private_dir(path.parent)  # pki/out/ is 0700, the keys 0600 (KEY-01, #113)
     path.write_bytes(data)
+
+
+def _write_key(path, data: bytes) -> None:
+    private_dir(path.parent)
+    write_private(path, data)
 
 
 def _make_ca() -> tuple[x509.Certificate, ec.EllipticCurvePrivateKey]:
@@ -115,12 +121,12 @@ def generate(out_dir, force: bool = False) -> list[str]:
     written: list[str] = []
     ca, ca_key = _make_ca()
     _write(out_dir / "ca.crt", ca.public_bytes(serialization.Encoding.PEM))
-    _write(out_dir / "ca.key", _pem_key(ca_key))
+    _write_key(out_dir / "ca.key", _pem_key(ca_key))
     written += [str(out_dir / "ca.crt"), str(out_dir / "ca.key")]
     for node_id in config.NODE_IDS:
         leaf, key = _make_leaf(node_id, ca, ca_key)
         _write(out_dir / f"{node_id}.crt", leaf.public_bytes(serialization.Encoding.PEM))
-        _write(out_dir / f"{node_id}.key", _pem_key(key))
+        _write_key(out_dir / f"{node_id}.key", _pem_key(key))
         written += [str(out_dir / f"{node_id}.crt"), str(out_dir / f"{node_id}.key")]
     return written
 

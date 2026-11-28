@@ -347,6 +347,18 @@ def test_proxy_forwards_post_method_body_and_content_type(upstream):
     assert resp.json() == {"folio": "SEJ-2026-3f9a1c7e5b2d", "results": {}}
 
 
+def test_proxy_relays_the_signed_receipt_untouched_and_never_to_events(upstream):
+    """UNS-02 (#113): assertion/iss/iat/exp pass through as SEJUVE sent them; nothing goes to /events."""
+    allow = {"status": "allow", "result": {"edad_en_rango_18_29": True}, "tx_id": "tx-1",
+             "assertion": "eyJhbGciOiJFZERTQSJ9.e30.c2ln", "iss": "registro_civil",
+             "iat": 1764300000, "exp": 1764300600}
+    upstream["reply"] = httpx.Response(200, json={"folio": "SEJ-2026-3f9a1c7e5b2d",
+                                                  "results": {"registro_civil": allow}})
+    resp = call("POST", "/api/officer/verify", json={"folio": "SEJ-2026-3f9a1c7e5b2d"})
+    assert resp.json()["results"]["registro_civil"] == allow
+    assert not hub._history
+
+
 def test_proxy_forwards_get_and_query_string(upstream):
     upstream["reply"] = httpx.Response(200, json=[])
     resp = call("GET", "/api/officer/audit?limit=5&tx_id=abc")

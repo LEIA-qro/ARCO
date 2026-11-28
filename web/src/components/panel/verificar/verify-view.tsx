@@ -233,8 +233,8 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
 // ---------------------------------------------------------------- resultado
 
 function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract<CustodianOutcome, { status: "allow" }>; open: boolean; onOpenChange: (v: boolean) => void }) {
-  const until = new Date(o.signedAt + 10 * 60_000);
-  const mock = getPanelStore().source === "mock";
+  // Firmado y vencimiento salen de iat/exp de la aserción del custodio, no del reloj del navegador (UNS-02, #113)
+  const mock = o.simulated || getPanelStore().source === "mock";
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
@@ -255,8 +255,12 @@ function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract
           <dd className="font-mono text-xs break-all">{o.tx_id}</dd>
           <dt className="text-muted-foreground">Firmado</dt>
           <dd className="font-mono text-xs">{fmtHora(o.signedAt)}</dd>
-          <dt className="text-muted-foreground">Válido hasta</dt>
-          <dd className="font-mono text-xs">{fmtHora(until.getTime())}</dd>
+          {o.expiresAt !== undefined && (
+            <>
+              <dt className="text-muted-foreground">Válido hasta</dt>
+              <dd className="font-mono text-xs">{fmtHora(o.expiresAt)}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">Firma</dt>
           {mock ? (
             <dd className="text-muted-foreground">simulada: sin firma real</dd>
@@ -266,7 +270,7 @@ function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract
             </dd>
           )}
           <dt className="text-muted-foreground">Texto firmado</dt>
-          <dd className="font-mono text-[11px] break-all text-muted-foreground">{o.assertion.slice(0, 160)}…</dd>
+          <dd className="font-mono text-[11px] break-all text-muted-foreground">{o.assertion || "—"}</dd>
         </dl>
       </SheetContent>
     </Sheet>
@@ -305,7 +309,8 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
     title = `Confirmado por ${name}`;
     body = (
       <p className="font-mono text-xs text-muted-foreground">
-        Firmado {fmtHora(o.signedAt)} · vence {fmtHora(o.signedAt + 10 * 60_000)}
+        Firmado {fmtHora(o.signedAt)}
+        {o.expiresAt !== undefined && ` · vence ${fmtHora(o.expiresAt)}`}
       </p>
     );
   } else if (o?.status === "allow") {

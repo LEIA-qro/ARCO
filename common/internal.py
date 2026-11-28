@@ -10,6 +10,7 @@ run_all.py calls `ensure()` before starting the processes; `secret()` also creat
 import secrets
 
 from common import config
+from common.util import write_private
 
 HEADER = "X-ARCO-Internal"
 _cache: dict[str, str] = {}
@@ -21,10 +22,8 @@ def path():
 
 def ensure() -> str:
     target = path()
-    try:
-        with target.open("x", encoding="utf-8") as stream:  # atomic: only one process creates it
-            stream.write(secrets.token_urlsafe(32))
-        target.chmod(0o600)
+    try:  # O_EXCL: only one process creates it, already 0600 (KEY-01, #113)
+        write_private(target, secrets.token_urlsafe(32), exclusive=True)
     except FileExistsError:
         pass
     return target.read_text(encoding="utf-8").strip()
