@@ -4,9 +4,11 @@
  * Archivar NO borra nada: la escena sigue en el registro, se abre con `?escena=<id>` y aparece en la
  * sección «Archivo» de la galería. Para devolver una a la lista, quita su id de `ARCHIVADAS`.
  */
-export const ELEGIDAS: ReadonlySet<string> = new Set(["gancho-a", "problema-b", "que-es-c", "consulta-g", "cierre-a"]);
+export const ELEGIDAS: ReadonlySet<string> = new Set(["gancho-a", "problema-b", "que-es-c", "consulta-g", "valor-h", "cierre-a"]);
 
 export const ARCHIVADAS: ReadonlySet<string> = new Set([
+  // valor: se queda «La cifra y lo que cuelga» (valor-h)
+  "valor-a", "valor-b", "valor-d", "valor-e", "valor-f", "valor-g", "valor-i",
   // cierre: se queda «Contador frente al 0» (cierre-a)
   "cierre-b", "cierre-d", "cierre-e", "cierre-f",
   // gancho: se queda el contador (gancho-a)
