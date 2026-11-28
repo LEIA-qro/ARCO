@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MUNICIPIOS } from "./municipios";
+import { SEDES_VUELO } from "./neon/vuelo/sedes-vuelo";
 import { CONTORNO, LIMITES, URBANO } from "./queretaro";
 
 /**
@@ -60,6 +61,29 @@ describe("un solo mapa de Querétaro", () => {
 
   it("el worker de la placa solo lo carga el módulo", () => {
     for (const p of fuera) expect(readFileSync(p, "utf8").includes("mapa-worker"), relative(SRC, p)).toBe(false);
+  });
+
+  it("los colores de las sedes del mapa no se copian a otro dibujo", () => {
+    // un pin de otro color en otra vista contradice al mapa: quien necesite el color, que use el mapa
+    const colores = Object.values(SEDES_VUELO).map((s) => s.color.toLowerCase());
+    for (const p of fuera) {
+      const texto = readFileSync(p, "utf8").toLowerCase();
+      for (const c of colores) expect(texto.includes(c), `${relative(SRC, p)} repite el color de sede ${c}`).toBe(false);
+    }
+  });
+
+  it("la API pública es la que documenta index.ts", () => {
+    const texto = readFileSync(join(MODULO, "index.ts"), "utf8");
+    const nombres = [...texto.matchAll(/export\s+(?:type\s+)?\{([^}]+)\}/g)]
+      .flatMap((m) => m[1].split(","))
+      .map((n) => n.replace(/^\s*type\s+/, "").trim())
+      .filter(Boolean)
+      .sort();
+    // agregar algo aquí es ampliar la frontera: que sea a propósito (y quede en el comentario de index.ts)
+    expect(nombres).toEqual(
+      ["ATRIBUCION", "Caja2", "ConductorScroll", "Diorama", "EscenarioNeon", "MOMENTOS", "PropsDiorama", "T_QUIETO", "crearConductor", "instanteDe", "usarScroll"].sort(),
+    );
+    for (const n of ["Diorama", "EscenarioNeon", "crearConductor", "usarScroll", "MOMENTOS", "ATRIBUCION"]) expect(texto, n).toMatch(new RegExp("`" + n));
   });
 
   it("la prueba sí detecta una copia (control)", () => {

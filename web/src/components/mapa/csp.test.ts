@@ -23,6 +23,17 @@ describe("mapa del acceso y la CSP del hub", () => {
     for (const [ruta, texto] of archivos()) for (const re of PROHIBIDO) expect(re.test(texto), `${ruta} contiene ${re}`).toBe(false);
   });
 
+  it("ni el código ni los estilos del mapa piden nada a la red (todo funciona sin internet)", () => {
+    const dir = __dirname;
+    const todos = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /\.(ts|tsx|css)$/.test(f) && !f.endsWith(".test.ts"));
+    for (const f of todos) {
+      const texto = readFileSync(join(dir, f), "utf8");
+      expect(/url\(\s*["']?(?:https?:)?\/\//.test(texto), `${f} carga un recurso remoto en CSS`).toBe(false);
+      expect(/@import\s+(?:url\()?["']?(?:https?:)?\/\//.test(texto), `${f} importa CSS remoto`).toBe(false);
+      expect(/fetch\(\s*["'`]https?:/.test(texto), `${f} pide datos a otro origen`).toBe(false);
+    }
+  });
+
   it("el worker se carga por URL del mismo origen", () => {
     const lienzo = readFileSync(join(__dirname, "lienzo.ts"), "utf8");
     const raster = readFileSync(join(__dirname, "placa-raster.ts"), "utf8");
