@@ -445,7 +445,7 @@ export function MapaAcceso({ forzarQuieto = false, className }: { forzarQuieto?:
         <div className="flex items-end gap-4">
           <span className="text-[clamp(3.5rem,6vw,7rem)] leading-[0.8] font-semibold tracking-[-0.05em] text-brand tabular dark:text-foreground">0</span>
           <span className="pb-1 text-[clamp(1rem,1.3vw,1.5rem)] leading-tight font-medium text-foreground">
-            datos personales
+            documentos
             <br />
             recibidos por SEJUVE
           </span>
