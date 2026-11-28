@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
@@ -131,8 +132,12 @@ def create_peer_app(node_id: str, node: Node | None = None) -> FastAPI:
             raise incident("UNKNOWN_NODE", str(requester), ["A.8.20", "A.8.15"])
 
         tx_id = claims.get("jti") if isinstance(claims.get("jti"), str) else new_id()
+        # Claims aren't validated yet: only a purpose from the signed policies reaches logs and the hub.
+        purpose = claims.get("purpose_code")
+        known = {p["purpose_code"] for p in config.policies()}
         log = {"tx_id": tx_id, "direction": "in", "peer": requester, "req_hash": req_hash,
-               "purpose_code": claims.get("purpose_code"), "policy_id": claims.get("policy_id"),
+               "purpose_code": purpose if isinstance(purpose, str) and purpose in known else None,
+               "policy_id": claims.get("policy_id"),
                "officer_ref": claims.get("officer_ref")}
 
         def deny(code: str) -> dict:
@@ -202,6 +207,12 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
     async def expediente_unavailable(_request, _exc):
         return JSONResponse({"detail": "EXPEDIENTE_UNAVAILABLE"}, status_code=503)
 
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request, exc: RequestValidationError):
+        # FastAPI's default 422 echoes each bad value: a password, a TOTP or a CURP. Same shape, no values.
+        errors = [{k: e[k] for k in ("type", "loc", "msg") if k in e} for e in exc.errors()]
+        return JSONResponse({"detail": errors}, status_code=422)
+
     @app.post("/api/auth/login")
     async def login(body: Login) -> dict:
         ref = "login:" + pseudonym(node.hmac_key, body.username)
@@ -264,7 +275,9 @@ def create_local_app(node_id: str, node: Node | None = None) -> FastAPI:
                    for p in config.policies()):
             local_denial("POLICY_NO_PURPOSE", officer, body.purpose_code)
         try:
-            node.expedientes.bind(body.folio, body.purpose_code, pseudonym(node.hmac_key, body.curp))
+            account = pseudonym(node.hmac_key, body.cuenta_cea) if body.cuenta_cea else None
+            node.expedientes.bind(body.folio, body.purpose_code, pseudonym(node.hmac_key, body.curp),
+                                  account)
         except FolioError as exc:
             local_denial(exc.code, officer, body.purpose_code)
 

@@ -27,6 +27,10 @@ class Expedientes:
             db.execute("CREATE TABLE IF NOT EXISTS aserciones (tx_id TEXT PRIMARY KEY,"
                        "folio TEXT NOT NULL REFERENCES expedientes_activos(folio),"
                        "custodian TEXT NOT NULL, assertion TEXT NOT NULL, subject_salt TEXT NOT NULL)")
+            # The CEA is asked by account number, so the folio binds that too, on first use.
+            db.execute("CREATE TABLE IF NOT EXISTS expedientes_cuentas ("
+                       "folio TEXT PRIMARY KEY REFERENCES expedientes_activos(folio),"
+                       "account_pseudonym TEXT NOT NULL)")
 
     @contextmanager
     def connect(self):
@@ -41,8 +45,13 @@ class Expedientes:
         except sqlite3.Error:
             raise ExpedienteUnavailable("EXPEDIENTE_UNAVAILABLE") from None
 
-    def bind(self, folio: str, purpose_code: str, subject_pseudonym: str) -> None:
-        """First valid demo use opens the folio; subsequent uses cannot reassign it."""
+    def bind(self, folio: str, purpose_code: str, subject_pseudonym: str,
+             account_pseudonym: str | None = None) -> None:
+        """First valid demo use opens the folio; subsequent uses cannot reassign it.
+
+        The account is bound the first time one arrives; after that every request that sends one
+        must send the same, so one folio can't be used to probe other CEA accounts.
+        """
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")  # serialize competing first uses, including other connections
             row = db.execute("SELECT status, purpose_code, subject_pseudonym FROM expedientes_activos "
@@ -57,6 +66,14 @@ class Expedientes:
             else:
                 db.execute("INSERT INTO expedientes_activos VALUES (?, 'OPEN', ?, ?)",
                            (folio, purpose_code, subject_pseudonym))
+            if account_pseudonym is None:
+                return
+            bound = db.execute("SELECT account_pseudonym FROM expedientes_cuentas WHERE folio = ?",
+                               (folio,)).fetchone()
+            if bound is None:
+                db.execute("INSERT INTO expedientes_cuentas VALUES (?, ?)", (folio, account_pseudonym))
+            elif not hmac.compare_digest(bound[0], account_pseudonym):
+                raise FolioError("FOLIO_SUBJECT_MISMATCH")
 
     def archive(self, folio: str, tx_id: str, custodian: str, assertion: str, subject_salt: str) -> None:
         """Keep each verified answer and its salt; never overwrite earlier evidence."""
