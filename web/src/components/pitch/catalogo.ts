@@ -1,5 +1,5 @@
 /**
- * Catálogo de las 52 opciones de escena (copia recortada de doc/design/pitch/ideas/escenas.json, que
+ * Catálogo de las 47 opciones de escena (copia recortada de doc/design/pitch/ideas/escenas.json, que
  * vive fuera de web/). Se regenera con `node scripts/pitch-catalogo.mjs`; catalogo.test.ts falla si se
  * desfasa.
  */
