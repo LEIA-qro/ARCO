@@ -6,7 +6,9 @@
  * REAL para este segundo del pitch (10,274 × segundos; a las 2:50 ≈ 1.75 M). Con «no van a encontrar
  * documentos que robar» se corre a la izquierda y a su lado aparece un 0 quieto. El 0 se vuelve el
  * sello: de su centro crece el marino y queda el lockup. El contador sigue corriendo, chico, bajo el
- * logo durante las preguntas (ARCO no detiene intentos; quita lo que se puede robar).
+ * logo durante las preguntas (ARCO no detiene intentos; quita lo que se puede robar). Cuatro segundos
+ * después, sin clic, la marca se corre un poco a la izquierda y entra el QR de la web: ese es el cuadro
+ * que se queda.
  */
 import { motion } from "motion/react";
 import { useValor } from "../../motor/contexto";
@@ -18,7 +20,8 @@ import { FUENTE_FORTINET, PieContador, SelloFinal, TASA, segundosPitch } from ".
 const BEATS = [
   { dur: 1.2, hold: 1.5 }, // 0 · el contador vuelve al centro
   { dur: 1.2, hold: 1.5 }, // 1 · a su lado, el 0
-  { dur: 1.6, hold: 4 }, //   2 · el 0 se vuelve el sello: lockup
+  { dur: 1.6 }, //            2 · el 0 se vuelve el sello: lockup (encadena solo)
+  { dur: 1.4, delay: 4, hold: 4 }, // 3 · 4 s quieto; la marca se corre y entra el QR de la web
 ] as const;
 
 /** centro del 0 (de ahí crece el sello) */
@@ -62,7 +65,7 @@ function CierreA() {
         <Fuente>{FUENTE_FORTINET}</Fuente>
       </motion.div>
 
-      <SelloFinal beat={2} desde={CERO} pie={<PieContador />} fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>} />
+      <SelloFinal beat={2} qr={3} desde={CERO} pie={<PieContador />} fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>} />
     </div>
   );
 }
@@ -78,5 +81,6 @@ export const cierreA: Escena = {
     "En los tres minutos de este pitch ocurrieron más de un millón y medio de intentos de ciberataque en México.",
     "Con ARCO, si intentan robar las copias de los queretanos… no van a encontrar documentos que robar.",
     "ARCO: verificar sin copiar. Somos Overfitters.",
+    "(Sin clic: a los 4 s entra el QR.) La web está en arco-mexico.site. Preguntas.",
   ],
 };
