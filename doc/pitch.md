@@ -37,10 +37,14 @@
 > "ARCO destraba la coordinación entre dependencias porque nadie cede su base ni su padrón. Cada consulta aplica por diseño los artículos 19 y 33 de la ley estatal y genera evidencia para ISO 27001 exportable con un clic, reduciendo semanas de auditoría a segundos. Y en presupuesto, es contención pura de gasto: menos almacenamiento duplicado y mitigación de riesgo frente a brechas que en Latinoamérica cuestan en promedio **casi 3 millones de dólares por cada incidente de filtración**."
 
 ### `[2:35–3:00]` Viabilidad + Call-Back Circular al Contador
-*Visual `/pitch`: **`1 de cada 5 queretanos`** (~504 mil jóvenes 18–29, Censo 2020) + badge **X-Road** (`>1,345` años laborales/año) → regreso al **contador vivo** (`~1.85M intentos`) → logo **ARCO: Verificar sin copiar**.*
-> "Corre como software libre en un conector ligero de solo lectura dentro del Centro de Datos que el estado ya paga, encima de sus sistemas actuales y sin reescribir nada. Proponemos un piloto de 90 días entre SEJUVE, Registro Civil y CEA en un solo programa —con alcance potencial a **~1 de cada 5 queretanos**— para medir ahorro real en horas-hombre y cero copias.
+*Visual `/pitch`: 3 puntos clave de viabilidad en pantalla:*
+- **Modelo probado:** Ya opera a escala nacional en países como Estonia (`X-Road`, `>1,345` años laborales ahorrados/año).
+- **Cero disrupción:** No reemplaza los sistemas actuales del estado; se conecta encima de ellos.
+- **Totalmente modular:** Cada institución se suma trámite por trámite sin detener su operación.
+*→ Regreso al **contador vivo** (`~1.85M intentos`) → logo **ARCO: Verificar sin copiar**.*
+> "Y es completamente viable por tres razones: este modelo ya opera a escala nacional en países como Estonia; no reemplaza los sistemas que el estado ya usa, se conecta encima de ellos; y es modular, permitiendo que cualquier institución se sume.
 >
-> En los tres minutos de este pitch ocurrieron **casi 2 millones de intentos de ciberataque** en México. Con ARCO, si intentan robar las copias de los queretanos… **no van a encontrar nada.** **ARCO: verificar sin copiar.** Somos Overfitters."
+> En los tres minutos de este pitch ocurrieron **casi 2 millones de intentos de ciberataque** en México. Con ARCO, si intentan robar las copias de los queretanos… **no van a encontrar nada.** **ARCO: verificar sin copiar.**"
 
 ---
 
