@@ -2,8 +2,9 @@
 /**
  * Página de inicio, enfoque "territorio": toda la página ocurre sobre el mapa de Querétaro, fijo
  * detrás. Es la MISMA maqueta neon del acceso (`@/components/mapa`): ciudad, pines, rótulos y arcos,
- * con dos opciones del motor encendidas: el reloj lo gobierna el scroll (cada sección ancla un momento
- * del guion; al soltar el scroll el momento se resuelve) y el plano general limpio (arriba solo se ve
+ * con dos opciones del motor encendidas: el reloj lo gobierna el scroll por checkpoints (cada sección
+ * ancla un momento del guion; al entrar la sección, la animación corre sola hasta ese momento, sin
+ * importar cuánto se desplace) y el plano general limpio (arriba solo se ve
  * el mapa; pines y rótulos salen cuando la cámara baja a la capital).
  *
  * Arriba, el estado completo respirando (inicio y "hoy"); al llegar a "qué es ARCO" la cámara entra
