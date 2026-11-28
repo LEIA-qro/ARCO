@@ -90,8 +90,9 @@ function Quota() {
 
 function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyController; f: F; label: string; hint?: string; placeholder: string; optional?: boolean }) {
   const value = f === "folio" ? c.folio : f === "curp" ? c.curp : c.cuenta;
-  // la CURP se borra al mostrar el resultado: el campo enseña la enmascarada (se puede escribir otra)
-  const masked = f === "curp" && !value && c.curpMasked ? c.curpMasked : null;
+  // al mostrar el resultado la CURP sale del campo y queda en la memoria del trámite: el campo
+  // enseña la enmascarada (se puede escribir otra) hasta "Nuevo trámite" o un cambio de folio
+  const masked = f === "curp" && !value && c.curpRetenida && c.curpMasked ? c.curpMasked : null;
   const err = c.errors[f];
   const id = `v-${f}`;
   return (
@@ -334,7 +335,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
       </StatusIcon>
     );
     title = `No se consultó a ${name}: falta la cuenta.`;
-    body = <p className="text-[15px] text-muted-foreground">Agrégala, escribe la CURP otra vez y verifica, o revisa el comprobante.</p>;
+    body = <p className="text-[15px] text-muted-foreground">Agrégala y verifica de nuevo, o revisa el comprobante.</p>;
   }
   return (
     <motion.li

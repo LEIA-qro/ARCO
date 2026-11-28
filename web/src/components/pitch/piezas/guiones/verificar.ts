@@ -70,6 +70,7 @@ export function controladorVerificar(e: EstadoVerificar): VerifyController {
     failure: null,
     summary,
     curpMasked: enResultado && e.curp ? maskCurp(e.curp) : null,
+    curpRetenida: enResultado && Boolean(e.curp),
     tramiteId: null,
     reviewMarked: false,
     pressing: Boolean(e.oprimido),
