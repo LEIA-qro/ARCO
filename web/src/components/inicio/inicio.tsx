@@ -5,16 +5,17 @@
  * con dos opciones del motor encendidas: el reloj lo gobierna el scroll (cada sección ancla un momento
  * del guion; al soltar el scroll el momento se resuelve) y la capa de nombres de municipios.
  *
- * Arriba, el estado completo respirando; al bajar, la cámara entra a la capital como en el acceso y
- * sigue las consultas: la pregunta a Registro Civil, su sí firmado, la consulta a Finanzas bloqueada
- * y el resumen. Con movimiento reducido cada sección tiene su encuadre fijo, sin animación.
+ * Arriba, el estado completo respirando (inicio y "hoy"); al llegar a "qué es ARCO" la cámara entra
+ * a la capital como en el acceso y corre la consulta a Registro Civil hasta su sí firmado; después, la
+ * consulta a Finanzas bloqueada y el resumen (lo que deja y el cierre). Con movimiento reducido cada sección tiene su encuadre fijo, sin animación.
  *
  * Nada de esto pasa por el estado de React: el scroll va al conductor por un listener pasivo.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { ATRIBUCION, Diorama, MOMENTOS, crearConductor, usarScroll, type Caja2 } from "@/components/mapa";
 import { Cabecera } from "./cabecera";
-import { MomentoBloqueo, MomentoCierre, MomentoFirmado, MomentoInicio, MomentoPregunta } from "./momentos";
+import { ScrollProgress } from "@/components/magic/scroll-progress";
+import { MomentoArco, MomentoBloqueo, MomentoCierre, MomentoDeja, MomentoHoy, MomentoInicio } from "./momentos";
 import { Pie } from "./pie";
 
 /**
@@ -22,12 +23,14 @@ import { Pie } from "./pie";
  * arriba y el texto queda en la de abajo cuando la sección está en su sitio (centrada en la ventana);
  * en escritorio el texto va a la izquierda y el mapa se encuadra a la derecha.
  */
+const TEXTO_ABAJO = "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28";
 const SECCIONES = [
   { id: "inicio", Momento: MomentoInicio, ancla: MOMENTOS.estado, alto: "min-h-svh pt-[50svh] pb-[4svh] lg:py-28" },
-  { id: "pregunta", Momento: MomentoPregunta, ancla: MOMENTOS.pregunta, alto: "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28" },
-  { id: "firmado", Momento: MomentoFirmado, ancla: MOMENTOS.firmado, alto: "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28" },
-  { id: "bloqueo", Momento: MomentoBloqueo, ancla: MOMENTOS.bloqueo, alto: "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28" },
-  { id: "cierre", Momento: MomentoCierre, ancla: MOMENTOS.resumen, alto: "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28" },
+  { id: "hoy", Momento: MomentoHoy, ancla: MOMENTOS.estado, alto: TEXTO_ABAJO },
+  { id: "arco", Momento: MomentoArco, ancla: MOMENTOS.firmado, alto: TEXTO_ABAJO },
+  { id: "bloqueo", Momento: MomentoBloqueo, ancla: MOMENTOS.bloqueo, alto: TEXTO_ABAJO },
+  { id: "deja", Momento: MomentoDeja, ancla: MOMENTOS.resumen, alto: TEXTO_ABAJO },
+  { id: "cierre", Momento: MomentoCierre, ancla: MOMENTOS.resumen, alto: TEXTO_ABAJO },
 ] as const;
 
 const ANCLAS = SECCIONES.map((s) => s.ancla);
@@ -87,11 +90,12 @@ export function Inicio() {
           }
         />
       </div>
-      <p className="pointer-events-none fixed right-4 bottom-3 z-10 inline-flex items-center gap-1.5 text-xs text-muted-foreground md:right-8 md:bottom-5 md:text-sm">
+      <p className="pointer-events-none fixed right-4 bottom-3 z-[1] inline-flex items-center gap-1.5 text-xs text-muted-foreground md:right-8 md:bottom-5 md:text-sm">
         <span className="size-1.5 rounded-full border border-current" aria-hidden="true" />
         Simulación
       </p>
 
+      <ScrollProgress aria-hidden className="h-0.5 bg-brand bg-none dark:bg-signal" />
       <div className="fixed inset-x-0 top-0 z-20">
         <Cabecera />
       </div>
