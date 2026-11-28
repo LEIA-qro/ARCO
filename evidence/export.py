@@ -184,9 +184,9 @@ SOA_CONTROLS: tuple[dict[str, str], ...] = (
     {
         "control": "A.8.29",
         "name": "Pruebas de seguridad en desarrollo y aceptación",
-        "status": "Planificado",
-        "mechanism": "Suite automatizada de ataques (propósito no autorizado, alteración de bitácora, replay, enumeración) con evidencia (C28).",
-        "evidence": "verify_report.json · incidentes.json",
+        "status": "Implementado",
+        "mechanism": "Suite automatizada de ataques (propósito no autorizado, alteración de bitácora, replay, nodo falso/revocado, enumeración) con resultado esperado vs. observado y las entradas de bitácora que lo registran (C28, `python -m attacks.run`).",
+        "evidence": "pentest_report.html · pentest_report.json · verify_report.json · incidentes.json",
         "lpdppso": "Arts. 28, 30",
     },
     {
@@ -413,7 +413,7 @@ def export_evidence(
     node_ids: tuple[str, ...] | list[str] | None = None,
     witness_path: Path | None = None,
 ) -> Path:
-    """Build evidencia.zip with manifest, live verification report, audit logs, public keys, SoA, and incidents."""
+    """Build evidencia.zip with manifest, live verification report, audit logs, public keys, SoA, incidents and, if attacks.run wrote it, pentest_report (C28)."""
     base_dir = data_dir if data_dir is not None else config.DATA_DIR
     nodes = tuple(node_ids) if node_ids is not None else config.NODE_IDS
     w_path = witness_path if witness_path is not None else default_witness_path(base_dir)
@@ -454,6 +454,11 @@ def export_evidence(
 
     if w_path.exists():
         payloads["testigo/checkpoints.jsonl"] = w_path.read_bytes()
+
+    for name in ("pentest_report.json", "pentest_report.html"):  # written by attacks.run (C28, A.8.29)
+        report_path = base_dir / name
+        if report_path.exists():
+            payloads[name] = report_path.read_bytes()
 
     incidents_doc = build_incidents(entries_by_node, generated_at)
     payloads["incidentes.json"] = json.dumps(

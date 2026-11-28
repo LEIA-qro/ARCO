@@ -59,12 +59,13 @@ Rutas previstas (todavía no existen): `/` inicio, `/panel` UI del producto, `/p
 - `bg-background`, `text-foreground`, `bg-card`, `text-muted-foreground`, `border-border`: neutros.
 - `bg-primary` / `text-brand`: marino `#242B57`, el color que compartimos con las webs del estado.
 - `text-brand-2`: azul medio, enlaces y apoyo.
-- `bg-signal` / `text-signal-ink`: ámbar, el acento propio. Sobre fondo claro el texto usa `signal-ink`; el ámbar puro nunca va como texto sobre blanco.
+- `bg-signal` / `text-signal-ink`: azul `#5B95C5`, el acento propio (antes ámbar; ya no se usa ámbar). Sobre fondo claro el texto usa `signal-ink` (`#266FB6`).
 - `text-ok` / `text-blocked`: consulta permitida y consulta bloqueada. Solo para estado, no como decoración.
 - Tema oscuro con la clase `.dark` en `<html>`. Sigue al sistema; `?tema=claro` o `?tema=oscuro` lo fuerza (para el proyector).
 - Origen de la paleta y contrastes medidos: `doc/brand/PALETA.md`.
 
 **Tipografía.** Geist Sans para todo; Geist Mono (`font-mono`) para folios, hashes, horas y cifras de bitácora. Números en columnas con la clase `tabular`.
+- Excepción: las SIGLAS de las dependencias en el mapa del acceso van en **Poppins SemiBold** (la de los encabezados de los sitios del gobierno estatal, OFL), empaquetada con `next/font/local` desde `src/components/acceso/mapa/fuentes/` (solo latin 600, 8 KB; licencia al lado). Nada más usa Poppins.
 
 **Componentes.** Primero shadcn; si no existe, se compone con los que hay. Base UI usa la prop `render` donde Radix usaba `asChild`: muchos ejemplos de internet son de Radix y hay que adaptarlos.
 
@@ -123,6 +124,17 @@ Tres superficies, un solo sistema (mismos tokens de color, tipografía, movimien
 | **Panel** (`/panel`) | Operar y demostrar que funciona | shadcn completo. La excepción es el mapa de red, que es SVG con motion hecho a mano. |
 
 El nivel de ambición es alto en las tres: no se elige la ruta fácil por ahorrar trabajo.
+
+## Landing: Magic UI
+
+Para la página de inicio (y solo ahí y en el pitch) usamos componentes de [Magic UI](https://magicui.design) (MIT). No es una dependencia: el código se copia al repo por el registry de shadcn y vive en `src/components/magic/`, separado de `components/ui` (shadcn). El panel no los usa.
+
+- Registry ya configurado en `components.json` (`@magicui`). Para agregar uno: `npx shadcn@4.23.1 add @magicui/<nombre>` y mover el archivo de `components/ui/` a `components/magic/`.
+- Instalados: `marquee`, `text-animate`, `hyper-text`, `number-ticker`, `border-beam`, `flickering-grid`, `animated-beam`, `terminal`, `scroll-progress`.
+- Usan `motion/react`; compilan con `motion` 14. Después de cada `add`, revisar que `package.json` no cambie la versión de `motion`.
+- `bento-grid` no se instaló: trae `@radix-ui/react-icons` y pisa `button`. Si se quiere, adaptarlo a lucide a mano.
+- Las demos de Magic UI usan imágenes remotas; aquí todo asset es local.
+- El acento del proyecto es azul (`--signal: #5B95C5`); no hay ámbar.
 
 ## Diseño
 

@@ -159,13 +159,14 @@ export type DemoUnauthorizedResponse = CustodianAllow | CustodianDeny;
 
 // ---------------------------------------------------------------- rechazos HTTP
 
-/** Una entrada de `detail` en el 422 de FastAPI/pydantic. */
+/**
+ * Una entrada de `detail` en el 422. Desde el PR 64 el nodo quita `input` y `ctx`
+ * (repetían el valor rechazado: una contraseña, un TOTP o una CURP): solo llegan estas tres llaves.
+ */
 export interface ValidationIssue {
   type: string;
   loc: (string | number)[];
   msg: string;
-  input?: unknown;
-  ctx?: Record<string, unknown>;
 }
 
 /**

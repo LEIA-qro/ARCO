@@ -100,16 +100,19 @@ def verify_document(doc: dict, roots: dict, at: int | None = None, *, check_time
             raise ConfigError("CONFIG_BAD_FORMAT")
         payload = doc["config"]
         data = DOMAIN + canon(payload)
-        verified = set()
+        verified, used_keys = set(), set()
         for sig in doc["signatures"]:
             if set(sig) != {"signer", "alg", "signature"} or sig["alg"] != "Ed25519":
                 raise ConfigError("CONFIG_BAD_SIGNATURE")
             signer = sig["signer"]
             if signer in verified or signer not in roots["signers"]:
                 raise ConfigError("CONFIG_BAD_SIGNATURE")
-            key = Ed25519PublicKey.from_public_bytes(ub64(roots["signers"][signer]))
-            key.verify(ub64(sig["signature"]), data)
+            raw_key = ub64(roots["signers"][signer])
+            if raw_key in used_keys:  # one key under two names is still one signer
+                raise ConfigError("CONFIG_BAD_SIGNATURE")
+            Ed25519PublicKey.from_public_bytes(raw_key).verify(ub64(sig["signature"]), data)
             verified.add(signer)
+            used_keys.add(raw_key)
         for group in roots["quorums"]:
             if len(set(group)) != 3 or len(verified.intersection(group)) < 2:
                 raise ConfigError("CONFIG_QUORUM")

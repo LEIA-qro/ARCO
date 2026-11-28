@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { ArcoGlyph } from "@/components/brand/logo";
+import { T } from "@/lib/rastreador/textos";
+
+export const metadata: Metadata = {
+  title: "Mis datos · ARCO",
+  description: "Consulta qué dependencias revisaron tus datos, cuándo y para qué trámite.",
+  // la página no tiene nada que indexar: cada persona ve solo lo suyo
+  robots: { index: false, follow: false },
+};
+
+/** Superficie propia del ciudadano: sin el shell del panel, sin barra lateral ni paleta. */
+export default function MisDatosLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-background text-[17px] text-foreground selection:bg-signal/35">
+      <header className="border-b border-border">
+        <div className="mx-auto flex h-16 w-full max-w-xl items-center gap-3 px-4 sm:px-6">
+          <ArcoGlyph className="size-8 text-brand dark:text-foreground" />
+          <span className="text-[17px] font-semibold tracking-[-0.01em]">{T.marca}</span>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-8 pb-16 sm:px-6 sm:pt-12">{children}</main>
+    </div>
+  );
+}
