@@ -7,11 +7,17 @@
  * - Los eventos no traen `id:` (no hay Last-Event-ID) ni un identificador propio, y `ts` es
  *   en segundos: dos eventos legítimos pueden ser idénticos (p. ej. dos `verify` en el mismo
  *   segundo). Por eso la de-duplicación cuenta repeticiones (multiconjunto), no solo llaves.
- * - Manda `: ping` cada 15 s; EventSource no expone los comentarios a JS.
+ * - Manda `: ping` cada 15 s.
+ * - Pide `Authorization: Bearer …` de una sesión de SEJUVE con rol que ve la red (issue #97,
+ *   ARCO-LIVE-01): sin sesión responde 401, con rol fuera de la matriz 403. EventSource no puede
+ *   mandar ese header, así que el stream se lee con fetch + ReadableStream (`fetchEventSource`).
+ *   El token nunca va en la URL. Cuando la sesión vence o se cierra, el hub manda
+ *   `event: session_end` y corta.
  *
  * La API (`subscribe` / `getEvents` / `getStatus`) es la que pide `useSyncExternalStore`:
  * las instantáneas son inmutables y solo cambian de identidad cuando cambia algo.
  */
+import { currentAuth, type AuthHooks } from "./client";
 import { HUB_EVENT_KINDS, type HubEvent } from "./types";
 
 export const EVENTS_URL = "/events";
@@ -273,10 +279,141 @@ export function lazyLifecycle(start: () => void, stop: () => void, graceMs: numb
 export interface EventSourceLike {
   onopen: ((ev: Event) => void) | null;
   onmessage: ((ev: MessageEvent) => void) | null;
+  /** con `fetchEventSource` el evento es un `HubStreamError` (trae el status HTTP) */
   onerror: ((ev: Event) => void) | null;
   close(): void;
 }
-export type EventSourceFactory = (url: string) => EventSourceLike;
+export interface EventSourceInit {
+  /** bearer de la sesión; null = se pide sin sesión y el hub contesta 401 */
+  token: string | null;
+}
+export type EventSourceFactory = (url: string, init: EventSourceInit) => EventSourceLike;
+
+/** Error del stream con el status HTTP (401 sin sesión o vencida, 403 rol sin red en vivo). */
+export class HubStreamError extends Event {
+  constructor(
+    readonly status: number | null,
+    readonly reason: string,
+  ) {
+    super("error");
+  }
+}
+
+/** `event: session_end` del hub → status equivalente. */
+const SESSION_END_STATUS: Record<string, number> = { AUTH_REQUIRED: 401, ROLE_NOT_ALLOWED: 403 };
+
+function reasonFor(status: number | null): string {
+  if (status === 401) return "sin sesión válida para /events";
+  if (status === 403) return "tu rol no ve la red en vivo";
+  if (status === null) return "se perdió la conexión con /events";
+  return `/events respondió HTTP ${status}`;
+}
+
+/**
+ * Parser de text/event-stream (WHATWG, lo que usamos): `data:` (varias líneas se juntan con \n),
+ * `event:`, comentarios `:` ignorados, despacho en línea vacía. Acepta trozos cortados en
+ * cualquier punto, incluso entre \r y \n.
+ */
+export function createSseParser(onEvent: (type: string, data: string) => void) {
+  let buffer = "";
+  let data: string[] = [];
+  let type = "";
+  let skipLf = false;
+
+  function line(l: string) {
+    if (l === "") {
+      if (data.length > 0) onEvent(type || "message", data.join("\n"));
+      data = [];
+      type = "";
+      return;
+    }
+    if (l.startsWith(":")) return;
+    const i = l.indexOf(":");
+    const field = i < 0 ? l : l.slice(0, i);
+    let value = i < 0 ? "" : l.slice(i + 1);
+    if (value.startsWith(" ")) value = value.slice(1);
+    if (field === "data") data.push(value);
+    else if (field === "event") type = value;
+  }
+
+  return {
+    push(chunk: string) {
+      if (skipLf && chunk.startsWith("\n")) chunk = chunk.slice(1);
+      skipLf = false;
+      buffer += chunk;
+      for (;;) {
+        const m = /\r\n|\r|\n/.exec(buffer);
+        if (!m) break;
+        if (m[0] === "\r" && m.index === buffer.length - 1) {
+          skipLf = true; // puede venir \n en el siguiente trozo
+        }
+        line(buffer.slice(0, m.index));
+        buffer = buffer.slice(m.index + m[0].length);
+      }
+    },
+  };
+}
+
+/**
+ * Lee `/events` con fetch + ReadableStream para poder mandar `Authorization: Bearer` (EventSource
+ * no puede). Misma forma que EventSource: onopen al recibir 200, onmessage por evento, onerror
+ * (un `HubStreamError`) una sola vez al fallar o terminar. No reintenta: eso lo hace el almacén.
+ */
+export function fetchEventSource(
+  url: string,
+  init: EventSourceInit,
+  doFetch: typeof fetch = (...args) => globalThis.fetch(...args),
+): EventSourceLike {
+  const ctrl = new AbortController();
+  let closed = false;
+  const es: EventSourceLike = {
+    onopen: null,
+    onmessage: null,
+    onerror: null,
+    close() {
+      closed = true;
+      ctrl.abort();
+    },
+  };
+  const fail = (status: number | null, reason = reasonFor(status)) => {
+    if (closed) return;
+    closed = true;
+    ctrl.abort();
+    es.onerror?.(new HubStreamError(status, reason));
+  };
+
+  void (async () => {
+    let res: Response;
+    try {
+      const headers: Record<string, string> = { accept: "text/event-stream" };
+      if (init.token) headers.authorization = `Bearer ${init.token}`;
+      res = await doFetch(url, { headers, signal: ctrl.signal, cache: "no-store", credentials: "same-origin" });
+    } catch {
+      return fail(null, "no se pudo conectar con /events");
+    }
+    if (closed) return;
+    if (!res.ok || !res.body) return fail(res.status);
+    es.onopen?.(new Event("open"));
+    const parser = createSseParser((type, data) => {
+      if (closed) return;
+      if (type === "message") es.onmessage?.(new MessageEvent("message", { data }));
+      else if (type === "session_end") fail(SESSION_END_STATUS[data] ?? null, `el hub cerró el stream: ${data}`);
+    });
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done || closed) break;
+        parser.push(decoder.decode(value, { stream: true }));
+      }
+    } catch {
+      /* abortado o red caída: abajo */
+    }
+    fail(null);
+  })();
+  return es;
+}
 
 export interface HubStoreOptions extends EventBufferOptions {
   url?: string;
@@ -294,7 +431,10 @@ export interface HubStoreOptions extends EventBufferOptions {
   stopGraceMs?: number;
   /** si false, no conecta solo al suscribirse; hay que llamar a start() */
   autoStart?: boolean;
+  /** default `fetchEventSource` (manda el bearer) */
   createEventSource?: EventSourceFactory;
+  /** de dónde sale el bearer y a quién avisar de un 401 (default: lo que registró lib/sesion) */
+  auth?: () => AuthHooks | null;
   random?: () => number;
   now?: () => number;
 }
@@ -316,8 +456,8 @@ export function createHubStore(opts: HubStoreOptions = {}): HubStore {
   const offlineAfter = opts.offlineAfter ?? 4;
   const random = opts.random ?? Math.random;
   const now = opts.now ?? Date.now;
-  const makeSource: EventSourceFactory =
-    opts.createEventSource ?? ((u) => new EventSource(u) as unknown as EventSourceLike);
+  const makeSource: EventSourceFactory = opts.createEventSource ?? ((u, init) => fetchEventSource(u, init));
+  const auth = opts.auth ?? currentAuth;
 
   const buf = createEventBuffer(opts);
   const dedup = new ReplayDeduper(buf.maxEvents);
@@ -344,9 +484,10 @@ export function createHubStore(opts: HubStoreOptions = {}): HubStore {
       nextRetryAt: null,
     });
     dedup.beginConnection();
+    const token = auth()?.token() ?? null;
     let es: EventSourceLike;
     try {
-      es = makeSource(url);
+      es = makeSource(url, { token });
     } catch (err) {
       fail(String(err));
       return;
@@ -373,9 +514,12 @@ export function createHubStore(opts: HubStoreOptions = {}): HubStore {
         buf.patchLater({ duplicates });
       }
     };
-    es.onerror = () => {
+    es.onerror = (ev) => {
       if (source !== es) return;
-      fail("se perdió la conexión con /events");
+      const err = ev instanceof HubStreamError ? ev : null;
+      // igual que client.ts: un 401 con token quiere decir que la sesión ya no vale
+      if (err?.status === 401 && token) auth()?.onAuthRequired();
+      fail(err?.reason ?? "se perdió la conexión con /events");
     };
   }
 

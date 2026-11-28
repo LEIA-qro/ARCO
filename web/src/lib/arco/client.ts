@@ -116,6 +116,11 @@ export function setAuth(hooks: AuthHooks | null): void {
   authHooks = hooks;
 }
 
+/** Los hooks registrados (o null). Los usa el lector de `/events`, que también manda el bearer. */
+export function currentAuth(): AuthHooks | null {
+  return authHooks;
+}
+
 function isRejectionBody(v: unknown): v is HttpRejectionBody {
   return typeof v === "object" && v !== null && "detail" in v;
 }
