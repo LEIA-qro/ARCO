@@ -65,7 +65,7 @@ Rutas previstas (todavía no existen): `/` inicio, `/panel` UI del producto, `/p
 - Origen de la paleta y contrastes medidos: `doc/brand/PALETA.md`.
 
 **Tipografía.** Geist Sans para todo; Geist Mono (`font-mono`) para folios, hashes, horas y cifras de bitácora. Números en columnas con la clase `tabular`.
-- Excepción: las SIGLAS de las dependencias en el mapa del acceso van en **Poppins SemiBold** (la de los encabezados de los sitios del gobierno estatal, OFL), empaquetada con `next/font/local` desde `src/components/acceso/mapa/fuentes/` (solo latin 600, 8 KB; licencia al lado). Nada más usa Poppins.
+- Excepción: las SIGLAS de las dependencias en el mapa (acceso e inicio) van en **Poppins SemiBold** (la de los encabezados de los sitios del gobierno estatal, OFL), empaquetada con `next/font/local` desde `src/components/mapa/fuentes/` (solo latin 600, 8 KB; licencia al lado). Nada más usa Poppins.
 
 **Componentes.** Primero shadcn; si no existe, se compone con los que hay. Base UI usa la prop `render` donde Radix usaba `asChild`: muchos ejemplos de internet son de Radix y hay que adaptarlos.
 

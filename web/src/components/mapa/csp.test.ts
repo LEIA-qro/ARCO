@@ -14,7 +14,7 @@ function archivos(): [string, string][] {
   const propios = readdirSync(dir)
     .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts"))
     .map((f) => join(dir, f));
-  return [...propios, join(dir, "../../../../public/mapa-worker.js")].map((p) => [p, readFileSync(p, "utf8")]);
+  return [...propios, join(dir, "../../../public/mapa-worker.js")].map((p) => [p, readFileSync(p, "utf8")]);
 }
 
 describe("mapa del acceso y la CSP del hub", () => {

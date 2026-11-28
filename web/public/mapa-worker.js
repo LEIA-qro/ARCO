@@ -9,7 +9,7 @@
  *    `transferControlToOffscreen` y rasteriza fuera del hilo principal;
  *  - como <script> normal (respaldo en el hilo principal): deja `self.arcoDibujarPlaca`.
  *
- * El contrato de datos (`Encargo`, `Datos`) está tipado en src/components/acceso/mapa/placa-raster.ts.
+ * El contrato de datos (`Encargo`, `Datos`) está tipado en src/components/mapa/placa-raster.ts.
  */
 (function () {
   "use strict";
