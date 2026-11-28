@@ -1,7 +1,7 @@
 "use client";
 /**
  * Página de inicio, enfoque "territorio": toda la página ocurre sobre el mapa de Querétaro, fijo
- * detrás. Es el MISMO diorama del acceso (`@/components/mapa`): misma placa, marcas, cámara y guion,
+ * detrás. Es la MISMA maqueta neon del acceso (`@/components/mapa`): ciudad, pines, rótulos y arcos,
  * con dos opciones del motor encendidas: el reloj lo gobierna el scroll (cada sección ancla un momento
  * del guion; al soltar el scroll el momento se resuelve) y la capa de nombres de municipios.
  *
@@ -47,6 +47,17 @@ function zonaSegura(_: HTMLElement, w: number, h: number): Caja2 {
 }
 
 /**
+ * Velo del tema claro sobre la maqueta (que es oscura en los dos temas): fondo sólido hasta `solido` %
+ * y luego una caída en curva. Un degradado lineal de blanco a la maqueta deja una banda gris ancha.
+ */
+function veloClaro(hacia: string, solido: number) {
+  const paso = (100 - solido) / 5;
+  const alfa = [100, 86, 60, 32, 12, 0];
+  const paradas = alfa.map((a, i) => `color-mix(in oklab, var(--background) ${a}%, transparent) ${solido + paso * i}%`);
+  return `linear-gradient(${hacia}, ${paradas.join(", ")})`;
+}
+
+/**
  * Tema: oscuro por defecto en el inicio (`?tema=claro|oscuro` lo fuerza; el script de layout.tsx lo
  * pone antes de pintar). Al salir de la página se devuelve el del sistema, para que el acceso no herede
  * el oscuro forzado en una navegación del lado del cliente.
@@ -80,14 +91,18 @@ export function Inicio() {
           fondo={
             <>
               {/* contraste para la columna de texto (escritorio) y bruma hacia el horizonte */}
-              <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[58%] bg-gradient-to-r from-background via-background/70 to-transparent lg:block" />
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-[26%] bg-gradient-to-b from-background via-background/50 to-transparent" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-background via-background/70 to-transparent lg:hidden" />
+              <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[58%] bg-gradient-to-r from-background via-background/70 to-transparent dark:lg:block" />
+              <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-[26%] bg-gradient-to-b from-background via-background/50 to-transparent dark:block" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[45%] bg-gradient-to-t from-background via-background/70 to-transparent dark:block dark:lg:hidden" />
+              {/* tema claro: la maqueta sigue oscura, así que el velo es sólido bajo el texto y se desvanece en curva */}
+              <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[60%] lg:block dark:hidden" style={{ backgroundImage: veloClaro("to right", 62) }} />
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-[24%] dark:hidden" style={{ backgroundImage: veloClaro("to bottom", 35) }} />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] lg:hidden dark:hidden" style={{ backgroundImage: veloClaro("to top", 62) }} />
             </>
           }
         />
       </div>
-      <p className="pointer-events-none fixed right-4 bottom-3 z-10 inline-flex items-center gap-1.5 text-xs text-muted-foreground md:right-8 md:bottom-5 md:text-sm">
+      <p className="pointer-events-none fixed right-4 bottom-3 z-10 inline-flex items-center gap-1.5 text-xs text-muted-foreground lg:text-white/55 md:right-8 md:bottom-5 md:text-sm">
         <span className="size-1.5 rounded-full border border-current" aria-hidden="true" />
         Simulación
       </p>
