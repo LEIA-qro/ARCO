@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO — Timbre de capas (isotipo)">
-  <title>ARCO — Timbre de capas (isotipo)</title>
-  <g fill="none" stroke="currentColor" stroke-linecap="butt" stroke-linejoin="miter"><path stroke-width="16" d="M146 226 H200 A26 26 0 0 0 226 200 V40 A26 26 0 0 0 200 14 H40 A26 26 0 0 0 14 40 V200 A26 26 0 0 0 40 226 H94"/><path stroke-width="10" d="M146 202 H192 A10 10 0 0 0 202 192 V48 A10 10 0 0 0 192 38 H48 A10 10 0 0 0 38 48 V192 A10 10 0 0 0 48 202 H94"/><path stroke-width="14" d="M58 76 H182"/><path stroke-width="12" d="M58 178 V146 A10 10 0 0 1 78 146 V178 M162 178 V146 A10 10 0 0 1 182 146 V178"/></g><path fill="none" stroke="var(--accent, currentColor)" stroke-width="14" stroke-linecap="butt" d="M101 234 V124 A19 19 0 0 1 139 124 V234"/>
-</svg>

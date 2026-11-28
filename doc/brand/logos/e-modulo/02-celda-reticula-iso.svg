@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO — Celda de retícula (isotipo)">
-  <title>ARCO — Celda de retícula (isotipo)</title>
-  <g transform="translate(20 20)">
-    <path fill="currentColor" transform="translate(6 6) rotate(0 44 44)" d="M0 0 H88 V88 H64 V54 A20 20 0 0 0 24 54 V88 H0 Z"/>
-    <path fill="currentColor" transform="translate(106 6) rotate(90 44 44)" d="M0 0 H88 V88 H64 V54 A20 20 0 0 0 24 54 V88 H0 Z"/>
-    <path fill="currentColor" transform="translate(106 106) rotate(180 44 44)" d="M0 0 H88 V88 H64 V54 A20 20 0 0 0 24 54 V88 H0 Z"/>
-    <path fill="currentColor" transform="translate(6 106) rotate(270 44 44)" d="M0 0 H88 V88 H64 V54 A20 20 0 0 0 24 54 V88 H0 Z"/>
-  </g>
-</svg>

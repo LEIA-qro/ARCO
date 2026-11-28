@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO — A de capas (isotipo)">
-  <title>ARCO — A de capas (isotipo)</title>
-  <defs><mask id="l-remix-e4-03-iso" maskUnits="userSpaceOnUse" x="14" y="20" width="212" height="202"><path fill="#fff" d="M86 22 L154 22 L224 218 L16 218 Z"/><path fill="#000" d="M101.5 44 L138.5 44 L192.78 196 L47.22 196 Z"/><path fill="#fff" d="M112.78 60 L127.22 60 L170.08 180 L69.92 180 Z"/><path fill="#000" d="M100 220 V154 A20 20 0 0 1 140 154 V220 Z"/></mask></defs>
-  <path fill="currentColor" mask="url(#l-remix-e4-03-iso)" d="M86 22 L154 22 L224 218 L16 218 Z"/>
-</svg>

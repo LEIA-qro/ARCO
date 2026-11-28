@@ -45,7 +45,7 @@ Un "no" nunca rechaza la solicitud, solo manda el caso a revisión manual (igual
 - **Web:** CSP estricta sin `'unsafe-inline'`, cabeceras de seguridad y un CAPTCHA ALTCHA (código abierto, prueba de trabajo) que emite y verifica el propio nodo, sin internet ni terceros.
 - **Evidencia:** `evidencia.zip` reúne las bitácoras, su verificación, el registro de incidentes (Art. 33 de la ley estatal de protección de datos), un extracto de la declaración de aplicabilidad y el reporte de la suite de ataques. Genera evidencia de operación para controles del Anexo A de ISO/IEC 27001:2022 (no es una certificación).
 
-El razonamiento detrás de cada decisión, junto con las críticas que se le hicieron al diseño, está en [BLUEPRINT.md](BLUEPRINT.md).
+El detalle de cada control, junto con lo que no protege, está en [doc/seguridad.md](doc/seguridad.md).
 
 ## Qué es real y qué es simulado
 
@@ -79,7 +79,7 @@ py -3.12 -m venv .venv
 
 Tras esto, la demo queda en http://127.0.0.1:8787. `--reset` borra todo lo generado (llaves, bitácoras, CA, datos sintéticos) y arranca limpio, y `--cuentas` crea una cuenta de prueba por rol en cada nodo, con contraseña y TOTP aleatorios en `data/<nodo>/credenciales-demo.json` (ese archivo nunca se sube a Git). La interfaz la compila el CI en cada merge a `main`, y `run_all.py` la baja de la rama `web-build` si no existe `web/out/`, por lo que no hace falta Node. Los solicitantes de ejemplo, uno por cada resultado posible, están en [doc/demo-personas.md](doc/demo-personas.md).
 
-El núcleo criptográfico también existe en Rust (`arco_core`, con PyO3). Es opcional: si su wheel está instalada se usa, y si no, todo corre con la versión en Python. Instrucciones en [WORKPLAN.md](WORKPLAN.md).
+El núcleo criptográfico también existe en Rust (`arco_core`, con PyO3). Es opcional: si su wheel está instalada se usa, y si no, todo corre con la versión en Python. Instrucciones en [doc/operacion.md](doc/operacion.md).
 
 ## Pruebas, ataques y evidencia
 
@@ -113,13 +113,16 @@ El núcleo criptográfico también existe en Rust (`arco_core`, con PyO3). Es op
 
 ## Documentación
 
-- [BLUEPRINT.md](BLUEPRINT.md): arquitectura, críticas al diseño, mapeo a ISO 27001 y a la ley estatal de protección de datos.
-- [WORKPLAN.md](WORKPLAN.md): tareas, estado de cada pieza y cómo arrancar a detalle.
+- [doc/arquitectura.md](doc/arquitectura.md): componentes, flujo de una verificación, catálogo de preguntas, registro firmado, bitácoras e interfaz.
+- [doc/seguridad.md](doc/seguridad.md): modelo de amenaza, criptografía, controles, pruebas de ataque y lo que no protege.
+- [doc/cumplimiento.md](doc/cumplimiento.md): controles del Anexo A de ISO 27001, contenido de `evidencia.zip`, ley estatal de protección de datos y ley nacional de trámites.
+- [doc/operacion.md](doc/operacion.md): instalar, correr, probar, exportar evidencia, correr los ataques y problemas comunes.
+- [doc/datos-fuentes.md](doc/datos-fuentes.md) y [doc/demo-personas.md](doc/demo-personas.md): de dónde salen los datos sintéticos y los solicitantes de la demo.
 - [CONTRIBUTING.md](CONTRIBUTING.md) y [AGENTS.md](AGENTS.md): flujo de ramas y PRs, y reglas para agentes.
-- [doc/qa/](doc/qa/): modelo de amenaza del CAPTCHA, matriz de permisos y guía legal.
-- [doc/pitch.md](doc/pitch.md): guion del pitch.
 - [web/STACK.md](web/STACK.md): stack de la interfaz.
 - [doc/brand/](doc/brand/): logo, glifo y paleta.
+
+El historial de trabajo (notas del equipo, plan de trabajo, documento de diseño original y borradores) se conserva en la etiqueta [`archivo-2026-11-28`](https://github.com/LEIA-qro/hackaton-cripto-2026/tree/archivo-2026-11-28).
 
 ## Equipo
 

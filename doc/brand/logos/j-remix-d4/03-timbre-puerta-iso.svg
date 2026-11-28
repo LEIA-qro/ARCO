@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ARCO, timbre con la A puerta (isotipo)">
-  <title>ARCO, timbre con la A puerta (isotipo)</title>
-    <mask id="j3-i" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
-      <rect width="240" height="240" fill="#fff"/>
-      <path transform="translate(64.2 6) scale(0.9)" fill="#000" d="M0 180L48 60H76L124 180H86V150A24 24 0 0 0 38 150V180Z"/>
-    </mask>
-    <circle cx="120" cy="120" r="105" fill="none" stroke="currentColor" stroke-width="14"/>
-    <circle cx="120" cy="120" r="85" fill="currentColor" mask="url(#j3-i)"/>
-</svg>
