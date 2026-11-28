@@ -4,13 +4,16 @@ import { useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Cabecera } from "@/components/inicio/cabecera";
+import { FAQ_LEGALIDAD } from "./legalidad";
 import { FAQ_TECNICAS } from "./tecnicas";
 import { QA_USUARIO } from "./usuario";
 import type { Grupo } from "./tipos";
 
 const VISTAS = {
-  usuario: { etiqueta: "Para quien lo usa", grupos: QA_USUARIO },
-  tecnicas: { etiqueta: "Preguntas técnicas", grupos: FAQ_TECNICAS },
+  // `corta`: la etiqueta en teléfono, para que las tres pestañas quepan en una línea
+  usuario: { etiqueta: "Para quien lo usa", corta: "Uso", grupos: QA_USUARIO },
+  tecnicas: { etiqueta: "Preguntas técnicas", corta: "Técnicas", grupos: FAQ_TECNICAS },
+  legalidad: { etiqueta: "Legalidad e ISO 27001", corta: "Legal e ISO", grupos: FAQ_LEGALIDAD },
 } as const;
 
 type Vista = keyof typeof VISTAS;
@@ -41,7 +44,7 @@ function Grupos({ grupos, vista }: { grupos: readonly Grupo[]; vista: Vista }) {
   );
 }
 
-/** Pestaña pública de preguntas frecuentes: para quien lo usa y técnicas. */
+/** Pestaña pública de preguntas frecuentes: para quien lo usa, técnicas y legalidad e ISO 27001. */
 export function PaginaFAQ() {
   const [vista, setVista] = useState<Vista>("usuario");
   return (
@@ -54,8 +57,9 @@ export function PaginaFAQ() {
         <Tabs value={vista} onValueChange={(v) => setVista(v as Vista)} className="mt-10 gap-0">
           <TabsList variant="line" className="mb-10 h-11 w-full justify-start gap-6 border-b border-border p-0">
             {(Object.keys(VISTAS) as Vista[]).map((k) => (
-              <TabsTrigger key={k} value={k} className="h-11 flex-none px-0 text-base">
-                {VISTAS[k].etiqueta}
+              <TabsTrigger key={k} value={k} aria-label={VISTAS[k].etiqueta} className="h-11 flex-none px-0 text-base">
+                <span className="sm:hidden">{VISTAS[k].corta}</span>
+                <span className="hidden sm:inline">{VISTAS[k].etiqueta}</span>
               </TabsTrigger>
             ))}
           </TabsList>
