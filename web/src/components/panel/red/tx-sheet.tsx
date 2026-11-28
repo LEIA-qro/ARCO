@@ -1,15 +1,14 @@
 "use client";
 import type { Transaction } from "@/lib/arco/derive";
-import { isoLabel, kindLabel, nodeLabel, purposeLabel, reasonLabel } from "@/lib/arco/labels";
+import { kindLabel, nodeLabel, purposeLabel, reasonLabel } from "@/lib/arco/labels";
 import type { HubEvent } from "@/lib/arco/types";
-import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { fmtHora } from "../lib/hooks";
-import { predicateFor, STATUS_TEXT, StatusGlyph, txStatus } from "./tx-list";
+import { predicadoDe, statusText, StatusGlyph, txStatus, useFirmaReal } from "./tx-list";
 
 /** La partitura de UNA transacción: dos carriles, cada paso en su columna, con su hora. */
 export function TxScore({ tx }: { tx: Transaction }) {
+  const firma = useFirmaReal();
   const lanes = tx.local ? [tx.requester ?? "sejuve"] : [tx.requester ?? "sejuve", tx.custodian ?? "?"];
   const steps = tx.events.filter((e) => !(e.kind === "incident"));
   const colW = 92;
@@ -29,14 +28,14 @@ export function TxScore({ tx }: { tx: Transaction }) {
           </g>
         ))}
         {steps.map((e, i) => (
-          <Step key={i} e={e} x={120 + i * colW + colW / 2} yS={y(lanes[0])} yC={lanes[1] ? y(lanes[1]) : y(lanes[0])} H={H} />
+          <Step key={i} e={e} x={120 + i * colW + colW / 2} yS={y(lanes[0])} yC={lanes[1] ? y(lanes[1]) : y(lanes[0])} H={H} firma={firma} requester={lanes[0]} />
         ))}
       </svg>
     </div>
   );
 }
 
-function Step({ e, x, yS, yC, H }: { e: HubEvent; x: number; yS: number; yC: number; H: number }) {
+function Step({ e, x, yS, yC, H, firma, requester }: { e: HubEvent; x: number; yS: number; yC: number; H: number; firma: boolean; requester: string }) {
   const sw = 4;
   let mark: React.ReactNode = null;
   if (e.kind === "query_out")
@@ -56,14 +55,14 @@ function Step({ e, x, yS, yC, H }: { e: HubEvent; x: number; yS: number; yC: num
       </>
     );
   else if (e.kind === "deny") {
-    const yy = e.node === "sejuve" ? yS : yC;
+    const yy = e.node === requester ? yS : yC;
     mark = <rect x={x - 18} y={yy - 4} width={36} height={8} rx={1} fill="var(--blocked)" />;
   }
   return (
     <g>
       {mark}
       <text x={x} y={H - 16} fontSize={11} textAnchor="middle" fill="var(--muted-foreground)">
-        {shortKind(e)}
+        {shortKind(e, firma, requester)}
       </text>
       <text x={x} y={H - 3} fontSize={10} textAnchor="middle" fill="var(--muted-foreground)" className="font-mono">
         {fmtHora(e.ts)}
@@ -72,16 +71,19 @@ function Step({ e, x, yS, yC, H }: { e: HubEvent; x: number; yS: number; yC: num
   );
 }
 
-function shortKind(e: HubEvent) {
-  if (e.kind === "query_out") return "sale sellada";
+function shortKind(e: HubEvent, firma: boolean, requester: string) {
+  if (e.kind === "query_out") return firma ? "sale sellada" : "sale";
   if (e.kind === "query_in") return "se evalúa";
-  if (e.kind === "allow") return "vuelve firmada";
-  if (e.kind === "deny") return e.node === "sejuve" ? "SEJUVE registra" : "custodio niega";
+  if (e.kind === "allow") return firma ? "vuelve firmada" : "vuelve";
+  if (e.kind === "deny") return e.node === requester ? `${nodeLabel(requester)} registra` : "custodio niega";
   return kindLabel(e.kind);
 }
 
-export function TxSheet({ tx, onOpenChange }: { tx: Transaction | null; onOpenChange: (v: boolean) => void }) {
+/** `accion`: lo que la vista agrega al pie de la ficha (p. ej. el enlace a la bitácora). */
+export function TxSheet({ tx, onOpenChange, accion }: { tx: Transaction | null; onOpenChange: (v: boolean) => void; accion?: React.ReactNode }) {
   const st = tx ? txStatus(tx) : "enviada";
+  const firma = useFirmaReal();
+  const pregunta = tx ? predicadoDe(tx) : null;
   return (
     <Sheet open={Boolean(tx)} onOpenChange={onOpenChange}>
       <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-lg">
@@ -89,10 +91,10 @@ export function TxSheet({ tx, onOpenChange }: { tx: Transaction | null; onOpenCh
           <>
             <SheetHeader className="border-b pb-4">
               <SheetTitle className="flex items-center gap-2 text-xl">
-                <StatusGlyph s={st} className="size-5" /> {STATUS_TEXT[st]}
+                <StatusGlyph s={st} className="size-5" /> {statusText(st, firma)}
               </SheetTitle>
               <SheetDescription>
-                {tx.local ? "Se detuvo en SEJUVE: nunca salió una pregunta." : `SEJUVE preguntó a ${nodeLabel(tx.custodian)}: ${predicateFor(tx.custodian)}`}
+                {tx.local ? `Se detuvo en ${nodeLabel(tx.requester)}: nunca salió una pregunta.` : `${nodeLabel(tx.requester)} preguntó a ${nodeLabel(tx.custodian)}${pregunta ? `: ${pregunta}` : "."}`}
               </SheetDescription>
             </SheetHeader>
             <div className="space-y-6 p-4">
@@ -105,30 +107,13 @@ export function TxSheet({ tx, onOpenChange }: { tx: Transaction | null; onOpenCh
                 {tx.reason && (
                   <>
                     <dt className="text-muted-foreground">Motivo</dt>
-                    <dd>
-                      {reasonLabel(tx.reason)} <span className="font-mono text-xs">{tx.reason}</span>
-                    </dd>
+                    <dd>{reasonLabel(tx.reason)}</dd>
                   </>
                 )}
                 <dt className="text-muted-foreground">Alerta</dt>
-                <dd>{tx.alert ? "Sí: a supervisión y al DPO" : "No"}</dd>
-                <dt className="text-muted-foreground">Controles</dt>
-                <dd className="flex flex-wrap gap-1">
-                  {tx.iso.map((c) => (
-                    <Tooltip key={c}>
-                      <TooltipTrigger render={<span tabIndex={0} />}>
-                        <Badge variant="outline" className="font-mono">
-                          {c}
-                        </Badge>
-                      </TooltipTrigger>
-                      <TooltipContent>{isoLabel(c)}</TooltipContent>
-                    </Tooltip>
-                  ))}
-                </dd>
+                <dd>{tx.alert ? "Sí" : "No"}</dd>
               </dl>
-              <p className="border-l-4 border-border pl-3 text-sm text-muted-foreground">
-                El observador no ve si la respuesta fue sí o no.
-              </p>
+              {accion}
             </div>
           </>
         )}

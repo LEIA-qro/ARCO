@@ -1,13 +1,25 @@
 "use client";
+import { useEffect, useState } from "react";
+import { CONFIG_FIRMADA } from "@/lib/arco/config-firmada";
 import type { Transaction } from "@/lib/arco/derive";
-import { nodeLabel, reasonLabel } from "@/lib/arco/labels";
+import { nodeLabel, predicateLabel, reasonLabel } from "@/lib/arco/labels";
 import { fmtHora } from "../lib/hooks";
+import { getPanelStore } from "../lib/source";
 
-export function predicateFor(custodian: string | null): string {
-  if (custodian === "registro_civil") return "¿Tiene entre 18 y 29 años?";
-  if (custodian === "cea") return "¿Cuenta de agua activa en Querétaro?";
-  if (custodian === "finanzas") return "¿Debe predial?";
-  return "—";
+/** La pregunta de una transacción, de la política firmada del par (null si el par no tiene política). */
+export function predicadoDe(t: Pick<Transaction, "requester" | "custodian" | "purpose_code">): string | null {
+  const p = CONFIG_FIRMADA.policies.find((x) => x.requester === t.requester && x.custodian === t.custodian && (!t.purpose_code || x.purpose_code === t.purpose_code));
+  return p?.predicates[0] ? predicateLabel(p.predicates[0].name) : null;
+}
+
+/**
+ * true solo con el hub: ahí las respuestas llevan firma EdDSA real. La simulación no firma nada, así
+ * que no se dice "firmada". false en el render del servidor para no desajustar la hidratación.
+ */
+export function useFirmaReal(): boolean {
+  const [real, setReal] = useState(false);
+  useEffect(() => setReal(getPanelStore().source === "hub"), []);
+  return real;
 }
 
 export type TxStatus = "firmada" | "bloqueada" | "detenida" | "enviada";
@@ -19,12 +31,18 @@ export function txStatus(t: Transaction): TxStatus {
   return "enviada";
 }
 
-export const STATUS_TEXT: Record<TxStatus, string> = {
-  firmada: "Respuesta firmada",
-  bloqueada: "Bloqueada",
-  detenida: "Detenida en SEJUVE",
-  enviada: "Sin respuesta aún",
-};
+export function statusText(s: TxStatus, firmaReal: boolean): string {
+  if (s === "firmada") return firmaReal ? "Respuesta firmada" : "Respondida";
+  if (s === "bloqueada") return "Bloqueada";
+  if (s === "detenida") return "Detenida antes de salir";
+  return "Sin respuesta aún";
+}
+
+/** "SEJUVE → Registro Civil", o solo el solicitante si se detuvo antes de salir. */
+export function parDe(t: Transaction): string {
+  const req = nodeLabel(t.requester);
+  return t.local || !t.custodian ? req : `${req} → ${nodeLabel(t.custodian)}`;
+}
 
 /** Forma además de color: sello lleno, barra, sello hueco, sobre. */
 export function StatusGlyph({ s, className = "size-4" }: { s: TxStatus; className?: string }) {
@@ -47,12 +65,15 @@ export function StatusGlyph({ s, className = "size-4" }: { s: TxStatus; classNam
   );
 }
 
-export function TxList({ txs, onSelect, selected }: { txs: Transaction[]; onSelect: (id: string) => void; selected?: string | null }) {
-  if (txs.length === 0) return <p className="px-4 py-6 text-sm text-muted-foreground">Todavía no pasa ninguna consulta.</p>;
+export function TxList({ txs, onSelect, selected, empty = "Todavía no pasa ninguna consulta." }: { txs: Transaction[]; onSelect: (id: string) => void; selected?: string | null; empty?: string }) {
+  const firma = useFirmaReal();
+  if (txs.length === 0) return <p className="px-4 py-6 text-sm text-muted-foreground">{empty}</p>;
   return (
     <ol className="divide-y" aria-label="Sucesos en texto">
       {txs.map((t) => {
         const st = txStatus(t);
+        const pregunta = predicadoDe(t);
+        const detalle = st === "firmada" ? [pregunta, statusText(st, firma)].filter(Boolean).join(" · ") : st === "enviada" ? statusText(st, firma) : `${statusText(st, firma)} · ${reasonLabel(t.reason)}`;
         return (
           <li key={t.tx_id}>
             <button
@@ -66,14 +87,10 @@ export function TxList({ txs, onSelect, selected }: { txs: Transaction[]; onSele
               <span className="min-w-0">
                 <span className="flex items-baseline gap-2">
                   <span className="font-mono text-xs text-muted-foreground tabular">{fmtHora(t.firstTs)}</span>
-                  <span className="truncate text-[15px] font-medium">
-                    {t.local ? "SEJUVE" : `SEJUVE → ${nodeLabel(t.custodian)}`}
-                  </span>
-                  {t.alert && <span className="rounded-sm bg-signal px-1 font-mono text-[10px] font-semibold text-signal-foreground uppercase">alerta</span>}
+                  <span className="truncate text-[15px] font-medium">{parDe(t)}</span>
+                  {t.alert && <span className="rounded-sm bg-signal px-1 text-[11px] font-semibold text-signal-foreground">alerta</span>}
                 </span>
-                <span className={`block truncate text-[13px] ${st === "bloqueada" || st === "detenida" ? "text-blocked" : "text-muted-foreground"}`}>
-                  {st === "firmada" ? `${predicateFor(t.custodian)} · ${STATUS_TEXT[st]}` : st === "enviada" ? STATUS_TEXT[st] : `${STATUS_TEXT[st]} · ${reasonLabel(t.reason)}`}
-                </span>
+                <span className={`block truncate text-[13px] ${st === "bloqueada" || st === "detenida" ? "text-blocked" : "text-muted-foreground"}`}>{detalle}</span>
               </span>
             </button>
           </li>
