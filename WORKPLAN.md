@@ -79,7 +79,7 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 | Transporte entre nodos | `pki/`, `node/peers.py`, `node/main.py` | ✅ mTLS con CA local (#20) | Diego Pasaye |
 | Cabeceras de seguridad | `common/headers.py` | ✅ middleware activo (#21) | Diego Pasaye |
 | Hub (SSE + proxy) | `hub/app.py` | ✅ real | Felipe |
-| UI | `web/` (ver `web/STACK.md`; compilar con `npm run build`) | 🔴 stack listo, sin pantallas | Felipe |
+| UI | `web/` (ver `web/STACK.md`; compilar con `npm run build`) | ✅ pantallas integradas (`/`, `/acceso`, `/panel/*`, `/mis-datos`, `/auditoria`); `/pitch` en preparación | Felipe |
 | Datos sintéticos | `data/seed.py` | ✅ real (CURPs `XX…`) | todos |
 
 ## Tareas
@@ -107,14 +107,14 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 ### Diego Pasaye, robótica / sistemas
 - [x] [#20](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/20) PKI + mTLS
 - [x] [#21](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/21) Cabeceras de seguridad
-- [ ] [#22](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/22) Scripts de ataque + `pentest_report`
+- [x] [#22](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/22) Scripts de ataque + `pentest_report` (`attacks/`, integrado en `evidencia.zip` vía PR #61)
 - [ ] *Should:* [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo + laptop de repuesto
 
 ### Felipe, UI
-- [ ] Página de inicio y **presentación del pitch dentro de la web** (motor, escenas y animación). Las cifras y el análisis con que abre el pitch los entrega Diego Perea; ver `web/STACK.md`
-- [ ] [#24](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/24) Visualizador de red
-- [ ] [#25](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/25) Pantalla del funcionario + Modo demo
-- [ ] *Should:* [#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26) Rastreador ciudadano
+- [ ] Página de inicio (✅ integrada en `/`) y **presentación del pitch dentro de la web** (`/pitch` en preparación). Las cifras y el análisis con que abre el pitch los entrega Diego Perea; ver `web/STACK.md`
+- [x] [#24](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/24) Visualizador de red (integrado en `/` y `/panel`)
+- [x] [#25](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/25) Pantalla del funcionario + Modo demo (`/acceso`, `/panel/*`, `/auditoria`)
+- [ ] *Should:* [#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26) Rastreador ciudadano (UI `/mis-datos` integrada con datos simulados; backend pendiente)
 
 ## Horario
 

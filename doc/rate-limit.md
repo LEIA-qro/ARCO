@@ -10,7 +10,9 @@ La consulta 31 se rechaza antes de firmar, cifrar o contactar un custodio, con H
 429, `detail: RATE_LIMIT`, `Retry-After` y `X-ARCO-Tx-Id`. Cambiar el folio o el
 `officer_ref` del formulario no reinicia la cuota.
 
-## Identidad mientras llega #16
+## Identidad (actualizado tras #16)
+
+> **Nota de estado:** `#15` (`node/expedientes.py`, `FOLIO_SUBJECT_MISMATCH`), `#16` (`node/auth.py`, sesiones autenticadas con contraseña + TOTP y `officer_ref` real) y `#17` (`verify.py`) ya están integrados en `main`. La descripción siguiente refleja el diseño original del limitador; en runtime actual el `officer_ref` proviene de la sesión Bearer autenticada.
 
 El esqueleto aún no tiene sesiones autenticadas. Por ahora la identidad es
 `<nodo>:op:demo`, fijada en el servidor; se ignora el `officer_ref` del body. Es un
