@@ -9,27 +9,30 @@
  * las calles tendidas. A la izquierda, la cifra de X-Road.
  * Parte 2 · Modular: el mismo plano, aquí, todavía sin conectar. La cámara baja a un edificio
  * (Registro Civil): el conector se monta sobre su muro, lee el sistema que ya estaba y abre la calle.
- * Luego se aleja solo lo necesario y recorre la cuadra: acompaña a SEJUVE, a CEA y a la Secretaría de
- * Finanzas mientras cada una se suma (el glifo de ARCO se asienta sobre su muro y baja a un riel común),
- * y termina en el plano de las cuatro conectadas; DIF y las filas vecinas asoman en gris.
+ * Luego un solo movimiento abre el plano a la fila y la cámara se queda quieta: SEJUVE, CEA y la
+ * Secretaría de Finanzas se suman una tras otra (el glifo de ARCO se asienta sobre su muro y baja a un
+ * riel común); DIF y las filas vecinas asoman en gris.
+ *
+ * Cada recinto de la fila lleva el glifo de su dependencia (lucide-react) y, detrás, un fondo de
+ * renglones propio (`./dependencias`): tenue hasta que se conecta.
  *
  * Todo el plano es un SVG con trazo que no escala: se ve nítido a cualquier distancia. Las letras van
- * encima, en px del lienzo, y solo cuando la cámara está quieta.
+ * encima, en px del lienzo, y siguen a la cámara.
  */
 import { useId, useRef } from "react";
 import { motion, type MotionValue } from "motion/react";
 import { useCuadro, useValor } from "../../motor/contexto";
-import { clamp01, mezcla } from "../../motor/curvas";
-import { ZONA } from "../../lienzo";
+import { mezcla } from "../../motor/curvas";
 import { Fuente, Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
 import { MarcaConector } from "../conector";
-import { CifraEstonia, DEPENDENCIAS, ESTONIA, FUENTE_ESTONIA, SIGUIENTES, VOZ_1, enCamino } from "./viabilidad";
+import { DEPENDENCIA, fondoDe } from "./dependencias";
+import { CifraEstonia, DEPENDENCIAS, ESTONIA, FUENTE_ESTONIA, SIGUIENTES, enCamino } from "./viabilidad";
 
 const BEATS = [
-  { dur: 1.8, hold: 4 }, // 0 · lejos: el país conectado y la cifra
-  { dur: 4.2 }, //          1 · baja a un edificio; el conector se monta encima (encadena)
-  { dur: 5.0, hold: 5 }, // 2 · recorre la cuadra: se suman una por una; plano final de las cuatro
+  { dur: 1.8, hold: 3 }, //   0 · lejos: el país conectado y la cifra
+  { dur: 3.8 }, //            1 · baja a un edificio; el conector se monta encima (encadena)
+  { dur: 2.8, hold: 3.6 }, // 2 · un solo movimiento a la fila; se suman una tras otra
 ] as const;
 
 /* ---------- el plano (unidades del mundo) ---------- */
@@ -45,10 +48,13 @@ const MURO = ED.h / 2;
 const CALLE = MURO + CON.r + 90;
 /** radio de la esquina con que cada bajada entra al riel */
 const CODO = 60;
-const SIS = { w: 600, h: 240, y: -150 };
-const RENGLONES = [0.82, 0.6, 0.9, 0.7];
+/** el glifo de la dependencia, al centro del recinto; detrás, su fondo de renglones */
+const GLIFO = { lado: 300, y: -40 };
+const FONDO = { x: -300, y: -196, w: 600, h: 420 };
 /** orden en la cuadra: el edificio al que baja la cámara es el primero */
-const CUADRA = [DEPENDENCIAS[1], DEPENDENCIAS[0], DEPENDENCIAS[2], DEPENDENCIAS[3], SIGUIENTES[0]] as const;
+const CUADRA = [DEPENDENCIAS[1], DEPENDENCIAS[0], DEPENDENCIAS[2], DEPENDENCIAS[3], SIGUIENTES[0], SIGUIENTES[1]] as const;
+/** con nombre en pantalla: las cuatro que se suman y la siguiente, en gris */
+const CON_NOMBRE = 5;
 const CONECTADAS = 4;
 
 /* ---------- cámara: dónde cae en pantalla el edificio (0, FILA) y a qué escala ---------- */
@@ -56,31 +62,19 @@ const CONECTADAS = 4;
 type Toma = { x: number; y: number; s: number };
 const LEJOS: Toma = { x: 957, y: 532, s: 0.15 };
 const CERCA: Toma = { x: 1180, y: 425, s: 1 };
-/** la cuadra de cerca: una toma por dependencia que se suma, centrada entre ella y la anterior */
-const S_PASO = 0.62;
-const paso = (centro: number): Toma => ({ x: 960 - centro * S_PASO, y: 517, s: S_PASO });
-const PASOS = [paso(0.5 * ED.px), paso(1.5 * ED.px), paso(2.75 * ED.px)];
-/** plano final: las cuatro conectadas y el asomo de la siguiente */
-const FINAL: Toma = { x: 271, y: 532, s: 0.46 };
+/** el único plano de la fila: las cuatro que se suman, y DIF y el borde de la siguiente en gris */
+const FILA_CAM: Toma = { x: 263, y: 540, s: 0.44 };
 
-const baja = (c: Cuadro) => c.rampa(1, 0.3, 2.0, "inOut");
-/** tramos de la cámara en el beat 2: [inicio, fin] hacia cada toma */
-const TRAMOS = [
-  [0, 1.0],
-  [1.6, 2.3],
-  [2.7, 3.4],
-  [3.9, 4.9],
-] as const;
-const tramo = (c: Cuadro, k: number) => c.rampa(2, TRAMOS[k][0], TRAMOS[k][1], "inOut");
+const baja = (c: Cuadro) => c.rampa(1, 0.2, 1.6, "inOut");
+/** un solo movimiento, de Registro Civil a la fila; después la cámara no se mueve */
+const abre = (c: Cuadro) => c.rampa(2, 0, 1.0, "inOut");
 
 /** mezcla dos tomas; la escala en logaritmo, para que el acercamiento se sienta parejo */
 const entre = (a: Toma, b: Toma, k: number): Toma => ({ x: mezcla(a.x, b.x, k), y: mezcla(a.y, b.y, k), s: Math.exp(mezcla(Math.log(a.s), Math.log(b.s), k)) });
 
 function camara(c: Cuadro) {
   const llega = c.rampa(0, 0, 1.8);
-  let t = entre(entre({ ...LEJOS, s: LEJOS.s * 1.06 }, LEJOS, llega), CERCA, baja(c));
-  PASOS.forEach((p, k) => (t = entre(t, p, tramo(c, k))));
-  t = entre(t, FINAL, tramo(c, PASOS.length));
+  const t = entre(entre(entre({ ...LEJOS, s: LEJOS.s * 1.06 }, LEJOS, llega), CERCA, baja(c)), FILA_CAM, abre(c));
   return { s: t.s, tx: t.x, ty: t.y - Y0 * t.s };
 }
 
@@ -88,39 +82,54 @@ function camara(c: Cuadro) {
 
 /** el país se apaga: aquí todavía no hay conectores */
 const apaga = (c: Cuadro) => c.rampa(1, 0, 0.5, "lineal");
-/** segundo del beat 2 en que se suma cada una (la primera se suma en el beat 1, de cerca) */
-const MONTA_2 = [0, 1.0, 2.1, 3.2];
-/** el glifo se asienta sobre el muro */
-const asienta = (c: Cuadro, i: number) => (i === 0 ? c.rampa(1, 2.2, 2.9) : c.rampa(2, MONTA_2[i], MONTA_2[i] + 0.5));
+/** segundo del beat 2 en que se suma cada una (la primera se suma en el beat 1, de cerca): una cada medio segundo */
+const MONTA_2 = [0, 0.9, 1.4, 1.9];
+/** el glifo del conector se asienta sobre el muro */
+const asienta = (c: Cuadro, i: number) => (i === 0 ? c.rampa(1, 1.7, 2.3) : c.rampa(2, MONTA_2[i], MONTA_2[i] + 0.4));
 /** lee hacia dentro: del conector al sistema */
-const lee = (c: Cuadro, i: number) => (i === 0 ? c.rampa(1, 2.9, 3.4, "inOut") : c.rampa(2, MONTA_2[i] + 0.5, MONTA_2[i] + 0.85, "inOut"));
+const lee = (c: Cuadro, i: number) => (i === 0 ? c.rampa(1, 2.3, 2.7, "inOut") : c.rampa(2, MONTA_2[i] + 0.35, MONTA_2[i] + 0.6, "inOut"));
 /** baja al riel */
-const tiende = (c: Cuadro, i: number) => (i === 0 ? c.rampa(1, 2.9, 3.3, "inOut") : c.rampa(2, MONTA_2[i] + 0.5, MONTA_2[i] + 0.8, "inOut"));
-/** hasta dónde llega el riel de la cuadra (x del mundo): sale del primer codo y alcanza el de cada una que se suma */
+const tiende = (c: Cuadro, i: number) => (i === 0 ? c.rampa(1, 2.3, 2.7, "inOut") : c.rampa(2, MONTA_2[i] + 0.35, MONTA_2[i] + 0.6, "inOut"));
+/** x del riel donde lo toca la bajada de cada una: las de los extremos entran con codo; las de en medio, a escuadra */
+const toca = (i: number) => (i === 0 ? CODO : i === CONECTADAS - 1 ? i * ED.px - CODO : i * ED.px);
+/** hasta dónde llega el riel de la cuadra (x del mundo): sale del primer codo y alcanza a cada una que se suma */
 const rielHasta = (c: Cuadro) => {
-  let x = mezcla(CODO, 780, c.rampa(1, 3.2, 3.8, "inOut"));
-  for (let i = 1; i < CONECTADAS; i++) x = mezcla(x, i * ED.px - CODO, c.rampa(2, MONTA_2[i] + 0.4, MONTA_2[i] + 0.8, "inOut"));
+  let x = mezcla(toca(0), 780, c.rampa(1, 2.6, 3.1, "inOut"));
+  for (let i = 1; i < CONECTADAS; i++) x = mezcla(x, toca(i), c.rampa(2, MONTA_2[i] + 0.25, MONTA_2[i] + 0.6, "inOut"));
   return x;
 };
-const VIAJES = [
-  { de: 1, a: 0, t: 1.75 },
-  { de: 1, a: 2, t: 2.85 },
-] as const;
+/** mientras se suman las últimas, las primeras ya se preguntan */
+const VIAJES = [{ de: 1, a: 0, t: 1.5 }] as const;
 
 const TRAZO = { vectorEffect: "non-scaling-stroke" } as const;
 
-function Edificio({ i, j, renglones }: { i: number; j: number; renglones?: MotionValue<number> }) {
-  const x = i * ED.px;
-  const y = j * ED.py;
+const NADA: readonly never[] = [];
+
+/**
+ * Un recinto. Con `id` lleva su fondo de renglones (propio de ese id) y, si es una dependencia con
+ * nombre, su glifo: tenue mientras no se conecta, claro cuando `encendido` sube.
+ */
+function Edificio({ i, j, id, velo, detalle, encendido }: { i: number; j: number; id?: string; velo?: string; detalle?: MotionValue<number>; encendido?: MotionValue<number> }) {
+  const dep = id ? DEPENDENCIA[id] : undefined;
+  const fondo = id ? fondoDe(id, FONDO, dep?.forma) : NADA;
+  const glifo = { x: -GLIFO.lado / 2, y: GLIFO.y - GLIFO.lado / 2, width: GLIFO.lado, height: GLIFO.lado, strokeWidth: 1.6, "aria-hidden": true } as const;
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <g transform={`translate(${i * ED.px} ${j * ED.py})`}>
       <rect x={-ED.w / 2} y={-ED.h / 2} width={ED.w} height={ED.h} rx={56} className="fill-muted/60 stroke-foreground/55" strokeWidth={3} style={TRAZO} />
-      <rect x={-SIS.w / 2} y={SIS.y} width={SIS.w} height={SIS.h} rx={30} className="fill-card stroke-border" strokeWidth={2.5} style={TRAZO} />
-      {renglones && (
-        <motion.g style={{ opacity: renglones }}>
-          {RENGLONES.map((f, k) => (
-            <rect key={k} x={-SIS.w / 2 + 50} y={SIS.y + 38 + k * 50} width={(SIS.w - 100) * f} height={14} rx={7} className="fill-muted-foreground/55" />
-          ))}
+      {id && (
+        <motion.g style={{ opacity: detalle }}>
+          {/* el fondo se desvanece hacia el centro: el glifo queda limpio */}
+          <g mask={dep && velo ? `url(#${velo})` : undefined}>
+            {fondo.map((r, k) => (
+              <rect key={k} x={r.x} y={r.y} width={r.w} height={r.h} rx={r.h / 2} className="fill-muted-foreground/25" />
+            ))}
+          </g>
+          {dep && <dep.Glifo {...glifo} className="text-muted-foreground/60" />}
+          {dep && encendido && (
+            <motion.g style={{ opacity: encendido }}>
+              <dep.Glifo {...glifo} className="text-foreground" />
+            </motion.g>
+          )}
         </motion.g>
       )}
     </g>
@@ -139,7 +148,7 @@ function ConectorPais({ i, j }: { i: number; j: number }) {
 
 /**
  * Un conector de la cuadra: el glifo de ARCO en su círculo azul sube desde el riel y se asienta sobre
- * el muro; después lee hacia dentro (hasta el sistema, que no cambia) y baja al riel con su propio codo.
+ * el muro; después lee hacia dentro (hacia el sistema, que no cambia) y baja al riel.
  */
 function ConectorCuadra({ i }: { i: number }) {
   const id = useId();
@@ -147,17 +156,19 @@ function ConectorCuadra({ i }: { i: number }) {
   const lectura = useRef<SVGPathElement>(null);
   const recorte = useRef<SVGRectElement>(null);
   const x = i * ED.px;
-  // el primero dobla hacia las que vienen; las demás, hacia el riel que ya existe
-  const lado = i === 0 ? 1 : -1;
   const yArriba = MURO - CON.r;
   const yAbajo = MURO + CON.r;
+  // las de los extremos entran al riel con un codo (la primera hacia las que vienen, la última hacia las que ya
+  // están); las de en medio bajan a escuadra: una sola línea horizontal y una bajada por conector
+  const bajada =
+    i > 0 && i < CONECTADAS - 1 ? `M0 ${yAbajo - 6}V${CALLE}` : `M0 ${yAbajo - 6}V${CALLE - CODO}Q0 ${CALLE} ${(i === 0 ? 1 : -1) * CODO} ${CALLE}`;
   useCuadro((c) => {
     const k = asienta(c, i);
     pieza.current?.setAttribute("transform", `translate(0 ${(mezcla(150, 0, k)).toFixed(1)}) scale(${mezcla(0.6, 1, k).toFixed(4)})`);
-    lectura.current?.setAttribute("d", `M0 ${yArriba}V${mezcla(yArriba, SIS.y + SIS.h, lee(c, i)).toFixed(1)}`);
-    recorte.current?.setAttribute("height", (tiende(c, i) * (CALLE - yAbajo + 12)).toFixed(1));
+    lectura.current?.setAttribute("d", `M0 ${yArriba}V${mezcla(yArriba, GLIFO.y + GLIFO.lado / 2 + 24, lee(c, i)).toFixed(1)}`);
+    recorte.current?.setAttribute("height", (tiende(c, i) * (CALLE - yAbajo + 8)).toFixed(1));
   });
-  const o = useValor((c) => (i === 0 ? c.rampa(1, 2.2, 2.45, "lineal") : c.rampa(2, MONTA_2[i], MONTA_2[i] + 0.2, "lineal")));
+  const o = useValor((c) => (i === 0 ? c.rampa(1, 1.7, 1.95, "lineal") : c.rampa(2, MONTA_2[i], MONTA_2[i] + 0.15, "lineal")));
   const lecturaO = useValor((c) => (lee(c, i) > 0 ? 1 : 0));
   return (
     <g transform={`translate(${x} ${Y0})`}>
@@ -167,7 +178,7 @@ function ConectorCuadra({ i }: { i: number }) {
         </clipPath>
       </defs>
       <g clipPath={`url(#${id})`}>
-        <path d={`M0 ${yAbajo - 6}V${CALLE - CODO}Q0 ${CALLE} ${lado * CODO} ${CALLE}`} className="fill-none stroke-signal" strokeWidth={4} strokeLinecap="round" style={TRAZO} />
+        <path d={bajada} className="fill-none stroke-signal" strokeWidth={4} style={TRAZO} />
       </g>
       <motion.path ref={lectura} className="stroke-signal" strokeWidth={4} strokeLinecap="round" style={{ ...TRAZO, opacity: lecturaO }} />
       <motion.g style={{ opacity: o }}>
@@ -198,9 +209,12 @@ function Viaje({ de, a, t }: { de: number; a: number; t: number }) {
 
 const CELDAS = Array.from({ length: COLS * FILAS }, (_, k) => ({ i: k % COLS, j: Math.floor(k / COLS) }));
 const esCuadra = (i: number, j: number) => j === FILA && i < CONECTADAS;
+/** qué recintos llevan fondo: la fila (con nombre y glifo) y las dos vecinas que asoman */
+const idDe = (i: number, j: number) => (j === FILA && i < CUADRA.length ? CUADRA[i] : Math.abs(j - FILA) === 1 && i < CUADRA.length ? `vecina-${i}-${j}` : undefined);
 const X_FIN = (COLS + 2) * ED.px;
 
 function Plano() {
+  const velo = useId();
   const capa = useRef<SVGGElement>(null);
   const riel = useRef<SVGPathElement>(null);
   const ultimo = useRef("");
@@ -211,7 +225,7 @@ function Plano() {
       ultimo.current = tr;
       capa.current?.setAttribute("transform", tr);
     }
-    riel.current?.setAttribute("d", `M${CODO} ${Y0 + CALLE}H${rielHasta(c).toFixed(1)}`);
+    riel.current?.setAttribute("d", `M${toca(0)} ${Y0 + CALLE}H${rielHasta(c).toFixed(1)}`);
   });
   const entra = useValor((c) => c.rampa(0, 0, 0.8, "lineal"));
   const pais = useValor((c) => 1 - apaga(c));
@@ -220,22 +234,39 @@ function Plano() {
   // de lejos todos los edificios son iguales; los expedientes se distinguen al acercarse
   const detalle = useValor(apaga);
   const rielO = useValor((c) => (tiende(c, 0) >= 1 ? 1 : 0));
+  const e0 = useValor((c) => asienta(c, 0));
+  const e1 = useValor((c) => asienta(c, 1));
+  const e2 = useValor((c) => asienta(c, 2));
+  const e3 = useValor((c) => asienta(c, 3));
+  const encendidos = [e0, e1, e2, e3];
   return (
     <motion.svg className="absolute inset-0" width={1920} height={1080} viewBox="0 0 1920 1080" aria-hidden="true" style={{ opacity: entra }}>
+      <defs>
+        {/* en coordenadas de cada recinto: transparente sobre el glifo, opaco hacia los muros */}
+        <radialGradient id={`${velo}g`} gradientUnits="userSpaceOnUse" cx={0} cy={GLIFO.y} r={330}>
+          <stop offset="0.42" stopColor="#000" />
+          <stop offset="0.9" stopColor="#fff" />
+        </radialGradient>
+        <mask id={velo} maskUnits="userSpaceOnUse" x={-ED.w / 2} y={-ED.h / 2} width={ED.w} height={ED.h}>
+          <rect x={-ED.w / 2} y={-ED.h / 2} width={ED.w} height={ED.h} fill={`url(#${velo}g)`} />
+        </mask>
+      </defs>
       <g ref={capa}>
         <motion.g style={{ opacity: pais }}>
           {Array.from({ length: FILAS }, (_, j) => (
             <path key={j} d={`M${-ED.w / 2} ${j * ED.py + CALLE}H${X_FIN}`} className="stroke-muted-foreground/45" strokeWidth={3} strokeLinecap="round" style={TRAZO} />
           ))}
         </motion.g>
-        <motion.g style={{ opacity: resto }}>{CELDAS.map(({ i, j }) => !esCuadra(i, j) && <Edificio key={`${i}-${j}`} i={i} j={j} />)}</motion.g>
-        {CELDAS.map(({ i, j }) => esCuadra(i, j) && <Edificio key={`${i}-${j}`} i={i} j={j} renglones={detalle} />)}
+        <motion.g style={{ opacity: resto }}>{CELDAS.map(({ i, j }) => !esCuadra(i, j) && <Edificio key={`${i}-${j}`} i={i} j={j} id={idDe(i, j)} velo={velo} detalle={detalle} />)}</motion.g>
+        {encendidos.map((e, i) => (
+          <Edificio key={i} i={i} j={FILA} id={CUADRA[i]} velo={velo} detalle={detalle} encendido={e} />
+        ))}
         <motion.g style={{ opacity: pais }}>
           {CELDAS.map(({ i, j }) => (
             <ConectorPais key={`${i}-${j}`} i={i} j={j} />
           ))}
         </motion.g>
-        <motion.path ref={riel} className="stroke-signal" strokeWidth={4} strokeLinecap="round" style={{ ...TRAZO, opacity: rielO }} />
+        <motion.path ref={riel} className="stroke-signal" strokeWidth={4} style={{ ...TRAZO, opacity: rielO }} />
         {VIAJES.map((v) => (
           <Viaje key={v.t} {...v} />
         ))}
@@ -251,10 +282,10 @@ function Plano() {
 
 const cuenta = (c: Cuadro) => c.rampa(0, 0.2, 1.8, "inOut");
 /** de cerca el edificio ocupa 800–1560 × 105–745; el conector, 625–865; el riel, 955 */
-const cercaO = (c: Cuadro) => c.rampa(1, 1.9, 2.4, "lineal") * (1 - c.rampa(2, 0, 0.25, "lineal"));
+const cercaO = (c: Cuadro) => c.rampa(1, 1.4, 1.9, "lineal") * (1 - c.rampa(2, 0, 0.25, "lineal"));
 const NOMBRE = { ancho: 380, alto: 100, aire: 22 };
 
-/** el nombre de cada edificio, encima de él; sigue a la cámara y se apaga si el edificio se sale del cuadro */
+/** el nombre de cada edificio, encima de él; sigue a la cámara */
 function Nombre({ i }: { i: number }) {
   const x = useValor((c) => {
     const { s, tx } = camara(c);
@@ -264,12 +295,7 @@ function Nombre({ i }: { i: number }) {
     const { s, ty } = camara(c);
     return ty + (Y0 - MURO) * s - NOMBRE.alto - NOMBRE.aire;
   });
-  const o = useValor((c) => {
-    const { s, tx } = camara(c);
-    const centro = tx + i * ED.px * s;
-    const dentro = clamp01((ZONA.ancho - ZONA.margen - 60 - centro) / 120) * clamp01((centro - ZONA.margen - 60) / 120);
-    return c.rampa(2, 0.6, 1.0) * dentro * (i < CONECTADAS ? 1 : 0.5);
-  });
+  const o = useValor((c) => c.rampa(2, 0.6, 1.0) * (i < CONECTADAS ? 1 : 0.5));
   return (
     <motion.p
       className="absolute top-0 left-0 flex items-end justify-center text-center text-[42px] leading-[1.1] font-semibold tracking-tight text-balance"
@@ -284,12 +310,11 @@ function PilotoH() {
   const cifra = useValor((c) => c.rampa(0, 0, 0.5, "lineal") * (1 - c.rampa(1, 0, 0.35, "lineal")));
   const pie = useValor((c) => c.rampa(0, 0.9, 1.5));
   const cerca = useValor(cercaO);
-  const frase = useValor((c) => c.rampa(1, 2.5, 3.1) * (1 - c.rampa(2, 0, 0.25, "lineal")));
-  const fraseY = useValor((c) => mezcla(28, 0, c.rampa(1, 2.5, 3.1)));
-  const soloLectura = useValor((c) => c.rampa(1, 3.2, 3.7) * (1 - c.rampa(2, 0, 0.25, "lineal")));
+  const frase = useValor((c) => c.rampa(1, 1.9, 2.5) * (1 - c.rampa(2, 0, 0.25, "lineal")));
+  const fraseY = useValor((c) => mezcla(28, 0, c.rampa(1, 1.9, 2.5)));
   const esquema = useValor((c) => c.rampa(1, 0.4, 0.9, "lineal"));
   // de cerca el edificio cabe entero: no hay borde que desvanecer
-  const borde = useValor((c) => Math.max(1 - baja(c), tramo(c, 0)));
+  const borde = useValor((c) => Math.max(1 - baja(c), abre(c)));
   return (
     <div className="absolute inset-0 bg-background">
       <Plano />
@@ -317,9 +342,6 @@ function PilotoH() {
       <motion.p className="absolute text-[56px] leading-none font-semibold tracking-tight" style={{ left: 880, top: 157, opacity: cerca }}>
         {CUADRA[0]}
       </motion.p>
-      <motion.p className="absolute text-[30px] leading-none whitespace-nowrap text-muted-foreground" style={{ left: 1208, top: 555, opacity: soloLectura }}>
-        solo lectura
-      </motion.p>
       <motion.p className="absolute text-[104px] leading-[1.02] font-semibold tracking-[-0.03em]" style={{ left: 96, top: 396, opacity: frase, y: fraseY }}>
         Se conecta
         <br />
@@ -327,7 +349,7 @@ function PilotoH() {
       </motion.p>
 
       {/* parte 2, la cuadra */}
-      {CUADRA.map((n, i) => (
+      {CUADRA.slice(0, CON_NOMBRE).map((n, i) => (
         <Nombre key={n} i={i} />
       ))}
 
@@ -345,9 +367,5 @@ export const pilotoH: Escena = {
   tipo: "hibrida",
   beats: BEATS,
   Componente: PilotoH,
-  notas: [
-    VOZ_1,
-    "(clic) no reemplaza los sistemas que el estado ya usa, se conecta encima de ellos;",
-    "…y es modular, permitiendo que cualquier institución se sume. (clic: vuelve el contador)",
-  ],
+  notas: ["Y es viable: ya opera en Estonia…", "(clic) …corre sobre los sistemas actuales…", "…y es modular. (clic: vuelve el contador)"],
 };
