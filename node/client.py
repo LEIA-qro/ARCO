@@ -85,4 +85,9 @@ async def query_custodian(*, me: str, custodian: str, purpose_code: str, policy_
                   "assertion_hash": crypto.envelope_hash(answer)})
     events.emit(node=me, kind="allow", peer=custodian, purpose_code=purpose_code,
                 decision="allow", tx_id=req.jti, iso=["A.5.14", "A.8.15", "A.8.24"])
-    return {"status": "allow", "result": assertion.result, "tx_id": req.jti}
+    # UNS-02 (#113): the receipt in the web is the signed assertion itself, with its own iat/exp,
+    # so anyone can re-verify it against the custodian's key in the registry. subject_salt stays
+    # in expedientes.db only (#15, D6 in doc/qa/politica-legal-seudonimos.md): with it the
+    # commitment could be tested against guessed CURPs.
+    return {"status": "allow", "result": assertion.result, "tx_id": req.jti, "assertion": token,
+            "iss": assertion.iss, "iat": assertion.iat, "exp": assertion.exp}

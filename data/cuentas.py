@@ -23,6 +23,7 @@ import pyotp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from common import config  # noqa: E402
+from common.util import write_private  # noqa: E402
 from node.auth import Auth  # noqa: E402
 
 PURPOSE = "SEJUVE-JUVENTUDES-2026"
@@ -60,11 +61,8 @@ def provision(node_id: str) -> tuple[Path, list[str]]:
             continue
         saved[key] = {"username": username, "password": password, "totp_secret": secret}
         enrollment = config.node_dir(node_id) / f"{username}-enrollment.key"
-        enrollment.write_text(pyotp.TOTP(secret).provisioning_uri(username, issuer_name=f"ARCO {node_id}"),
-                              encoding="utf-8")
-        enrollment.chmod(0o600)
-    target.write_text(json.dumps(saved, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    target.chmod(0o600)
+        write_private(enrollment, pyotp.TOTP(secret).provisioning_uri(username, issuer_name=f"ARCO {node_id}"))
+    write_private(target, json.dumps(saved, indent=2, ensure_ascii=False) + "\n")
     return target, skipped
 
 
