@@ -6,6 +6,7 @@ Diseño acordado: `doc/design/pitch/DISENO.md`; opciones de escena: `doc/design/
 ## Qué edita cada equipo (y qué no)
 
 - **Solo** `escenas/<tu-momento>/`: un archivo por escena (`consulta-c.tsx`) y el `index.ts` de esa carpeta.
+  `escenas/panel-real/` no es un momento: es el arnés compartido para montar páginas completas del producto.
 - **No toques** `registro.ts`, `tipos.ts`, `motor/`, `lienzo.tsx`, `piezas/`, `catalogo.*`, el laboratorio.
   Si una pieza compartida necesita algo, pídelo al dueño (Felipe) o haz una pieza local en tu carpeta.
 - No cambies `components/mapa/` ni los componentes del panel para que "salgan bien" en el pitch: se usan como están.
@@ -115,7 +116,8 @@ Ejemplos completos (la vara de calidad): `escenas/gancho/gancho-a.tsx` (datos), 
 
 ### PuertoUI: el patrón y sus límites reales
 
-1. Monta componentes de **presentación** que reciben estado por props o controlador, nunca la página entera.
+1. Monta componentes de **presentación** que reciben estado por props o controlador, nunca la página entera
+   (para la pantalla completa con su shell, usa `PaginaReal`: sección siguiente).
    Sí: `VerifyForm`, `VerifyResult`, `PurposeHeader` (controlador), `TxList` (`txs`), `KpiStrip` (`events`),
    `ChainRibbon` (`result`). No: `VerifyPage`, `BitacoraView`, `AtaquesView`, `PanelShell` (shell, sesión, red).
 2. Calcula el estado con `useDiscreto(c => clave)` y arma el controlador con `useMemo` (ver consulta-a).
@@ -133,6 +135,68 @@ Ejemplos completos (la vara de calidad): `escenas/gancho/gancho-a.tsx` (datos), 
    - **Animaciones propias** de motion en los componentes reales (p. ej. la entrada de `ResultRow`, 0.35 s) corren con
      el tiempo real, no con el reloj del pitch: al ir atrás no se revierten igual y en `?t=` aparecen ya asentadas.
    - **Horas**: usa `cuadro.ahora` (fija al congelar), no `Date.now()`.
+
+### Página real completa (`escenas/panel-real/`)
+
+`PuertoUI` monta piezas sueltas. Para ver LA PANTALLA del producto entera (shell del panel, sesión, encabezado y la
+vista) está el arnés `PaginaReal`. No es un momento: lo importan las escenas de cualquier carpeta desde
+`../panel-real`. Ejemplo completo: `escenas/consulta/consulta-g.tsx` (Verificar y `/mis-datos/`).
+
+```tsx
+<Camara region={encuadre}>
+  <PaginaReal nombre="verificar" ruta="/panel/verificar" sesion={SESION_FUNCIONARIA} barra={e.barra}
+    quieto={congelado || reducido} className={e.foco ? ANILLO[e.foco] : undefined}
+    flotante={(contenedor) => <Comprobante custodio="registro_civil" abierto={e.comprobante} contenedor={contenedor} />}>
+    <CuerpoVerificar c={c} codigos={SESION_FUNCIONARIA.purpose_codes} />
+  </PaginaReal>
+  <CursorFantasma ruta={paradas} tiempo={tCursor} />   {/* dentro de la cámara, con puntos de usePuntos */}
+</Camara>
+```
+
+Qué inyecta (nada global de la pestaña cambia):
+
+| Lo que el producto lee | Qué recibe en el arnés |
+|---|---|
+| `useSesion()` / `useSesionCargada()` | `sesion` (contexto `SesionInyectada` de `lib/sesion`); `null` = sin sesión. `SESION_FUNCIONARIA` = operadora de SEJUVE como sale del login real: el menú y la guarda salen de la matriz de permisos |
+| `usePathname()` | `ruta` (título del encabezado, activo del menú, guarda) |
+| `useRouter()` / `Link` / `useSearchParams()` | un router que no navega y una búsqueda vacía |
+| barra lateral | `barra` (el guion la expande o colapsa; `PanelShell barra` no toca `localStorage`) |
+| `svh` / `dvh` (alto de ventana) | el alto de la caja (clases sobre `data-slot`; para otro layout, ver `ALTO_MIS_DATOS`) |
+| almacén de eventos del panel | se apaga su tráfico de fondo mientras el arnés está montado |
+| `Sheet` / diálogos | `flotante(contenedor)`: se pintan dentro de la página escalada (`ReceiptSheet contenedor`) |
+
+- **Tamaño**: `escala` 1.5 = la app en una ventana de 1280×720. A plano completo los títulos de fila quedan en 27 px y el
+  cuerpo en 22–24 px: acerca la `Camara` a la zona donde pasa algo y corta los encuadres en bordes de la app (bajo el
+  encabezado, junto a la barra), no a media palabra. La barra colapsada da 208 px más de ancho a la vista.
+- **Cursor**: `usePuntos(nombre, selectores, deps)` da el centro y el tamaño de cada control real en px del lienzo sin
+  cámara. Pon el `CursorFantasma` DENTRO de la misma `Camara` y usa paradas `{x, y}`; las anclas `{ancla}` se resuelven
+  con la cámara puesta y quedan viejas al moverse.
+- **Estado de la vista**: como en `PuertoUI`, con `useDiscreto` → props o controlador. La página (`VerifyPage`) no se
+  monta: se monta su vista (`VerifyWorkbench`) dentro del shell real, con el controlador del guion
+  (`controladorGuion`). El titular lo calcula el `summarize` del producto.
+
+Límites que siguen ahí:
+
+- **Cortes responsivos** (`md:`, `lg:`, `xl:`) y `useIsMobile` miran la VENTANA real, no la caja: con menos de 1280 px de
+  ancho real el layout cambia (menos de 1024, una columna; menos de 768, la barra se vuelve cajón). Proyecta a 1280 o más.
+- **Fuente hub** (`?fuente=hub` recordado en la pestaña o `NEXT_PUBLIC_ARCO_HUB=1`): el shell abre el SSE real y pinta
+  los puntos «Nodo / Hub», y Verificar cambia el texto de la cuota. El pitch se ensaya y se proyecta en simulación.
+- **`usePanelState`**: la cuota («Consultas esta hora») sale del estado de la pestaña; si alguien verificó en el panel en
+  esa misma pestaña, el número no es 0.
+- **Animaciones propias** del producto (entrada de filas, la hoja, el colapso de la barra) corren con el reloj real.
+- **`Link`** dentro de la página sigue precargando rutas del mismo origen (como en el producto). Es `inert`: no se clica.
+
+**Montar otra página** (p. ej. `/panel/evidencia/`):
+
+1. Sesión: `sesionDemo("dpo", "sejuve")` (o la del rol que la ve en `lib/permisos/vistas.ts`), con `origen: "backend"`
+   si no debe salir la insignia «Demo». `ruta="/panel/evidencia"`.
+2. Cuerpo: el componente de la vista, no el `page.tsx`. Si la vista lee el almacén de eventos (`usePanelEvents`,
+   `useEvidence`, `useLedgerVersion`) o `usePanelState`, hay que darle los datos del guion por props: el almacén es un
+   singleton con horas reales. Si no acepta props, se le agrega una opcional con el comportamiento de hoy por omisión
+   (commit aparte), como se hizo con `PanelShell barra`, `ReceiptSheet contenedor` y `SesionInyectada`.
+3. Lo que abra en portal (`Sheet`, `Dialog`, `Select`) va por `flotante`, con `container` al contenedor y sin modal.
+4. Lo que descargue o use `blob:` no se dispara desde el guion (CSP).
+5. Selectores de lo que toca el cursor → `usePuntos`; estado → `useDiscreto`; encuadres → `Camara`.
 
 ### MapaPitch
 
