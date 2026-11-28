@@ -30,10 +30,16 @@ const TEXTO_ABAJO = "min-h-[120svh] pt-[56svh] pb-[12svh] lg:py-28";
  * y sale con el scroll (un degradado de la sección, sin JavaScript). El mapa sigue detrás, en segundo plano.
  * En claro el velo es más cerrado: la maqueta del mapa puede ser oscura también en ese tema.
  */
-const CONTENIDO = "min-h-[120svh] py-[18svh] [--velo:97%] dark:[--velo:96%] [background:linear-gradient(to_bottom,transparent,color-mix(in_oklab,var(--background)_var(--velo),transparent)_24%,color-mix(in_oklab,var(--background)_var(--velo),transparent)_76%,transparent)]";
+const VELO = "[--velo:97%] dark:[--velo:96%] [background:linear-gradient(to_bottom,transparent,color-mix(in_oklab,var(--background)_var(--velo),transparent)_24%,color-mix(in_oklab,var(--background)_var(--velo),transparent)_76%,transparent)]";
+const CONTENIDO = `min-h-[120svh] py-[18svh] ${VELO}`;
+/**
+ * "Hoy" va pegada al hero en escritorio: el mapa no cambia entre las dos (mismo instante del guion), así
+ * que no hace falta recorrido de scroll entre ellas. Sin alto mínimo y con el contenido arriba.
+ */
+const TRAS_HERO = `min-h-[120svh] py-[18svh] lg:min-h-0 lg:items-start lg:pt-[2svh] lg:pb-[20svh] ${VELO}`;
 const SECCIONES = [
   { id: "inicio", Momento: MomentoInicio, ancla: MOMENTOS.estado, alto: "min-h-svh pt-[50svh] pb-[4svh] lg:py-28", ancho: false },
-  { id: "hoy", Momento: MomentoHoy, ancla: MOMENTOS.estado, alto: CONTENIDO, ancho: true },
+  { id: "hoy", Momento: MomentoHoy, ancla: MOMENTOS.estado, alto: TRAS_HERO, ancho: true },
   { id: "arco", Momento: MomentoArco, ancla: MOMENTOS.firmado, alto: TEXTO_ABAJO, ancho: false },
   { id: "bloqueo", Momento: MomentoBloqueo, ancla: MOMENTOS.bloqueo, alto: TEXTO_ABAJO, ancho: false },
   { id: "deja", Momento: MomentoDeja, ancla: MOMENTOS.resumen, alto: CONTENIDO, ancho: true },
