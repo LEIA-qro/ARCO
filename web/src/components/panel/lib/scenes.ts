@@ -93,5 +93,5 @@ export function runScene(id: string) {
   const s = SCENES.find((x) => x.id === id);
   if (!s) return;
   s.run();
-  toast(`Escena: ${s.label}`, { description: s.hint, duration: 3500 });
+  toast(`Escena: ${s.label}`, { description: s.hint, duration: 3500, toasterId: "panel" });
 }

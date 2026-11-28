@@ -115,6 +115,15 @@ function useSize<T extends Element>() {
   return { ref, size };
 }
 
+/** Rótulos cortos para el proyector (el texto largo vive en la lista y en el detalle). */
+const SHORT: Record<string, string> = {
+  POLICY_NO_PURPOSE: "Sin fundamento legal",
+  RATE_LIMIT: "Límite de consultas",
+  FOLIO_SUBJECT_MISMATCH: "Folio de otra persona",
+  REPLAY: "Repetición detectada",
+};
+const shortReason = (r: string | null) => (r && SHORT[r]) || reasonLabel(r);
+
 const fmtTime = (s: number) => new Date(s * 1000).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
 export function Partitura({ events, windowS = 60, onSelect, focus, className, label, tallies = true }: PartituraProps) {
@@ -235,7 +244,7 @@ export function Partitura({ events, windowS = 60, onSelect, focus, className, la
                   </text>
                 )}
                 {!isDir && l !== "sejuve" && (
-                  <text x={L.plotX0 + 14} y={g.y1 - 10} fontSize={L.fs.sub + 1} fill={C.muted} className="font-mono">
+                  <text x={L.plotX0 + 14} y={g.y1 - 10} fontSize={L.fs.sub + 1} fill={C.muted} className="font-mono" stroke={C.band} strokeWidth={5} paintOrder="stroke" strokeLinejoin="round">
                     {info.holds} · se quedan en este carril
                   </text>
                 )}
@@ -427,7 +436,7 @@ function StitchMark({
       <g opacity={dim ? 0.22 : 1} onPointerEnter={onEnter} onPointerLeave={onLeave} onClick={onClick} style={{ cursor: onClick ? "pointer" : undefined }}>
         <motion.path d={`M${xd} ${yS} L${xd} ${yStop - 6}`} stroke={C.query} strokeWidth={L.sw} strokeLinecap="round" fill="none" {...draw(0)} />
         <motion.rect x={xd - 18} y={yStop - 5} width={36} height={8} rx={1} fill={C.blocked} {...pop(0.45)} style={{ transformOrigin: `${xd}px ${yStop}px` }} />
-        {labelled && <Tag x={xd - 26} y={yStop - 18} text={`Detenido en SEJUVE · ${reasonLabel(s.reason)}`} fs={L.fs.tag} tone="blocked" />}
+        {labelled && <Tag x={xd - 26} y={yStop - 18} text={`Detenido en SEJUVE · ${shortReason(s.reason)}`} fs={L.fs.tag} tone="blocked" />}
       </g>
     );
   }
@@ -488,9 +497,9 @@ function StitchMark({
       {labelled && (
         <motion.g initial={anim ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ delay: anim ? 0.9 : 0 }}>
           <Tag
-            x={xd - 18}
-            y={yC + L.laneH * 0.02 - (blocked ? 0 : 0)}
-            text={blocked ? `Bloqueado · ${reasonLabel(s.reason)}` : unanswered ? "Sin respuesta" : s.state === "enviada" ? "Pregunta sellada" : "Respuesta firmada"}
+            x={xd - 14}
+            y={yC + L.laneH * 0.24}
+            text={blocked ? `Bloqueado · ${shortReason(s.reason)}` : unanswered ? "Sin respuesta" : s.state === "enviada" ? "Pregunta sellada" : "Respuesta firmada"}
             fs={L.fs.tag}
             tone={blocked ? "blocked" : unanswered ? "muted" : "reply"}
           />

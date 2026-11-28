@@ -119,6 +119,7 @@ function createPanelMockStore(): PanelHubStore {
         if (events.length === 0) return resolve();
         events.forEach((e, k) =>
           later(() => {
+            ownEvents.add(e);
             buf.push(e);
             if (k === events.length - 1) resolve();
           }, k * stepMs),
@@ -147,6 +148,9 @@ function createPanelHubStore(): PanelHubStore {
     ambient: () => false,
   };
 }
+
+/** Eventos que generó este panel (la operadora de la demo), para atribuirlos a `sejuve:op:demo`. */
+export const ownEvents = new WeakSet<HubEvent>();
 
 let store: PanelHubStore | null = null;
 

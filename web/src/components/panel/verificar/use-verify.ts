@@ -1,0 +1,231 @@
+"use client";
+/**
+ * Estado y manejadores de la verificación de un solicitante. Lo usan la vista de la operadora y
+ * el guion del Modo demo: el guion escribe y oprime con estos mismos manejadores.
+ */
+import { useCallback, useRef, useState } from "react";
+import { newFolio } from "@/lib/arco/client";
+import { CUENTA_CEA_RE, CURP_RE, FOLIO_RE } from "@/lib/arco/types";
+import { CUSTODIANS, maskCurp, PURPOSE, verifyApplicant, VerifyFailed, type CustodianId, type CustodianOutcome, type VerifyFailure } from "../lib/api";
+import { addTramite, markReview, type TramiteSummary } from "../lib/panel-state";
+
+export type Field = "folio" | "curp" | "cuenta";
+export type Step = 0 | 1 | 2 | 3; // 0 nada · 1 sellada · 2 enviada · 3 contestada
+
+export interface Row {
+  custodian: CustodianId;
+  step: Step;
+  outcome: CustodianOutcome | null;
+}
+
+export type Phase = "editando" | "consultando" | "listo";
+
+export interface Summary {
+  tone: "ok" | "revision" | "bloqueado" | "neutro";
+  title: string;
+  detail: string;
+  short: TramiteSummary;
+}
+
+function summarize(rows: Row[]): Summary {
+  const o = rows.map((r) => r.outcome);
+  const yes = o.filter((x) => x?.status === "allow" && x.value).length;
+  const denied = o.filter((x) => x?.status === "deny").length;
+  const pending = o.filter((x) => (x?.status === "allow" && !x.value) || x?.status === "unavailable" || x?.status === "skipped").length;
+  if (denied) {
+    return { tone: "bloqueado", title: "Una consulta se bloqueó por póliza", detail: `${yes} requisito${yes === 1 ? "" : "s"} confirmado${yes === 1 ? "" : "s"}. Lo bloqueado quedó registrado en ambas bitácoras.`, short: "bloqueado" };
+  }
+  if (yes === rows.length) return { tone: "ok", title: "Requisitos de edad y residencia confirmados", detail: "Sin documentos. Las dos respuestas vienen firmadas por su dependencia.", short: "confirmado" };
+  return {
+    tone: "revision",
+    title: `${yes} requisito${yes === 1 ? "" : "s"} confirmado${yes === 1 ? "" : "s"}, ${pending} para revisión documental`,
+    detail: "Esto no rechaza la solicitud. Lo que no se pudo confirmar se revisa con documentos, como hoy.",
+    short: "revision",
+  };
+}
+
+export interface VerifyController {
+  folio: string;
+  curp: string;
+  cuenta: string;
+  /** campo que el guion está escribiendo (para la etiqueta "capturado por el guion") */
+  scripted: Field | null;
+  errors: Partial<Record<Field, string>>;
+  phase: Phase;
+  rows: Row[];
+  failure: VerifyFailure | null;
+  summary: Summary | null;
+  curpMasked: string | null;
+  tramiteId: string | null;
+  reviewMarked: boolean;
+  pressing: boolean;
+  setField(f: Field, v: string): void;
+  newFolio(): void;
+  submit(): Promise<void>;
+  reset(keepFolio?: boolean): void;
+  markForReview(): void;
+  typeInto(f: Field, text: string, msPerChar?: number): Promise<void>;
+  press(): Promise<void>;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export function useVerify(): VerifyController {
+  const [folio, setFolio] = useState("");
+  const [curp, setCurp] = useState("");
+  const [cuenta, setCuenta] = useState("");
+  const [scripted, setScripted] = useState<Field | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [phase, setPhase] = useState<Phase>("editando");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [failure, setFailure] = useState<VerifyFailure | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [curpMasked, setCurpMasked] = useState<string | null>(null);
+  const [tramiteId, setTramiteId] = useState<string | null>(null);
+  const [reviewMarked, setReviewMarked] = useState(false);
+  const [pressing, setPressing] = useState(false);
+  const vals = useRef({ folio, curp, cuenta });
+  vals.current = { folio, curp, cuenta };
+  const busy = useRef(false);
+
+  const setField = useCallback((f: Field, v: string) => {
+    const val = f === "curp" ? v.toUpperCase().replace(/\s/g, "").slice(0, 18) : f === "cuenta" ? v.replace(/\D/g, "").slice(0, 12) : v.trim().slice(0, 21);
+    if (f === "folio") setFolio(val);
+    if (f === "curp") setCurp(val);
+    if (f === "cuenta") setCuenta(val);
+    vals.current = { ...vals.current, [f]: val };
+    setErrors((e) => ({ ...e, [f]: undefined }));
+  }, []);
+
+  const validate = (): boolean => {
+    const { folio, curp, cuenta } = vals.current;
+    const e: Partial<Record<Field, string>> = {};
+    if (!FOLIO_RE.test(folio)) e.folio = "El folio tiene la forma SEJ-2026-3f9a1c7e5b2d (12 caracteres al final, 0–9 y a–f).";
+    if (!CURP_RE.test(curp)) e.curp = "La CURP tiene 18 caracteres: 4 letras, 6 dígitos de fecha, H o M, y 7 más.";
+    if (cuenta && !CUENTA_CEA_RE.test(cuenta)) e.cuenta = "La cuenta tiene entre 6 y 12 dígitos.";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const submit = useCallback(async () => {
+    if (busy.current) return;
+    if (!validate()) return;
+    busy.current = true;
+    const { folio, curp, cuenta } = vals.current;
+    setFailure(null);
+    setSummary(null);
+    setReviewMarked(false);
+    setPhase("consultando");
+    const initial: Row[] = CUSTODIANS.map((c) => ({ custodian: c, step: 1, outcome: null }));
+    setRows(initial);
+    let current = initial;
+    const update = (c: CustodianId, patch: Partial<Row>) => {
+      current = current.map((r) => (r.custodian === c ? { ...r, ...patch } : r));
+      setRows(current);
+    };
+    const t = setTimeout(() => CUSTODIANS.forEach((c) => update(c, { step: 2 })), 320);
+    try {
+      await verifyApplicant({ folio, purpose_code: PURPOSE, curp, cuenta_cea: cuenta || null }, (c, o) => {
+        update(c, { step: 3, outcome: o });
+      });
+      clearTimeout(t);
+      const sum = summarize(current);
+      setSummary(sum);
+      const masked = maskCurp(curp);
+      setCurpMasked(masked);
+      setCurp(""); // la CURP se borra del estado al mostrar el resultado
+      vals.current.curp = "";
+      const id = `${folio}:${Date.now()}`;
+      setTramiteId(id);
+      addTramite({
+        id,
+        at: Date.now(),
+        folio,
+        curpMasked: masked,
+        summary: sum.short,
+        text: sum.title,
+        review: false,
+        txIds: current.flatMap((r) => (r.outcome && "tx_id" in r.outcome ? [r.outcome.tx_id] : [])),
+      });
+      setPhase("listo");
+    } catch (e) {
+      clearTimeout(t);
+      setRows([]);
+      if (e instanceof VerifyFailed) {
+        if (e.failure.kind === "forma") {
+          const fe: Partial<Record<Field, string>> = {};
+          for (const f of e.failure.fields) fe[f === "cuenta_cea" ? "cuenta" : (f as Field)] = "El nodo rechazó este campo por su forma.";
+          setErrors(fe);
+          setPhase("editando");
+        } else {
+          setFailure(e.failure);
+          setPhase("editando");
+        }
+      } else {
+        setFailure({ kind: "error", message: String(e) });
+        setPhase("editando");
+      }
+    } finally {
+      busy.current = false;
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const reset = useCallback((keepFolio = false) => {
+    if (!keepFolio) setFolio("");
+    setCurp("");
+    setCuenta("");
+    vals.current = { folio: keepFolio ? vals.current.folio : "", curp: "", cuenta: "" };
+    setRows([]);
+    setSummary(null);
+    setFailure(null);
+    setCurpMasked(null);
+    setTramiteId(null);
+    setReviewMarked(false);
+    setErrors({});
+    setPhase("editando");
+  }, []);
+
+  const typeInto = useCallback(async (f: Field, text: string, msPerChar = 25) => {
+    setScripted(f);
+    let acc = "";
+    for (const ch of text) {
+      acc += ch;
+      setField(f, acc);
+      await sleep(msPerChar);
+    }
+    setScripted(null);
+  }, [setField]);
+
+  const press = useCallback(async () => {
+    setPressing(true);
+    await sleep(180);
+    setPressing(false);
+    await submit();
+  }, [submit]);
+
+  return {
+    folio,
+    curp,
+    cuenta,
+    scripted,
+    errors,
+    phase,
+    rows,
+    failure,
+    summary,
+    curpMasked,
+    tramiteId,
+    reviewMarked,
+    pressing,
+    setField,
+    newFolio: () => setField("folio", newFolio()),
+    submit,
+    reset,
+    markForReview: () => {
+      if (tramiteId) markReview(tramiteId, true);
+      setReviewMarked(true);
+    },
+    typeInto,
+    press,
+  };
+}

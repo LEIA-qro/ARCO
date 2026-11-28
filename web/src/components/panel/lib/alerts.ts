@@ -66,6 +66,7 @@ export function useAlertWatcher() {
       toast.error(alertTitle(a), {
         description: `${reasonLabel(a.code)}${iso ? ` · ${iso} ${isoLabel(iso)}` : ""} · quedó en la bitácora`,
         duration: 6000,
+        toasterId: "panel",
       });
     }
   }, [events]);

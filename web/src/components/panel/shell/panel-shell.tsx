@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
+import { Toaster } from "@/components/ui/sonner";
 import {
   Sidebar,
   SidebarContent,
@@ -125,6 +126,8 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         </main>
       </SidebarInset>
       <CommandPalette open={cmd} onOpenChange={setCmd} />
+      {/* arriba a la derecha, bajo la barra: abajo vive el subtítulo del escenario */}
+      <Toaster id="panel" position="top-right" offset={{ top: 100, right: 16 }} mobileOffset={{ top: 96 }} />
     </SidebarProvider>
   );
 }
