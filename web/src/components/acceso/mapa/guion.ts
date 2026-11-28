@@ -90,18 +90,18 @@ export const CLAVES: readonly Clave[] = [
 const suave = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
 /** tramo de cámara en curso: de `a` a `b` con avance suavizado `s`; `quieta` si es una pausa */
-export function tramo(tc: number): { a: Encuadre; b: Encuadre; s: number; quieta: boolean } {
+export function tramo(tc: number): { a: Encuadre; b: Encuadre; s: number; quieta: boolean; indice: number } {
   const t = ((tc % CICLO) + CICLO) % CICLO;
   for (let i = 0; i < CLAVES.length - 1; i++) {
     const k0 = CLAVES[i];
     const k1 = CLAVES[i + 1];
     if (t >= k0.t && t < k1.t) {
       const quieta = JSON.stringify(k0.e) === JSON.stringify(k1.e);
-      return { a: k0.e, b: k1.e, s: suave((t - k0.t) / (k1.t - k0.t)), quieta };
+      return { a: k0.e, b: k1.e, s: suave((t - k0.t) / (k1.t - k0.t)), quieta, indice: i };
     }
   }
   const ultimo = CLAVES[CLAVES.length - 1].e;
-  return { a: ultimo, b: ultimo, s: 1, quieta: true };
+  return { a: ultimo, b: ultimo, s: 1, quieta: true, indice: CLAVES.length - 1 };
 }
 
 /** opacidad de la traza/ruta de una consulta: plena mientras ocurre y se retira por completo al terminar */
@@ -127,3 +127,23 @@ export function foco(tc: number): { destino: Solicitud["destino"] | null; k: num
 
 /** instante del movimiento reducido: el resumen en la zona, con las tres consultas resueltas */
 export const T_QUIETO = T_RESUMEN + 0.6;
+
+/**
+ * Clave de la fase del guion en un instante: el tramo de cámara y la etapa de cada consulta. Cambia
+ * unas pocas veces por consulta, nunca por cuadro. Es lo único que el diorama le pasa a React; lo que
+ * cambia en cada cuadro se pinta fuera de React.
+ */
+export function claveDeFase(tc: number): string {
+  const t = ((tc % CICLO) + CICLO) % CICLO;
+  const etapas = SOLICITUDES.map((s) => {
+    const a = t - s.inicio;
+    if (a < 0) return 0;
+    if (a < F.bajada) return 1;
+    if (a < F.subida) return 2;
+    if (a < F.fin) return 3;
+    if (a < DUR) return 4;
+    if (a < DUR + RETIRO) return 5;
+    return 6;
+  });
+  return `${tramo(t).indice}:${etapas.join("")}`;
+}
