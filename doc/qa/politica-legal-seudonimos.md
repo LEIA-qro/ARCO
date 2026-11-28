@@ -26,7 +26,7 @@ Para leer en 10 minutos antes del pitch. Felipe contesta este tema (BLUEPRINT §
 **Límite honesto:** hoy solo existen dos políticas, las dos de SEJUVE para `SEJUVE-JUVENTUDES-2026`.
 
 ### 2. ¿Qué preguntas existen? ¿Puedo pedir cualquier dato?
-**Di:** "No. Es un catálogo cerrado de tres preguntas: edad entre 18 y 29 al Registro Civil, cuenta activa en un municipio a la CEA, y adeudo predial a Finanzas, que no tiene política y siempre se niega. Una pregunta nueva es un renglón nuevo firmado, nunca una consulta libre."
+**Di:** "No. Es un catálogo cerrado de tres preguntas: edad entre 18 y 29 al Registro Civil, cuenta activa en un municipio a la CEA, y adeudo de refrendo vehicular a Finanzas, que no tiene política y siempre se niega. Una pregunta nueva es un renglón nuevo firmado, nunca una consulta libre."
 **Repo:** catálogo de predicados (BLUEPRINT §2.Q3, C33); `node/predicates.py:31-35`. Los parámetros van fijos en la política: si SEJUVE manda otro rango de edad, el custodio contesta `PREDICATE_NOT_ALLOWED` (`node/policy.py:18-20`).
 **Límite honesto:** el mentor pidió justo esto: aterrizar qué dato se va a pedir y dónde (`doc/mentoria_2026-11-27_150057.md:109`, [13:57]). No lo cites entre comillas: la frase corta es el resumen de BLUEPRINT C33, no la transcripción.
 

@@ -11,8 +11,8 @@
  * Inicio y Fin recorren el menú.
  */
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { ArcoGlyph } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -36,12 +36,12 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { inicioDe, menuDe, menuDemo, normalizarRuta, vistaDe } from "@/lib/permisos/derivar";
+import { menuDe, menuDemo, normalizarRuta, vistaDe } from "@/lib/permisos/derivar";
 import type { RolId, Vista } from "@/lib/permisos/tipos";
 import { useSesion } from "@/lib/sesion/sesion";
 import { cn } from "@/lib/utils";
 import { useAlertWatcher } from "../lib/alerts";
-import { usePanelHubStatus } from "../lib/hooks";
+import { avisarCambioDeBusqueda, usePanelHubStatus } from "../lib/hooks";
 import { usePanelState, type AlertItem } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
 import { CommandPalette } from "./command-palette";
@@ -59,9 +59,13 @@ function leerBarra(): boolean {
   }
 }
 
-/** Pendientes que cuenta el menú, según el rol: el admin solo ve incidentes técnicos; el supervisor, alertas de consultas. */
-export function pendientesDe(rol: RolId, alerts: AlertItem[]): number {
-  const abiertas = alerts.filter((a) => !a.attended);
+/**
+ * Pendientes que cuenta el menú, según el rol: el admin solo ve incidentes técnicos; el supervisor,
+ * alertas de consultas. DPO y admin, como en Incidentes, solo los de su dependencia.
+ */
+export function pendientesDe(rol: RolId, alerts: AlertItem[], dep: string | null = null): number {
+  const deSuNodo = (rol === "dpo" || rol === "admin") && dep;
+  const abiertas = alerts.filter((a) => !a.attended && (!deSuNodo || a.node === dep || a.peer === dep));
   if (rol === "admin") return abiertas.filter((a) => a.type === "incidente").length;
   if (rol === "supervisor") return abiertas.filter((a) => a.type === "alerta").length;
   return abiertas.length;
@@ -109,16 +113,22 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
   const menu = sesion ? menuDe(sesion.rol) : [];
   const demo = sesion ? menuDemo(sesion) : [];
-  const pending = sesion ? pendientesDe(sesion.rol, s.alerts) : 0;
+  const pending = sesion ? pendientesDe(sesion.rol, s.alerts, sesion.dependencia) : 0;
   const titulo = vistaDe(pathname)?.titulo ?? "Panel";
 
   return (
     <SidebarProvider open={open} onOpenChange={setOpen} className="min-h-svh">
+      <a
+        href="#contenido"
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-50 focus-visible:rounded-md focus-visible:bg-background focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Saltar al contenido
+      </a>
       <Sidebar collapsible="icon">
         <SidebarHeader className="h-14 justify-center px-3 py-0">
           <Link
-            href={sesion ? inicioDe(sesion.rol) : "/panel"}
-            aria-label="ARCO, ir a tu inicio"
+            href="/"
+            aria-label="ARCO, ir a la página de inicio"
             className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center"
           >
             <ArcoGlyph className="size-7 shrink-0 text-brand dark:text-foreground" />
@@ -141,7 +151,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 md:px-5">
           <SidebarTrigger className="-ml-1" title={open ? "Colapsar la barra (⌘B)" : "Expandir la barra (⌘B)"} />
           <div className="mx-1 h-5 w-px bg-border" />
-          <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight">{titulo}</h1>
+          <h1 className="min-w-0 shrink-0 truncate text-lg font-semibold tracking-tight">{titulo}</h1>
           <div className="ml-auto flex min-w-0 items-center gap-1.5 md:gap-3">
             <Connection />
             <Button variant="outline" size="sm" onClick={() => setCmd(true)} className="hidden gap-2 text-muted-foreground lg:inline-flex">
@@ -153,15 +163,33 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
             <IdentidadChip />
           </div>
         </header>
-        <main className="min-w-0 flex-1">
+        {/* SidebarInset ya es el <main> */}
+        <div id="contenido" tabIndex={-1} className="min-w-0 flex-1 outline-none">
           <GuardaVista pathname={pathname}>{children}</GuardaVista>
-        </main>
+        </div>
       </SidebarInset>
       <CommandPalette open={cmd} onOpenChange={setCmd} />
-      {/* arriba a la derecha, bajo la barra: abajo vive el subtítulo del escenario */}
-      <Toaster id="panel" position="top-right" offset={{ top: 100, right: 16 }} mobileOffset={{ top: 96 }} />
+      {/* useSearchParams en un export estático necesita su Suspense; solo este nodo se pinta en el cliente */}
+      <Suspense fallback={null}>
+        <SincronizaBusqueda />
+      </Suspense>
+      {/* abajo a la derecha, lejos de los botones de las filas; en el escenario arriba, porque abajo vive su subtítulo */}
+      {pathname === "/panel/demo" ? (
+        <Toaster id="panel" position="top-right" offset={{ top: 100, right: 16 }} mobileOffset={{ top: 96 }} closeButton />
+      ) : (
+        <Toaster id="panel" position="bottom-right" closeButton />
+      )}
     </SidebarProvider>
   );
+}
+
+/** Avisa a `useQueryParam` cuando cambia la búsqueda de la URL sin cambiar de ruta (p. ej. ⌘K a otra tx en la misma vista). */
+function SincronizaBusqueda() {
+  const busqueda = useSearchParams().toString();
+  useEffect(() => {
+    avisarCambioDeBusqueda();
+  }, [busqueda]);
+  return null;
 }
 
 /** Contenido del menú con navegación por flechas; en el cajón móvil, se cierra al cambiar de ruta. */
@@ -223,7 +251,7 @@ function NavGroup({ label, items, pathname, pending }: { label?: string; items: 
                   <span>{v.titulo}</span>
                 </SidebarMenuButton>
                 {cuenta > 0 && (
-                  <SidebarMenuBadge className="bg-signal font-semibold text-signal-foreground" aria-label={`${cuenta} sin atender`}>
+                  <SidebarMenuBadge className="bg-signal font-semibold text-signal-foreground peer-hover/menu-button:text-signal-foreground peer-data-active/menu-button:text-signal-foreground" aria-label={`${cuenta} sin atender`}>
                     {cuenta}
                   </SidebarMenuBadge>
                 )}

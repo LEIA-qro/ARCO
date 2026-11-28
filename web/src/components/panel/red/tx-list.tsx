@@ -90,7 +90,7 @@ export function TxList({ txs, onSelect, selected, empty = "Todavía no pasa ning
                   <span className="truncate text-[15px] font-medium">{parDe(t)}</span>
                   {t.alert && <span className="rounded-sm bg-signal px-1 text-[11px] font-semibold text-signal-foreground">alerta</span>}
                 </span>
-                <span className={`block truncate text-[13px] ${st === "bloqueada" || st === "detenida" ? "text-blocked" : "text-muted-foreground"}`}>{detalle}</span>
+                <span className={`line-clamp-2 text-[13px] ${st === "bloqueada" || st === "detenida" ? "text-blocked" : "text-muted-foreground"}`}>{detalle}</span>
               </span>
             </button>
           </li>

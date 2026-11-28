@@ -58,7 +58,7 @@ export const DetalleConsulta = forwardRef<HTMLHeadingElement, Props>(function De
             {fechaLegible(c.fecha)}
           </time>
         </Dato>
-        <Dato etiqueta={T.tramite}>Programa {c.tramite}</Dato>
+        <Dato etiqueta={T.tramite}>{c.tramite}</Dato>
         <Dato etiqueta={T.pregunta}>{pregunta}</Dato>
         <Dato etiqueta={T.fundamento}>{c.fundamento ?? <span className="text-muted-foreground">{T.sinFundamento}</span>}</Dato>
         <Dato etiqueta={T.respuesta}>

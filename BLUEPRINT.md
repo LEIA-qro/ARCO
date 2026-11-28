@@ -160,7 +160,7 @@ You **can't** technically stop a receiver from copying what it receives (DRM doe
 |---|---|---|---|---|---|
 | `edad_en_rango(min=18, max=29)` | Registro Civil | `curp` | boolean | SEJUVE / SEJUVE-JUVENTUDES-2026 | Arts. 16 fr. II, 64 fr. II |
 | `cuenta_activa_en_municipio(municipios=[…])` | CEA | `cuenta_cea` | boolean | SEJUVE / SEJUVE-JUVENTUDES-2026 | Arts. 16 fr. II, 64 fr. II |
-| `adeudo_predial` | Finanzas | `curp` | none: **no policy exists**, always denied | (demo of the insider attack) | none (Arts. 12, 19) |
+| `adeudo_refrendo_vehicular` | Finanzas | `curp` | none: **no policy exists**, always denied | (demo of the insider attack) | none (Arts. 12, 19) |
 
 A new question means a new signed policy row, never a free-form query.
 
@@ -414,7 +414,7 @@ One generic node codebase launched via `python -m node.main <node_id>`, reading 
 
 ### Priorities (MoSCoW, frozen)
 
-- **Must:** 4 nodes + registry · mTLS on peer ports · signed + sealed envelope with `subject_commit` (C20, ~10 lines in `jws.py`) · policy deny · hash chain + verifier **with `tx_id` reconciliation** · hub + visualizer · officer screen through the hub · 2 attacks (Finanzas predial request blocked; log tampering detected) · `evidencia.zip` with `pentest_report` (C28) · per-officer rate limit (C29) · strict input validation + security headers (C30, C31) · random IDs and no existence oracle (C29, design rules, zero extra code)
+- **Must:** 4 nodes + registry · mTLS on peer ports · signed + sealed envelope with `subject_commit` (C20, ~10 lines in `jws.py`) · policy deny · hash chain + verifier **with `tx_id` reconciliation** · hub + visualizer · officer screen through the hub · 2 attacks (Finanzas refrendo vehicular request blocked; log tampering detected) · `evidencia.zip` with `pentest_report` (C28) · per-officer rate limit (C29) · strict input validation + security headers (C30, C31) · random IDs and no existence oracle (C29, design rules, zero extra code)
 - **Should** (only after the 3-minute flow runs **twice in a row without failing**): `expedientes_activos` folio binding · hybrid ML-KEM · TOTP + roles + login lockout (not enrolled on stage) · on-demand signed checkpoints + witness file (C21) · citizen tracker · replay + revoked-node + enumeration attacks
 - **Could:** static blast-radius table · median/MAD anomaly stats
 - **Won't:** write operations, citizen wallet/VC, real IdP, live Docker, blockchain, ML-DSA, Wireshark on stage, second laptop, interactive 2-of-3 signing UI, checkpoint daemon
@@ -505,7 +505,7 @@ Time it. If it runs long, cut the crypto sentence. If the PQ spike failed, **rem
 
 **[1:10–2:10] Live demo (second person clicks; demo mode pre-loaded)**
 > "Estas son cuatro dependencias corriendo en nuestras laptops, sin internet. La funcionaria de SEJUVE captura el folio… *[click]* la pregunta viaja cifrada a Registro Civil y a la CEA… *[green]* cumple. Documentos copiados: cero.
-> Ahora, un funcionario curioso pregunta a Finanzas si esta persona debe predial. *[click → red]* Bloqueado: SEJUVE no tiene fundamento legal para esa pregunta, y quedó registrado en ambas bitácoras.
+> Ahora, un funcionario curioso pregunta a Finanzas si esta persona debe el refrendo vehicular. *[click → red]* Bloqueado: SEJUVE no tiene fundamento legal para esa pregunta, y quedó registrado en ambas bitácoras.
 > ¿Y si alguien borra ese registro? *[click]* La cadena se rompe, la bitácora de la otra dependencia no coincide, y lo detectamos."
 
 **[2:10–2:35] Compliance + tech**

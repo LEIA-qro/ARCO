@@ -118,7 +118,15 @@ async function mockOne(c: CustodianId, req: VerifyRequest): Promise<CustodianOut
   return { status: "allow", key, value, tx_id, assertion: assertionFor(c, tx_id, key, value), signedAt: Date.now() };
 }
 
+/** Ya pasó la espera del límite: se libera y, en la simulación, la cuota de la hora vuelve a 0. */
+export function liberarLimiteVencido() {
+  const { limitUntil } = getPanelState();
+  if (limitUntil === null || limitUntil > Date.now()) return;
+  setPanelState(getPanelStore().source === "mock" ? { limitUntil: null, quotaUsed: 0 } : { limitUntil: null });
+}
+
 async function mockVerify(req: VerifyRequest, onPartial: (c: CustodianId, o: CustodianOutcome) => void) {
+  liberarLimiteVencido();
   const s = getPanelState();
   const store = getPanelStore();
   await sleep(180);
@@ -183,7 +191,7 @@ export function verifyApplicant(req: VerifyRequest, onPartial: (c: CustodianId, 
   return getPanelStore().source === "hub" ? hubVerify(req, onPartial) : mockVerify(req, onPartial);
 }
 
-/** Escena 2: el "cliente alterado" pregunta a Finanzas el adeudo de predial. */
+/** Escena 2: el "cliente alterado" pregunta a Finanzas el adeudo de refrendo vehicular. */
 export async function unauthorizedPredial(req: VerifyRequest): Promise<{ code: DenyCode | string; tx_id: string }> {
   const store = getPanelStore();
   if (store.source === "hub") {

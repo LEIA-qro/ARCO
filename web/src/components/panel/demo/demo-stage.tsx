@@ -43,7 +43,7 @@ interface StepDef {
 const STEPS: StepDef[] = [
   { caption: "Cuatro dependencias, sin internet.", who: "nadie" },
   { caption: "Una joven pide el apoyo. SEJUVE verifica sin pedirle documentos.", who: "operadora" },
-  { caption: "Un funcionario curioso pregunta a Finanzas si esta persona debe predial.", who: "ciberseguridad" },
+  { caption: "Un funcionario curioso pregunta a Finanzas si esta persona debe el refrendo vehicular.", who: "ciberseguridad" },
   { caption: "Alguien borra ese registro directamente en la base.", who: "dpo" },
   { caption: "Cada consulta deja evidencia ISO 27001, exportable con un botón.", who: "dpo" },
   { caption: "ARCO: verificar sin copiar.", who: "nadie" },
@@ -216,9 +216,12 @@ export function DemoStage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
+      if (e.defaultPrevented) return;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      // dentro de un menú, diálogo o lista las flechas y el Espacio son de ese control
+      if (t?.closest?.("[role=menu],[role=menuitem],[role=dialog],[role=listbox]")) return;
       if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
-        if (t && t.tagName === "BUTTON" && e.key === " ") return;
+        if (t && (t.tagName === "BUTTON" || t.tagName === "A") && e.key === " ") return;
         e.preventDefault();
         advance();
       }
@@ -239,7 +242,14 @@ export function DemoStage() {
     void start();
   }, [paso, start]);
 
-  useEffect(() => () => actuarComo(null), []);
+  // al salir de la vista a media demostración: el guion se detiene (cambia la época) y el chip vuelve a la sesión
+  useEffect(
+    () => () => {
+      ctl.current.epoch++;
+      actuarComo(null);
+    },
+    [],
+  );
 
   return (
     <div className="flex h-[calc(100svh-5.5rem)] min-h-[600px] flex-col">
@@ -291,7 +301,7 @@ export function DemoStage() {
                 variant="outline"
                 size="icon-lg"
                 aria-label={paused ? "Reanudar" : "Pausa"}
-                disabled={!running}
+                disabled={!running || step === LAST}
                 onClick={() => {
                   ctl.current.paused = !paused;
                   setPaused(!paused);
@@ -299,7 +309,7 @@ export function DemoStage() {
               >
                 {paused ? <Play /> : <Pause />}
               </Button>
-              <Button variant="outline" size="lg" onClick={advance} disabled={!running}>
+              <Button variant="outline" size="lg" onClick={advance} disabled={!running || step === LAST}>
                 <SkipForward /> Siguiente <Kbd>→</Kbd>
               </Button>
               <Button variant="ghost" size="icon-lg" aria-label="Reiniciar" onClick={reset}>
@@ -316,7 +326,7 @@ export function DemoStage() {
 function RoleHeader({ who }: { who: Who }) {
   const t: Record<Who, { name: string; tag?: string }> = {
     nadie: { name: "" },
-    operadora: { name: "Operadora · SEJUVE" },
+    operadora: { name: "Operador · SEJUVE" }, // como el chip de sesión (ROLES.operador.corto)
     ciberseguridad: { name: "Ciberseguridad · prueba guionizada", tag: "Intento" },
     dpo: { name: "DPO · SEJUVE" },
   };
@@ -361,12 +371,12 @@ function AttackPane({ a, onFire }: { a: Attack; onFire: () => void }) {
         <dt className="text-muted-foreground">Pregunta a</dt>
         <dd className="font-semibold">Finanzas</dd>
         <dt className="text-muted-foreground">Pregunta</dt>
-        <dd>¿Esta persona debe predial?</dd>
+        <dd>¿Esta persona debe el refrendo vehicular?</dd>
         <dt className="text-muted-foreground">Finalidad</dt>
         <dd>Juventudes 2026 (sin política con Finanzas)</dd>
       </dl>
       <Button size="lg" variant="outline" className="h-12 w-full border-signal text-base font-semibold" disabled={a.status !== "listo"} onClick={onFire}>
-        Consultar predial a Finanzas
+        Consultar refrendo a Finanzas
       </Button>
       {a.status === "bloqueado" && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: ease.out }} className="border-l-4 border-blocked py-1 pl-5" role="status">

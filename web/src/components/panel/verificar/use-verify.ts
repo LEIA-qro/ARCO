@@ -5,11 +5,12 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { newFolio } from "@/lib/arco/client";
-import { CUENTA_CEA_RE, CURP_RE, FOLIO_RE } from "@/lib/arco/types";
+import { normalizarFolio } from "./folio";
 import { CUSTODIANS, maskCurp, PURPOSE, verifyApplicant, VerifyFailed, type CustodianId, type CustodianOutcome, type VerifyFailure } from "../lib/api";
 import { addTramite, markReview, type TramiteSummary } from "../lib/panel-state";
+import { FIELDS, validar, type Field } from "./campos";
 
-export type Field = "folio" | "curp" | "cuenta";
+export type { Field };
 /** 0 nada · 1 enviada (esperando) · 3 contestada. El 2 ya no se usa: el avance no se mide. */
 export type Step = 0 | 1 | 2 | 3;
 
@@ -60,6 +61,8 @@ export interface VerifyController {
   failure: VerifyFailure | null;
   summary: Summary | null;
   curpMasked: string | null;
+  /** folio con el que se consultó el resultado a la vista (el campo se puede editar después) */
+  folioConsultado: string | null;
   tramiteId: string | null;
   reviewMarked: boolean;
   pressing: boolean;
@@ -88,6 +91,7 @@ export function useVerify(): VerifyController {
   const [failure, setFailure] = useState<VerifyFailure | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [curpMasked, setCurpMasked] = useState<string | null>(null);
+  const [folioConsultado, setFolioConsultado] = useState<string | null>(null);
   const [tramiteId, setTramiteId] = useState<string | null>(null);
   const [reviewMarked, setReviewMarked] = useState(false);
   const [pressing, setPressing] = useState(false);
@@ -101,9 +105,11 @@ export function useVerify(): VerifyController {
   const vals = useRef({ folio, curp, cuenta });
   vals.current = { folio, curp, cuenta };
   const busy = useRef(false);
+  // la CURP del último resultado se borró del estado: un campo vacío pide escribirla otra vez
+  const curpBorrada = useRef(false);
 
   const setField = useCallback((f: Field, v: string) => {
-    const val = f === "curp" ? v.toUpperCase().replace(/\s/g, "").slice(0, 18) : f === "cuenta" ? v.replace(/\D/g, "").slice(0, 12) : v.trim().slice(0, 21);
+    const val = f === "curp" ? v.toUpperCase().replace(/\s/g, "").slice(0, 18) : f === "cuenta" ? v.replace(/\D/g, "").slice(0, 12) : normalizarFolio(v);
     if (f === "folio") setFolio(val);
     if (f === "curp") setCurp(val);
     if (f === "cuenta") setCuenta(val);
@@ -112,13 +118,12 @@ export function useVerify(): VerifyController {
   }, []);
 
   const validate = (): boolean => {
-    const { folio, curp, cuenta } = vals.current;
-    const e: Partial<Record<Field, string>> = {};
-    if (!FOLIO_RE.test(folio)) e.folio = "El folio tiene la forma SEJ-2026-3f9a1c7e5b2d (12 caracteres al final, 0–9 y a–f).";
-    if (!CURP_RE.test(curp)) e.curp = "La CURP tiene 18 caracteres: 4 letras, 6 dígitos de fecha, H o M, y 7 más.";
-    if (cuenta && !CUENTA_CEA_RE.test(cuenta)) e.cuenta = "La cuenta tiene entre 6 y 12 dígitos.";
+    const e = validar(vals.current, curpBorrada.current);
     setErrors(e);
-    return Object.keys(e).length === 0;
+    // el foco va al primer campo con error (ids de verify-view: v-folio, v-curp, v-cuenta)
+    const first = FIELDS.find((f) => e[f]);
+    if (first) requestAnimationFrame(() => document.getElementById(`v-${first}`)?.focus());
+    return !first;
   };
 
   const submit = useCallback(async () => {
@@ -147,8 +152,10 @@ export function useVerify(): VerifyController {
       setSummary(sum);
       const masked = maskCurp(curp);
       setCurpMasked(masked);
+      setFolioConsultado(folio);
       setCurp(""); // la CURP se borra del estado al mostrar el resultado
       vals.current.curp = "";
+      curpBorrada.current = true;
       const id = `${folio}:${Date.now()}`;
       setTramiteId(id);
       addTramite({
@@ -192,6 +199,8 @@ export function useVerify(): VerifyController {
     setSummary(null);
     setFailure(null);
     setCurpMasked(null);
+    setFolioConsultado(null);
+    curpBorrada.current = false;
     setTramiteId(null);
     setReviewMarked(false);
     setErrors({});
@@ -227,6 +236,7 @@ export function useVerify(): VerifyController {
     failure,
     summary,
     curpMasked,
+    folioConsultado,
     tramiteId,
     reviewMarked,
     pressing,

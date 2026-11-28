@@ -22,7 +22,7 @@ export const LEDGER_NODES: LedgerNode[] = ["sejuve", "registro_civil", "cea", "f
 
 const OFFICERS = ["sejuve:op:7f3a", "sejuve:op:2c91", "sejuve:op:b04e", "sejuve:op:5d18"];
 const POLICY: Record<string, string> = { registro_civil: "POL-SEJUVE-RC-001", cea: "POL-SEJUVE-CEA-001" };
-const PREDS: Record<string, PredicateName[]> = { registro_civil: ["edad_en_rango"], cea: ["cuenta_activa_en_municipio"], finanzas: ["adeudo_predial"] };
+const PREDS: Record<string, PredicateName[]> = { registro_civil: ["edad_en_rango"], cea: ["cuenta_activa_en_municipio"], finanzas: ["adeudo_refrendo_vehicular"] };
 
 interface Ledger {
   entries: AuditEntry[];

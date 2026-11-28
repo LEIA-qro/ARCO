@@ -1,4 +1,4 @@
-"""Attack 1 (must, the pitch opener): a tampered client asks Finanzas about predial.
+"""Attack 1 (must, the pitch opener): a tampered client asks Finanzas about refrendo vehicular debt.
 
 SEJUVE's local API has /api/demo/unauthorized, the endpoint an insider-modified client
 would use: it skips the local policy check on purpose and queries Finanzas directly with a
@@ -12,7 +12,7 @@ from . import client
 from .report import Report
 
 ID = "unauthorized_purpose"
-NAME = "Propósito no autorizado: predial vía Finanzas sin política"
+NAME = "Propósito no autorizado: refrendo vehicular vía Finanzas sin política"
 PRIORITY = "must"
 EXPECTED = ("El custodio responde deny POLICY_NO_PURPOSE y ambas partes lo dejan "
             "constancia en su bitácora (Finanzas además dispara la alerta).")

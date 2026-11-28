@@ -172,6 +172,9 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
   const entries = ledgerEntries(node);
   const cp = checkpoint(node);
   const otros = LEDGER_NODES.filter((n) => n !== node).map(nodeLabel);
+  // el contador de arriba es en vivo; el resultado es de la revisión: se dice cuántas llegaron después
+  const nuevas = r ? entries.filter((e) => e.seq > r.last).length : 0;
+  const despues = !compact && nuevas > 0 && <span className="text-muted-foreground"> Después llegaron {nuevas} {nuevas === 1 ? "entrada" : "entradas"} más.</span>;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
@@ -182,7 +185,7 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
         {compact && c.running && <span className="font-mono text-sm text-muted-foreground">recorriendo seq 1 → {entries.at(-1)?.seq ?? 0}</span>}
         {!compact && (
           <span className="text-[15px] text-muted-foreground tabular">
-            {entries.length ? `Bitácora de ${nodeLabel(node)}: ${entries.length} entradas, seq ${entries[0].seq}–${entries.at(-1)!.seq}` : `La bitácora de ${nodeLabel(node)} está vacía.`}
+            {entries.length ? `Bitácora de ${nodeLabel(node)}: ${entries.length} ${entries.length === 1 ? "entrada" : "entradas"}, seq ${entries[0].seq}–${entries.at(-1)!.seq}` : `La bitácora de ${nodeLabel(node)} está vacía.`}
           </span>
         )}
       </div>
@@ -204,6 +207,7 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
               <p className="mt-1 text-[15px]">
                 {r.recomputed ? "Cada hash se recalculó y coincide." : "Cada entrada apunta al hash de la anterior."}
                 {!compact && c.checkedAt && <span className="text-muted-foreground"> Revisada a las {fmtHora(c.checkedAt)}.</span>}
+                {despues}
               </p>
             </>
           ) : (
@@ -214,6 +218,7 @@ export function IntegrityPanel({ c, compact = false }: { c: IntegrityController;
                   ? `Falta la entrada ${r.missing.join(", ")}: el testigo externo la tenía registrada.`
                   : `${r.missing.length ? `Falta la entrada ${r.missing.join(", ")}: ` : ""}el hash de la ${r.breakAt} no coincide con el de la anterior.`}
                 {!compact && c.checkedAt && <span className="text-muted-foreground"> Revisada a las {fmtHora(c.checkedAt)}.</span>}
+                {despues}
               </p>
             </>
           )}
