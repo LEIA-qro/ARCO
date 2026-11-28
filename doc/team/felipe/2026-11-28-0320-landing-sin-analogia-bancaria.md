@@ -20,7 +20,7 @@ grep -rniE "banc|terminal|comercio|aprobado" web/src/components/inicio web/src/a
 cd web && npx tsc --noEmit && npm test && npm run build
 node foto-cdp.mjs … (sección "arco" a 1920×1080 y 390×844)
 ```
-tsc limpio, pruebas en verde, build ok; la tarjeta nueva cabe en una línea a 1920 y en dos a 390.
+tsc limpio, pruebas en verde, build ok; la tarjeta nueva se lee completa, en dos líneas, en ambos tamaños.
 
 ## Evidencia ISO / ley
 No aplica.
