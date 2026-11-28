@@ -10,16 +10,12 @@
  * `c.rampa(i, …)` para lo demás. Cero setState por cuadro.
  */
 import { motion } from "motion/react";
-import { cn } from "cn";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { ZONA } from "../../lienzo";
-import { Contador, ContadorEsquina, Fuente, formatoCifra } from "../../piezas";
+import { Contador, ContadorEsquina, Fuente } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
-
-/** Fortinet FortiGuard Labs: 324 mil millones de intentos en México en 2024 ≈ 10,274 por segundo */
-const TASA = 10274;
-const MARCA_S = 5;
+import { A_LOS_5, FUENTE, MARCA_S, PDF_ANCHO, Pdf, TASA, desdeClic } from "./comun";
 
 const BEATS = [
   { dur: 0.8, hold: 0.6 }, // 0 · negro y el 0
@@ -30,29 +26,17 @@ const BEATS = [
   { dur: 1.1, hold: 2 }, //   5 · ¿?
 ] as const;
 
-const desdeClic = (c: Cuadro) => c.desde(1);
+/** el PDF original, centrado */
+const PDF_X = (ZONA.ancho - PDF_ANCHO) / 2;
+const PDF_Y = 250;
 
 /** posiciones de las cuatro carpetas (centro x) y su línea */
 const CARPETAS = [-3, -1, 1, 3].map((k) => ZONA.ancho / 2 + k * 230);
 const CARPETA_Y = 760;
+/** cuánto se apagan carpetas y copias cuando entra el «¿?» */
+const ATENUA = 0.8;
 /** cuánto baja una copia desde el centro del original hasta asomarse de su carpeta */
 const DENTRO_Y = 205;
-
-function Pdf({ className }: { className?: string }) {
-  return (
-    <div className={cn("w-[460px] rounded-2xl border-2 border-border bg-card p-8 shadow-2xl shadow-black/40", className)}>
-      <p className="font-mono text-[28px] text-foreground">inscripcion.pdf</p>
-      <ul className="mt-8 space-y-5">
-        {["Identificación oficial", "CURP", "Comprobante de domicilio"].map((t) => (
-          <li key={t} className="flex items-center gap-4 rounded-lg bg-muted px-5 py-4 text-[28px] leading-none">
-            <span className="h-8 w-2 rounded-full bg-muted-foreground/40" aria-hidden="true" />
-            {t}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 function Carpeta() {
   return (
@@ -70,13 +54,13 @@ function Copia({ i, fuga }: { i: number; fuga?: boolean }) {
   const salida = (c: Cuadro) => (fuga ? c.rampa(4, 1.75, 2.8, "in") : 0);
   const x = useValor((c) => mezcla(0, CARPETAS[i] - ZONA.ancho / 2, vuelo(c)) + salida(c) * 1000);
   const y = useValor((c) => mezcla(0, DENTRO_Y, vuelo(c)) - salida(c) * 90);
-  const s = useValor((c) => mezcla(0.96, 0.36, vuelo(c)));
+  const s = useValor((c) => mezcla(0.96, 0.34, vuelo(c)));
   // sale de detrás del original (que la tapa), así que basta con existir desde el beat 4
-  const o = useValor((c) => (c.p(4) > 0 ? 1 : 0) * (1 - 0.94 * c.rampa(5, 0, 0.6)));
+  const o = useValor((c) => (c.p(4) > 0 ? 1 : 0) * (1 - ATENUA * c.rampa(5, 0, 0.6)));
   const gris = useValor((c) => salida(c));
   const filtro = useValor((c) => (fuga ? 1 - 0.75 * salida(c) : 1));
   return (
-    <motion.div className="absolute top-[250px] left-[730px] origin-center" style={{ x, y, scale: s, opacity: o }}>
+    <motion.div className="absolute origin-center" style={{ left: PDF_X, top: PDF_Y, x, y, scale: s, opacity: o }}>
       <motion.div style={{ opacity: filtro }}>
         <Pdf className={fuga ? "grayscale" : undefined} />
       </motion.div>
@@ -99,8 +83,9 @@ function GanchoA() {
 
   // PDF original
   const pdfY = useValor((c) => mezcla(140, 0, c.rampa(3, 0.5, 1.4)));
-  const pdfO = useValor((c) => c.rampa(3, 0.5, 1.1) * (1 - 0.94 * c.rampa(5, 0, 0.6)));
-  const carpetasO = useValor((c) => c.rampa(4, 0, 0.5) * (1 - 0.94 * c.rampa(5, 0, 0.6)));
+  // con el «¿?» el original se va del todo y las carpetas quedan tenues debajo
+  const pdfO = useValor((c) => c.rampa(3, 0.5, 1.1) * (1 - c.rampa(5, 0, 0.5)));
+  const carpetasO = useValor((c) => c.rampa(4, 0, 0.5) * (1 - ATENUA * c.rampa(5, 0, 0.6)));
   const carpetasY = useValor((c) => mezcla(30, 0, c.rampa(4, 0, 0.6)));
   const pregunta = useValor((c) => c.rampa(5, 0.1, 1.1));
   const preguntaS = useValor((c) => mezcla(0.92, 1, c.rampa(5, 0.1, 1.1)));
@@ -115,9 +100,9 @@ function GanchoA() {
       <motion.p className="absolute inset-x-0 top-[600px] text-center text-[44px] text-muted-foreground" style={{ opacity: etiqueta }}>
         intentos de ciberataque en México
       </motion.p>
-      <motion.p className="absolute inset-x-0 top-[690px] text-center font-mono text-[36px] text-foreground" style={{ opacity: marca, y: marcaY }}>
+      <motion.p className="absolute inset-x-0 top-[690px] text-center font-mono text-[40px] text-foreground" style={{ opacity: marca, y: marcaY }}>
         <span className="text-muted-foreground">a los {MARCA_S} s · </span>
-        {formatoCifra(TASA * MARCA_S)}
+        {A_LOS_5}
       </motion.p>
 
       {/* en la esquina: el mismo contador, chico, con su etiqueta legible */}
@@ -129,7 +114,7 @@ function GanchoA() {
       {CARPETAS.map((_, i) => (
         <Copia key={i} i={i} fuga={i === 3} />
       ))}
-      <motion.div className="absolute top-[250px] left-[730px]" style={{ y: pdfY, opacity: pdfO }}>
+      <motion.div className="absolute" style={{ left: PDF_X, top: PDF_Y, y: pdfY, opacity: pdfO }}>
         <Pdf />
       </motion.div>
       <motion.div className="absolute inset-x-0" style={{ top: CARPETA_Y - 85, opacity: carpetasO, y: carpetasY }}>
@@ -141,7 +126,7 @@ function GanchoA() {
       </motion.div>
 
       <motion.p
-        className="absolute inset-x-0 top-[250px] text-center text-[400px] leading-none font-semibold tracking-tight text-foreground"
+        className="absolute inset-x-0 top-[170px] text-center text-[400px] leading-none font-semibold tracking-tight text-foreground"
         style={{ opacity: pregunta, scale: preguntaS }}
         aria-label="Nadie sabe cuántas copias hay"
       >
@@ -149,7 +134,7 @@ function GanchoA() {
       </motion.p>
 
       <motion.div style={{ opacity: fuente }}>
-        <Fuente>Fortinet FortiGuard Labs, México 2024 · {formatoCifra(TASA)} intentos por segundo</Fuente>
+        <Fuente>{FUENTE}</Fuente>
       </motion.div>
     </div>
   );
