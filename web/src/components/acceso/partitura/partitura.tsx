@@ -54,7 +54,7 @@ const LOSAS = (() => {
 const FONDO = LOSAS.finanzas.y1;
 
 /** pose de reposo (grados): plano echado hacia atrás y girado un poco, ya se lee como volumen */
-const REPOSO = { rx: 40, ry: -8, rz: -4 };
+const REPOSO = { rx: 35, ry: -8, rz: -4 };
 /** recorrido del puntero (grados): poco, para que sea un diorama y no un juguete */
 const RECORRIDO = { rx: 5, ry: 7 };
 
@@ -82,13 +82,14 @@ function proyector(rxDeg: number, ryDeg: number, rzDeg: number, k: number, ox: n
 function encuadre(w: number, h: number) {
   const base = proyector(REPOSO.rx, REPOSO.ry, REPOSO.rz, 1, 0, 0);
   const pts: Vec[] = [];
-  for (const x of [-ROTULOS, L + 40]) for (const y of [-30, FONDO]) for (const z of [0, GROSOR + 170]) pts.push(base.p(x, y, z));
+  for (const x of [-ROTULOS, L + 40]) for (const y of [-30, FONDO]) for (const z of [0, GROSOR + 70]) pts.push(base.p(x, y, z));
   const minX = Math.min(...pts.map((q) => q.x));
   const maxX = Math.max(...pts.map((q) => q.x));
   const minY = Math.min(...pts.map((q) => q.y));
   const maxY = Math.max(...pts.map((q) => q.y));
   const k = Math.min(w / (maxX - minX), h / (maxY - minY)) * 0.97;
-  return { k, ox: (w - (maxX - minX) * k) / 2 - minX * k, oy: (h - (maxY - minY) * k) / 2 - minY * k };
+  return { k, ox: (w - (maxX - minX) * k) / 2 - minX * k, // arriba: el diorama se pega al titular y el aire sobrante queda abajo, junto al cero
+  oy: -minY * k };
 }
 
 const pts = (a: Vec[]) => a.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(" ");
@@ -354,7 +355,7 @@ export function Partitura({ forzarQuieto = false, className }: { forzarQuieto?: 
         </span>
       </div>
 
-      <div ref={ref} className="relative mt-[clamp(0.5rem,2vh,1.5rem)] min-h-[240px] flex-1 overflow-hidden">
+      <div ref={ref} className="relative mt-[clamp(0.75rem,2.5vh,2rem)] min-h-[240px] flex-1 overflow-hidden">
         {/* sin medida todavía (HTML del servidor, antes de hidratar) se dibuja la pose de reposo en un lienzo fijo que escala */}
         {size && size.w > 0 && size.h > 0 ? <Diorama w={size.w} h={size.h} t={t} rx={rx} ry={ry} /> : <Diorama w={1000} h={600} t={T_INICIO} rx={REPOSO.rx} ry={REPOSO.ry} />}
       </div>

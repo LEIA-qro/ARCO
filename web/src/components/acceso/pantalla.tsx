@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
-import { ArcoGlyph, ArcoLockup } from "@/components/brand/logo";
+import { ArcoLockup } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -109,23 +109,20 @@ export function PantallaAcceso() {
       <p className="sr-only">{T.sr}</p>
 
       {/* banda móvil: estática */}
-      <div className="flex h-24 items-center gap-4 border-b border-border bg-muted px-6 md:hidden dark:bg-card" aria-hidden="true">
-        <ArcoGlyph className="size-11 text-brand dark:text-foreground" />
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="text-lg font-semibold tracking-tight text-foreground">Verificar sin copiar.</span>
-          <BandaPauta />
-        </div>
+      <div className="border-b border-border bg-muted px-6 pt-9 pb-8 sm:px-10 md:hidden dark:bg-card">
+        <ArcoLockup className="h-14 w-auto text-brand dark:text-foreground" />
+        <p className="mt-4 text-xl font-semibold tracking-tight text-foreground">Verificar sin copiar.</p>
       </div>
 
       <motion.div
-        className="flex min-h-[calc(100dvh-6rem)] flex-col border-border px-6 py-6 sm:px-10 md:min-h-dvh md:border-l md:px-10 xl:px-14"
+        className="flex min-h-0 flex-col border-border px-6 py-6 sm:px-10 md:min-h-dvh md:border-l md:px-10 xl:px-14"
         animate={{ opacity: saliendo ? 0 : 1, y: saliendo ? -6 : 0 }}
         transition={{ duration: dur.base, ease: ease.in }}
       >
-        <ArcoLockup className="hidden h-8 w-auto self-start text-brand md:block dark:text-foreground" />
-
         <div className="flex flex-1 flex-col justify-center py-6">
           <div className="w-full max-w-sm">
+            {/* la marca es lo primero que se reconoce de este lado; en móvil ya va en la banda */}
+            <ArcoLockup className="mb-[clamp(2rem,6vh,3.5rem)] hidden h-[clamp(3.5rem,7vh,4.75rem)] w-auto text-brand md:block dark:text-foreground" />
             {motivo && (
               <div className="mb-6">
                 <AvisoEstado texto={motivo} />
@@ -182,15 +179,3 @@ export function PantallaAcceso() {
   );
 }
 
-/** Pauta mínima para la banda móvil: cinco líneas y una sola puntada. Sin animación. */
-function BandaPauta() {
-  return (
-    <svg viewBox="0 0 200 22" className={cn("h-5 w-full max-w-56 text-border")} preserveAspectRatio="none">
-      {[2, 6.5, 11, 15.5, 20].map((y) => (
-        <line key={y} x1="0" x2="200" y1={y} y2={y} stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-      ))}
-      <line x1="120" x2="120" y1="6.5" y2="15.5" className="text-brand-2" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-      <line x1="128" x2="128" y1="15.5" y2="6.5" className="text-ok" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}

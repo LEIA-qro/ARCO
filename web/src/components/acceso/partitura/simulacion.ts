@@ -40,7 +40,7 @@ export function puntadasDeEscena(k: number): Puntada[] {
     case "permitida":
       return [
         { id: `${k}-rc`, t: t0, custodio: "registro_civil", predicado: "edad_en_rango", bloqueada: false, escena: k },
-        { id: `${k}-cea`, t: t0 + 1.5, custodio: "cea", predicado: "cuenta_activa_en_municipio", bloqueada: false, escena: k },
+        { id: `${k}-cea`, t: t0 + 2.8, custodio: "cea", predicado: "cuenta_activa_en_municipio", bloqueada: false, escena: k },
       ];
     case "fuera_de_rango":
       return [{ id: `${k}-rc`, t: t0, custodio: "registro_civil", predicado: "edad_en_rango", bloqueada: false, escena: k }];

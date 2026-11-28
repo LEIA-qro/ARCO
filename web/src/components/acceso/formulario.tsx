@@ -225,7 +225,10 @@ export function FormularioAcceso({
             aria-busy={s.enviando}
           >
             <header>
-              <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.025em] text-foreground">{T.titulo}</h1>
+              <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.025em] text-foreground">
+                {T.titulo}
+                <span className="sr-only"> a ARCO</span>
+              </h1>
             </header>
 
             <Field data-invalid={s.vacios.usuario || undefined}>
