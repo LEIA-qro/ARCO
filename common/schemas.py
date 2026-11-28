@@ -12,7 +12,7 @@ FOLIO_RE = r"^[A-Z]{3}-\d{4}-[0-9a-f]{12}$"  # random suffix, never sequential (
 ID_RE = r"^[0-9a-f]{32}$"
 
 NodeId = Literal["sejuve", "registro_civil", "cea", "finanzas"]
-PredicateName = Literal["edad_en_rango", "cuenta_activa_en_municipio", "adeudo_predial"]
+PredicateName = Literal["edad_en_rango", "cuenta_activa_en_municipio", "adeudo_refrendo_vehicular"]
 DenyCode = Literal[
     "POLICY_NO_PURPOSE",
     "PREDICATE_NOT_ALLOWED",
