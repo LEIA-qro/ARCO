@@ -10,8 +10,8 @@ const vector = (a: V3, b: V3, u: number): V3 => ({
   y: mezclar(a.y, b.y, u),
   z: mezclar(a.z, b.z, u),
 });
-type Toma = { foco: V3; distancia: number; inclinacion: number };
-const fundir = (a: Toma, b: Toma, u: number): Toma => ({
+export type Toma = { foco: V3; distancia: number; inclinacion: number };
+export const fundir = (a: Toma, b: Toma, u: number): Toma => ({
   foco: vector(a.foco, b.foco, u),
   distancia: a.distancia * (b.distancia / a.distancia) ** u,
   inclinacion: mezclar(a.inclinacion, b.inclinacion, u),
@@ -19,7 +19,7 @@ const fundir = (a: Toma, b: Toma, u: number): Toma => ({
 
 // Una lente proyecta el terreno CSS y el canvas de volúmenes con la misma matriz.
 // La división por profundidad hace que las fachadas cercanas pasen más rápido que el fondo.
-function lente(area: Area, giro: number, toma: Toma) {
+export function lente(area: Area, giro: number, toma: Toma) {
   const centro = centroSeguro(area),
     f = area.h * VUELO.camara.focal,
     rad = Math.PI / 180;
@@ -80,7 +80,8 @@ function lente(area: Area, giro: number, toma: Toma) {
 }
 export type Lente = ReturnType<typeof lente>;
 
-export function prepararCamara(area: Area) {
+/** Plano general: el estado completo, cenital, ajustado al contorno real dentro de la zona segura. */
+export function tomaGeneral(area: Area): Toma {
   const general: Toma = { foco: { x: 500, y: 540, z: 0 }, distancia: 1700, inclinacion: 0 };
   // Ajuste sobre el contorno real con perspectiva, también para ventanas verticales.
   const s = area.seguro,
@@ -98,6 +99,12 @@ export function prepararCamara(area: Area) {
     else lo = general.distancia;
   }
   general.distancia = hi * 1.07;
+  return general;
+}
+
+export function prepararCamara(area: Area) {
+  const general = tomaGeneral(area);
+  const s = area.seguro;
   const cerca = (area.h * VUELO.camara.focal) / Math.min(area.w / 176, (s.y1 - s.y0) / 131, 7.2);
   const tomaSede = (q: V3): Toma => ({
     foco: { ...q, z: q.z * 0.49 }, distancia: cerca, inclinacion: VUELO.camara.inclinacion,

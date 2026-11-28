@@ -3,16 +3,19 @@ import { clamp01 } from "../../escena";
 import { choca, type Caja } from "../../rotulos";
 import { ids, SEDES_VUELO, type SedeVuelo } from "./sedes-vuelo";
 import { pintarCanto, pintarCiudad2D, prepararTerreno } from "./maqueta";
-import { prepararCiudad } from "./urbanismo";
+import { prepararCiudad, type Ciudad } from "./urbanismo";
 import { prepararVolumenes } from "./volumenes";
 import { prepararCamara, mezclar as mezcla, type Lente } from "./camara";
+import { escribir, fondoRotulo } from "./halo";
+import { rotularLegacy, rotulosLegacy, type PinRotulado } from "./rotulos-legacy";
 import { crearRecorrido, elevacion, iluminacion, progreso, relieve, suave, VUELO, type EstadoLuz, type Vuelo } from "./partitura";
 
-function arco(c: CanvasRenderingContext2D, p: Lente, v: Vuelo, edad: number, reducido: boolean) {
-  if (edad < 0 || edad > v.duracion + VUELO.estela) return;
+/** `sostener`: segundos que la curva sigue entera tras llegar, antes de apagarse (0 en Acceso) */
+export function arco(c: CanvasRenderingContext2D, p: Lente, v: Vuelo, edad: number, reducido: boolean, sostener = 0) {
+  if (edad < 0 || edad > v.duracion + sostener + VUELO.estela) return;
   const fin = progreso(v, edad),
     llegada = edad - v.duracion,
-    alpha = 1 - suave(llegada / VUELO.estela);
+    alpha = 1 - suave((llegada - sostener) / VUELO.estela);
   const n = v.muestras.length - 1;
   const punto = (u: number) => {
     const f = clamp01(u) * n,
@@ -85,12 +88,19 @@ function arco(c: CanvasRenderingContext2D, p: Lente, v: Vuelo, edad: number, red
   c.restore();
 }
 
+/** puntos en pantalla de la curva de un vuelo (los rótulos legacy la esquivan) */
+export const curvaDe = (p: Lente, v: Vuelo) => v.muestras.filter((_, i) => i % 2 === 0).map((m) => p.p(m.x, m.y, m.z));
+
 type Punto = ReturnType<Lente["p"]>;
-interface Marca extends EstadoLuz {
+export interface Marca extends EstadoLuz {
   prioridad: number;
   id: SedeVuelo;
   pin: Punto;
   techo: Punto;
+  /** opacidad del pin y su rótulo (1 en Acceso); por debajo de 1 el rótulo también es más chico */
+  tenue?: number;
+  /** segunda línea bajo el rótulo, en el color de su estado (el guion de consultas) */
+  sub?: { texto: string; color: string };
 }
 // Si varios pines comparten una manzana en pantalla, busca un hueco por filas.
 const sitiosRotulo = [
@@ -99,15 +109,20 @@ const sitiosRotulo = [
     [-fila, fila].flatMap((dy) => [0, -1, 1].map((lado) => [lado, dy])),
   ),
 ];
-function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area, font: string) {
+/** dibuja pines y rótulos sin encimarlos; devuelve las cajas ocupadas por los rótulos */
+export function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area, font: string, arcos?: { x: number; y: number }[]): Caja[] {
   const cajas: Caja[] = [];
+  // prueba: rótulos al estilo del mapa anterior (rotulos-legacy.ts); `?rotulos=neon` deja los de abajo
+  const legacy = rotulosLegacy(), pines: PinRotulado[] = [];
   for (const n of marcas.sort((a, b) => b.prioridad - a.prioridad)) {
     const { pin: q, techo } = n;
     if (q.d < 14 || q.x < 3 || q.x > area.w - 3 || q.y < area.seguro.y0 - 15 || q.y > area.seguro.y1) continue;
+    const A = n.tenue ?? 1;
+    if (A <= 0.01) continue;
     const intensidadPin = mezcla(VUELO.pin.normal, VUELO.pin.activo, n.fuerza);
     const radio = Math.min(6.6, Math.max(3.8, 3.8 + q.escala * 0.4));
     c.save();
-    c.globalAlpha = 1;
+    c.globalAlpha = A;
     c.strokeStyle = n.color;
     c.lineWidth = 1;
     c.beginPath();
@@ -118,13 +133,13 @@ function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area, font:
     c.arc(q.x, q.y, radio, 0, Math.PI * 2);
     c.fillStyle = "#0a1c25";
     c.fill();
-    c.globalAlpha = intensidadPin * 0.12;
+    c.globalAlpha = intensidadPin * 0.12 * A;
     c.lineWidth = 7;
     c.stroke();
-    c.globalAlpha = intensidadPin * 0.27;
+    c.globalAlpha = intensidadPin * 0.27 * A;
     c.lineWidth = 3.8;
     c.stroke();
-    c.globalAlpha = 1;
+    c.globalAlpha = A;
     c.lineWidth = 1.5;
     c.stroke();
     c.beginPath();
@@ -143,16 +158,24 @@ function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area, font:
       c.arc(q.x, q.y, 1.6, 0, Math.PI * 2);
       c.fill();
     }
-    const f = Math.min(20, Math.max(12, 12 + 2 * Math.log2(Math.max(1, q.escala))));
+    if (legacy) {
+      pines.push({ marca: n, radio });
+      c.restore();
+      continue;
+    }
+    const f = Math.min(20, Math.max(12, 12 + 2 * Math.log2(Math.max(1, q.escala)))) * (A < 1 ? 0.86 : 1);
     c.font = "600 " + f + "px " + font;
     c.textAlign = "center";
     c.textBaseline = "middle";
     const w = c.measureText(SEDES_VUELO[n.id].rotulo).width;
+    // la segunda línea (si hay) cuelga debajo de la sigla y ocupa su propia altura en la caja
+    const fs = Math.round(f * 0.72);
+    const extra = n.sub ? fs + 3 : 0;
     for (const [lado, fila] of sitiosRotulo) {
       const dx = lado * (w / 2 + 12), dy = fila + Math.sign(fila) * radio;
       const x = Math.max(w / 2 + 6, Math.min(area.w - w / 2 - 6, q.x + dx)),
         y = q.y + dy;
-      const caja = { x0: x - w / 2 - 4, x1: x + w / 2 + 4, y0: y - f / 2 - 2, y1: y + f / 2 + 2 };
+      const caja = { x0: x - w / 2 - 4, x1: x + w / 2 + 4, y0: y - f / 2 - 2, y1: y + f / 2 + 2 + extra };
       if (caja.y0 < area.seguro.y0 - 8 || caja.y1 > area.seguro.y1 || cajas.some((b) => choca(b, caja))) continue;
       cajas.push(caja);
       if (Math.abs(dy) > 30) {
@@ -163,24 +186,44 @@ function rotular(c: CanvasRenderingContext2D, marcas: Marca[], area: Area, font:
         c.lineTo(x, y - Math.sign(dy) * (f / 2 + 2));
         c.stroke();
       }
-      c.lineWidth = 3;
-      c.lineJoin = "round";
-      c.strokeStyle = "#0b151de0";
-      c.strokeText(SEDES_VUELO[n.id].rotulo, x, y);
-      c.fillStyle = "#e0e7ed";
-      c.fillText(SEDES_VUELO[n.id].rotulo, x, y);
+      const trazo = { ancho: 3, color: "#0b151de0" };
+      fondoRotulo(c, { x0: x - w / 2, x1: x + w / 2, y0: y - f / 2, y1: y + f / 2 + extra });
+      escribir(c, SEDES_VUELO[n.id].rotulo, x, y, f, "#e0e7ed", trazo);
+      if (n.sub) {
+        const ys = y + f / 2 + 2 + fs / 2;
+        c.font = "600 " + fs + "px " + font;
+        escribir(c, n.sub.texto, x, ys, fs, n.sub.color, trazo);
+      }
       break;
     }
     c.restore();
   }
+  if (legacy) return rotularLegacy(c, pines, area, font, arcos);
+  return cajas;
 }
 
-export function crearVuelo(canvas: HTMLCanvasElement, suelo: HTMLCanvasElement, canto: HTMLCanvasElement,
-  volumenes: HTMLCanvasElement, font: string, semilla?: number) {
+export interface Capas {
+  /** arcos, pines y rótulos (2D, arriba de todo); también la ciudad 2D si no hay WebGL */
+  canvas: HTMLCanvasElement;
+  /** el atlas del estado, movido con matrix3d */
+  suelo: HTMLCanvasElement;
+  /** el canto de la placa (2D, debajo del atlas) */
+  canto: HTMLCanvasElement;
+  /** los edificios (WebGL2) */
+  volumenes: HTMLCanvasElement;
+}
+
+let ciudadCompartida: Ciudad | null = null;
+
+/**
+ * Lo común a todo escenario neon: la ciudad (se calcula una vez por página y se comparte entre
+ * instancias), el atlas del estado, los volúmenes en WebGL (o null: entonces se dibuja la ciudad en 2D)
+ * y el manejo de pérdida de contexto. `liberar` suelta el contexto WebGL para otras instancias.
+ */
+export function prepararMaqueta({ canvas, suelo, canto, volumenes }: Capas) {
   const c = canvas.getContext("2d"), lateral = canto.getContext("2d");
   if (!c || !lateral) return null;
-  const instante = crearRecorrido(semilla);
-  const ciudad = prepararCiudad();
+  const ciudad = (ciudadCompartida ??= prepararCiudad());
   const sedes = ciudad.bloques.filter((b) => b.id);
   prepararTerreno(suelo, ciudad);
   let gpu = prepararVolumenes(volumenes, ciudad);
@@ -188,23 +231,47 @@ export function crearVuelo(canvas: HTMLCanvasElement, suelo: HTMLCanvasElement, 
   const restaurar = () => { gpu = prepararVolumenes(volumenes, ciudad); };
   volumenes.addEventListener("webglcontextlost", perder);
   volumenes.addEventListener("webglcontextrestored", restaurar);
-  const alturas = new Float32Array(7);
-  let area: Area, camara: ReturnType<typeof prepararCamara>, dpr = 1;
   return {
+    c, lateral, ciudad, sedes,
+    get gpu() { return gpu; },
     liberar() {
       volumenes.removeEventListener("webglcontextlost", perder);
       volumenes.removeEventListener("webglcontextrestored", restaurar);
       gpu?.liberar();
+      gpu = null;
+    },
+  };
+}
+export type Maqueta = NonNullable<ReturnType<typeof prepararMaqueta>>;
+
+/** ajusta el tamaño de las capas al área (y su densidad de píxeles); devuelve el dpr usado */
+export function ajustarCapas({ canvas, canto, volumenes }: Capas, a: Area) {
+  const dpr = Math.min(devicePixelRatio || 1, a.w < 530 ? 1.25 : VUELO.dpr);
+  for (const capa of [canvas, canto, volumenes]) {
+    const ancho = Math.round(a.w * dpr), alto = Math.round(a.h * dpr);
+    if (capa.width !== ancho) capa.width = ancho;
+    if (capa.height !== alto) capa.height = alto;
+  }
+  return dpr;
+}
+
+export function crearVuelo(canvas: HTMLCanvasElement, suelo: HTMLCanvasElement, canto: HTMLCanvasElement,
+  volumenes: HTMLCanvasElement, font: string, semilla?: number) {
+  const capas = { canvas, suelo, canto, volumenes };
+  const maqueta = prepararMaqueta(capas);
+  if (!maqueta) return null;
+  const { c, lateral, ciudad, sedes } = maqueta;
+  const instante = crearRecorrido(semilla);
+  const alturas = new Float32Array(7);
+  let area: Area, camara: ReturnType<typeof prepararCamara>, dpr = 1;
+  return {
+    liberar() {
+      maqueta.liberar();
     },
     medir(a: Area) {
       area = a;
       camara = prepararCamara(area);
-      dpr = Math.min(devicePixelRatio || 1, a.w < 530 ? 1.25 : VUELO.dpr);
-      for (const capa of [canvas, canto, volumenes]) {
-        const ancho = Math.round(a.w * dpr), alto = Math.round(a.h * dpr);
-        if (capa.width !== ancho) capa.width = ancho;
-        if (capa.height !== alto) capa.height = alto;
-      }
+      dpr = ajustarCapas(capas, a);
     },
     pintar(t: number, reducido: boolean) {
       const m = instante(t), v = m.actual, p = camara(t, reducido, m);
@@ -216,7 +283,7 @@ export function crearVuelo(canvas: HTMLCanvasElement, suelo: HTMLCanvasElement, 
       c.clearRect(0, 0, area.w, area.h);
       for (let i = 0; i < alturas.length; i++) alturas[i] = elevacion(t, i);
       const estados = ids.map((id) => iluminacion(id, m, t));
-      if (!gpu?.pintar(p, alturas, espesor, estados)) {
+      if (!maqueta.gpu?.pintar(p, alturas, espesor, estados)) {
         pintarCiudad2D(c, p, ciudad, alturas, espesor, new Map(ids.map((id, i) => [id, estados[i]])), area.w, area.h);
       }
       const marcas: Marca[] = [];
@@ -233,7 +300,7 @@ export function crearVuelo(canvas: HTMLCanvasElement, suelo: HTMLCanvasElement, 
       }
       if (m.anterior) arco(c, p, m.anterior, m.edadAnterior, reducido);
       arco(c, p, v, m.edad, reducido);
-      rotular(c, marcas, area, font);
+      rotular(c, marcas, area, font, m.edad >= 0 ? curvaDe(p, v) : undefined);
       if (t < VUELO.general) return "estado";
       if (t < VUELO.general + VUELO.transformar) return "descenso";
       if (m.edad < 0) return "activacion";

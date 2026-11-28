@@ -42,7 +42,7 @@ export const cima = (id: SedeVuelo): V3 => ({
 });
 
 const consultas = ROTACION.flatMap((_, escena) => puntadasDeEscena(escena));
-function conexion(desde: SedeVuelo, hasta: SedeVuelo) {
+export function conexion(desde: SedeVuelo, hasta: SedeVuelo) {
   const consulta = desde === "sejuve" ? consultas.find((p) => p.custodio === hasta) : undefined;
   const firma = hasta === "sejuve" && consultas.some((p) => p.custodio === desde && !p.bloqueada);
   const indice = ids.indexOf(hasta);
@@ -82,7 +82,7 @@ function conexion(desde: SedeVuelo, hasta: SedeVuelo) {
 const principales = new Set<SedeVuelo>(DEMO);
 const otras = ids.filter((id) => !principales.has(id));
 const tramos = DEMO.flatMap((desde) => DEMO.filter((hasta) => hasta !== desde).map((hasta) => conexion(desde, hasta)));
-type Tramo = (typeof tramos)[number];
+export type Tramo = (typeof tramos)[number];
 type Signo = "" | "firma" | "bloqueo";
 export type Vuelo = Tramo & { inicio: number; signo: Signo };
 
@@ -212,7 +212,7 @@ export interface EstadoLuz {
   fuerza: number;
   signo: "" | "firma" | "bloqueo";
 }
-const llegada = (u: number) => suave((u - VUELO.aproximacion) / (1 - VUELO.aproximacion));
+export const llegada = (u: number) => suave((u - VUELO.aproximacion) / (1 - VUELO.aproximacion));
 
 export function iluminacion(id: SedeVuelo, m: Momento, t: number): EstadoLuz {
   const v = m.actual;
