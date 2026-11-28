@@ -387,7 +387,7 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
   }
   if (c.rows.length === 0) {
     return (
-      <div className="flex h-full min-h-60 flex-col justify-center border-l-4 border-dashed border-border pl-6">
+      <div className="flex min-h-48 flex-col justify-center border-l-4 border-dashed border-border py-4 pl-6">
         <p className="text-xl font-semibold">El resultado aparece aquí, una fila por dependencia.</p>
         <p className="mt-2 max-w-prose text-muted-foreground">
           Cada dependencia contesta por su cuenta y puede salir distinto. Un “no” nunca rechaza la solicitud: manda el caso a revisión documental.

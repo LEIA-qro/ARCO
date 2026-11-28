@@ -32,6 +32,9 @@ function summarize(rows: Row[]): Summary {
   const yes = o.filter((x) => x?.status === "allow" && x.value).length;
   const denied = o.filter((x) => x?.status === "deny").length;
   const pending = o.filter((x) => (x?.status === "allow" && !x.value) || x?.status === "unavailable" || x?.status === "skipped").length;
+  if (o.some((x) => x?.status === "deny" && x.code === "FOLIO_SUBJECT_MISMATCH")) {
+    return { tone: "bloqueado", title: "El folio no corresponde a esta persona", detail: "Revisa el folio del trámite. El intento quedó registrado en ambas bitácoras.", short: "bloqueado" };
+  }
   if (denied) {
     return { tone: "bloqueado", title: "Una consulta se bloqueó por póliza", detail: `${yes} requisito${yes === 1 ? "" : "s"} confirmado${yes === 1 ? "" : "s"}. Lo bloqueado quedó registrado en ambas bitácoras.`, short: "bloqueado" };
   }
