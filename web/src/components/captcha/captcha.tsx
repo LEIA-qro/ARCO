@@ -162,7 +162,7 @@ export function CaptchaVista({ estado, value, disabled, error, rotulo, simulado,
       onClick={onRecargar}
       disabled={disabled || cargando}
       aria-label={nombreRecarga}
-      className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/20"
+      className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 dark:bg-input/20"
     >
       <RotateCw className={cn("size-[18px]", cargando && "motion-safe:animate-spin")} aria-hidden="true" />
     </button>
