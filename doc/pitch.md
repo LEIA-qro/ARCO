@@ -1,6 +1,7 @@
 # Pitch de 3 minutos — ARCO (*Verificar sin copiar*)
 
 **Proyecto:** ARCO (*Arquitectura de Resguardo y Consulta Oficial*) — Equipo Overfitters, Hackathon Querétaro Digital 2026.  
+**Presentadores:** **Perea** (`0:00–1:10`: Hook, Problema, Solución) · **Pasaye** (`1:10–3:00`: Demo, Valor, Viabilidad y Cierre).  
 **Versión:** v4.0 (Final Escenario — Hook Opción A con contador en vivo + técnicas few-shot de *pitch-spetialist*: pausa Rosling, Regla de Tres de Jobs, pausa táctica en Tamper y Call-Back Circular al contador).  
 **Duración objetivo:** 2:50 – 3:00 min (~395 palabras + pausas tácticas y clics de la demo).  
 **Fuente de cifras:** [`doc/pitch-analytics.md`](pitch-analytics.md) (v3.0, 100% verificadas contra fuentes primarias).
@@ -11,19 +12,19 @@
 
 ## 1. Guion Completo (3:00 min — Voz + Visual en `/pitch`)
 
-### `[0:00–0:25]` Hook (Opción A — Contador en Vivo + Pausa Rosling)
+### `[0:00–0:25]` Hook — 🎙️ **Perea**
 *Visual `/pitch`: pantalla oscura, contador gigante corriendo en vivo desde `0` (`~10,274 intentos/seg`, Fortinet 2024) → corte a 1 PDF que se clona en 4 carpetas.*
 > "En el instante que llevo aquí, en México ocurrieron **más de 50 mil intentos de ciberataque**. Y aun así, para inscribirnos a este hackathon, **todos subimos documentos oficiales en un PDF**. Una pregunta: ¿cuántas copias de sus documentos **están esparcidas por ahí**? Nadie lo sabe. Y cada copia es una fuga esperando ocurrir."
 
-### `[0:25–0:50]` Problema (Regla de Tres + Giro de Unificación)
+### `[0:25–0:50]` Problema (Regla de Tres + Giro de Unificación) — 🎙️ **Perea**
 *Visual `/pitch`: `<CountUp>` **`12.6`** trámites/persona al año — Querétaro 1.er lugar nacional (INEGI ENCIG 2025) → contraste 2 columnas: **Hoy** (PDFs duplicados) vs. **ARCO** (0 copias).*
 > "Hoy cada trámite pide los mismos documentos: viajan por correo y se quedan en carpetas de cuatro dependencias, operadas por equipos de pocas personas. Las copias vulnerables, trámites lentos y miedo legal a compartir datos. No son tres problemas: es un solo fallo de arquitectura — copiar para verificar."
 
-### `[0:50–1:10]` Solución (Directo al Grano — Sin Analogía Bancaria)
+### `[0:50–1:10]` Solución (Directo al Grano — Sin Analogía Bancaria) — 🎙️ **Perea**
 *Visual `/pitch`: flujo literal limpio: `SEJUVE` → `¿18–29 años?` → `Registro Civil` → **`✓ SÍ`** · `SEJUVE` → `¿Vive en Querétaro?` → `CEA` → **`✓ SÍ`** · Pie: `Documentos copiados: 0`.*
 > "Les presentamos **ARCO**. ¿Pero qué es? ARCO es un puente que permite a las instituciones confirmar requisitos entre sí con preguntas simples de sí o no. Por ejemplo: SEJUVE confirma edad y domicilio directo con Registro Civil y CEA, sin pedir papeles, sin copias y con validez oficial."
 
-### `[1:10–2:10]` Demo en vivo (`consulta-g`: «Demo · Entrar y verificar», `54.8 s` en `/pitch`)
+### `[1:10–2:10]` Demo en vivo (`consulta-g`: «Demo · Entrar y verificar», `54.8 s` en `/pitch`) — 🎙️ **Pasaye**
 *Visual `/pitch`: pantalla real del producto de corrido — Login con código 2FA (`7.5 s`) → `/panel/verificar/` (captura + dos `✓ Sí` de Registro Civil y CEA) → intento a Secretaría de Finanzas **Bloqueado** → corte a `/mis-datos/` (portal ciudadano con las 3 consultas).*
 > "Cada usuario entra con un perfil específico para que solo vea y consulte lo que le corresponde.
 >
@@ -33,11 +34,11 @@
 >
 > Finalmente, cualquier ciudadano puede entrar a ver quién consultó su información y denunciar cualquier abuso al instante."
 
-### `[2:10–2:35]` Valor Legal, Operativo y Económico
+### `[2:10–2:35]` Valor Legal, Operativo y Económico — 🎙️ **Pasaye**
 *Visual `/pitch`: tarjetas cinéticas **`USD $2.76M`** brecha LATAM · **`258 días`** (IBM 2024) · **`60%`** factor humano (DBIR 2025) → clic en botón `evidencia.zip`.*
 > "ARCO destraba la coordinación entre dependencias porque nadie cede su base. Cumple la ley estatal por diseño y exporta evidencia ISO 27001 en un clic. Y en presupuesto, es contención pura de gasto: menos almacenamiento duplicado y mitigación de riesgo frente a brechas que en Latinoamérica cuestan en promedio **casi 3 millones de dólares por cada incidente de filtración**."
 
-### `[2:35–3:00]` Viabilidad + Call-Back Circular al Contador
+### `[2:35–3:00]` Viabilidad + Call-Back Circular al Contador — 🎙️ **Pasaye**
 *Visual `/pitch`: 3 puntos clave de viabilidad en pantalla:*
 - **Modelo probado:** Ya opera a escala nacional en países como Estonia (`X-Road`, `>1,345` años laborales ahorrados/año).
 - **Cero disrupción:** No reemplaza los sistemas actuales del estado; se conecta encima de ellos.
