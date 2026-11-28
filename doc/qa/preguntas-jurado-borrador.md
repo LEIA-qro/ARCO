@@ -1,6 +1,6 @@
 # Q&A del jurado: borrador para romper el proyecto
 
-**Estado:** borrador de Santiago (28-nov-2026, 07:15), sin revisar por Perea. No está en `main`.
+**Estado:** borrador de Santiago (28-nov-2026, 07:15; sección 0 al día con el pitch a las 07:55), sin revisar por Perea.
 **Cómo usarlo:** cada pregunta viene como la haría el juez, por qué duele, qué decir en 20 s y el límite honesto. Lo que dice "Di" solo describe lo que corre hoy en `main` (`38896aa`); lo que es diseño va en futuro.
 **Complementa** (no repite): BLUEPRINT §1 (filas 1–21) y `doc/qa/politica-legal-seudonimos.md`.
 
@@ -12,18 +12,19 @@
 - Caso de estudio X-Road (abr/oct 2024): https://x-road.global/xroad-case-studies-library/2024/10/21/from-one-domain-to-the-whole-government-x-road-takes-its-first-steps-in-two-mexican-states
 - e-Estonia (20-jul-2022): https://e-estonia.com/tropicalizing-e-government-inside-roksnets-collaboration-with-mexicos-queretaro-state/
 
-**Por qué importa:** el jurado es de la Secretaría de Finanzas y un juez es el Subsecretario de TI. Es muy probable que conozcan ese proyecto, o que sea suyo. Si decimos "ya opera en Estonia" sin más, la pregunta obvia es **"¿y por qué no usamos el X-Road que ya tenemos?"**. Peor: el guion actual (`doc/pitch.md`, 2:35) dice *"ya opera en Estonia"*, y ARCO no opera en Estonia; lo que opera es X-Road.
+**Por qué importa:** el jurado es de la Secretaría de Finanzas y un juez es el Subsecretario de TI (Héctor Suárez). Es muy probable que conozcan ese proyecto, o que sea suyo, así que la pregunta **"¿por qué no usar el X-Road que el estado ya tiene?"** puede salir aunque nadie lo mencione.
 
-**La postura que nos salva (ensayarla los cinco):** ARCO **no compite** con X-Road, **va encima**.
-- X-Road es la carretera: lleva mensajes seguros entre dependencias. No decide qué se pregunta.
-- ARCO es lo que viaja y las reglas: solo preguntas de sí/no de un catálogo firmado, la dependencia que tiene el dato decide y firma la respuesta, bitácora en los dos lados, `evidencia.zip` y el rastreador ciudadano.
-- Con X-Road sin una capa así, una dependencia puede seguir pidiendo el acta completa, solo que por un tubo más seguro. Sigue habiendo copias.
+**Qué cambió en el pitch (ya en `main`):**
+- La voz ya no menciona Estonia ni X-Road (#161, #162). La viabilidad ahora dice que ARCO corre encima de los sistemas que el estado ya usa y que es modular (`doc/pitch.md`, 2:35).
+- Hay una lámina escondida en `/pitch/xroad/` ("¿Y X-Road?", "ARCO decide qué viaja."), sin enlace desde la presentación (#160, #163). Esc regresa a `/pitch/`.
+- La respuesta para Héctor Suárez está en `doc/pitch.md` §3 y coincide con P0.
 
-**Cambio sugerido al pitch (lo decide Perea):**
-- Hoy: *"Y es viable: ya opera en Estonia, corre sobre los sistemas actuales y es modular."*
-- Propuesta: *"Y es viable: el principio de preguntar a la fuente en lugar de copiar ya funciona a escala nacional en Estonia. ARCO corre sobre los sistemas actuales y es modular."*
-- No nombrar el X-Road de Querétaro en el pitch: se guarda para la pregunta. Nombrarlo sin que pregunten abre la conversación justo donde menos control tenemos (si el proyecto está detenido, puede sonar a crítica a alguien del jurado).
-- En pantalla, la tarjeta *"Modelo probado: ya opera… en Estonia (X-Road)"* debería decir lo mismo: el **modelo**, no ARCO.
+**La regla:** no sacar el tema. Si lo preguntan, abrir `/pitch/xroad/` y contestar P0. Estonia solo se menciona si preguntan por otros casos que ya funcionen, y siempre como el **modelo** (preguntar a la fuente en lugar de copiar), nunca como "ARCO ya opera en Estonia".
+
+**La postura (ensayarla los cinco):** ARCO **no compite** con X-Road, **va encima**.
+- X-Road es el camino seguro entre dependencias. No decide qué se pregunta.
+- ARCO decide qué viaja: solo preguntas de sí/no de un catálogo firmado, la dependencia que tiene el dato decide y firma la respuesta, bitácora en los dos lados, `evidencia.zip` y el rastreador ciudadano.
+- Con X-Road sin una capa así, una dependencia puede seguir pidiendo el acta completa, solo que por un camino más seguro. Sigue habiendo copias.
 
 ### P0. "Querétaro ya tiene X-Road desde 2022. ¿Para qué queremos ARCO?"
 **Di:** "Correcto, y es una gran base. X-Road resuelve el transporte seguro entre dependencias; no resuelve qué se pregunta ni cuánto se entrega. ARCO es esa capa: la respuesta es un sí o no firmado, la dependencia que tiene el dato decide, y las dos dejan evidencia. En producción ARCO podría ir encima de la instancia de X-Road del estado en lugar de nuestro transporte."
@@ -174,8 +175,8 @@
 
 | Hueco | Riesgo | Qué hacer (pedir permiso antes) |
 |---|---|---|
-| El guion dice "ya opera en Estonia" | Falso tal cual y abre la pregunta P0 | Perea cambia la frase y la tarjeta (sección 0) |
-| Querétaro ya tiene X-Road | Pregunta más probable del jurado | Ensayar P0 y P0b los cinco |
+| Querétaro ya tiene X-Road | Pregunta más probable del jurado | Ensayar P0 y P0b los cinco, y saber abrir `/pitch/xroad/` |
+| El guion dice "Cumple la ley estatal por diseño y exporta evidencia ISO 27001" (2:10) | Un software no "cumple" ISO 27001 (BLUEPRINT §1 fila 1) y la ley estatal no está validada por jurídico | Perea decide: "se apega a la ley estatal por diseño y exporta evidencia para ISO 27001 en un clic" |
 | LNETB pide autorización del titular | Contradice "sin consentimiento" | Ensayar B1; opcional: casilla "autorizo" en `/panel/verificar` (Felipe) |
 | Sin cifra de costo | Jurado de Finanzas | Estimación aproximada, marcada como tal |
 | Sin runbook de operación para la STI | Pregunta A4 | Decirlo; no inventarlo |
