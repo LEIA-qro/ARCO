@@ -3,5 +3,11 @@
  * escena (`solucion-x.tsx`) y esta lista. Nadie más toca registro.ts.
  */
 import type { Escena } from "../../tipos";
+import { solucionA } from "./solucion-a";
+import { solucionB } from "./solucion-b";
+import { solucionC } from "./solucion-c";
+import { solucionD } from "./solucion-d";
+import { solucionE } from "./solucion-e";
+import { solucionF } from "./solucion-f";
 
-export const escenas: Escena[] = [];
+export const escenas: Escena[] = [solucionA, solucionB, solucionC, solucionD, solucionE, solucionF];
