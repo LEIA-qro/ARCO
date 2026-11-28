@@ -72,6 +72,11 @@ export const ERRORES: Record<ErrorPantalla, TextoError> = {
     titulo: "El Modo demo no está activo en este servidor.",
     tono: "neutro",
   },
+  // el formulario lo muestra junto al CAPTCHA (lib/arco/captcha.ts · textoFalloCaptcha); esto es el respaldo
+  CAPTCHA: {
+    titulo: "Resuelve la nueva imagen para continuar.",
+    tono: "error",
+  },
   GENERICO: {
     titulo: "No pudimos completar el acceso.",
     cuerpo: "Inténtalo de nuevo en un momento.",

@@ -1,6 +1,7 @@
 "use client";
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
@@ -112,6 +113,12 @@ export function PantallaAcceso() {
 
   return (
     <main className="min-h-dvh bg-background md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+      {/* el logo del mapa vive en una sección inerte: este enlace, encima y con su misma caja, lleva a la portada */}
+      <Link
+        href="/"
+        aria-label="ARCO, ir al inicio"
+        className="fixed top-[clamp(1.75rem,4vh,3.5rem)] left-[clamp(1.5rem,3.6vw,4.5rem)] z-10 hidden aspect-2/1 h-[clamp(4.5rem,10.5vh,8rem)] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:block"
+      />
       {/* display: decorativo y fuera del orden de Tab */}
       <section aria-hidden="true" inert className="hidden bg-muted md:sticky md:top-0 md:block md:h-dvh dark:bg-card">
         <motion.div
@@ -126,7 +133,9 @@ export function PantallaAcceso() {
 
       {/* banda móvil: estática */}
       <div className="border-b border-border bg-muted px-6 pt-9 pb-8 sm:px-10 md:hidden dark:bg-card">
-        <ArcoLockup className="h-14 w-auto text-brand dark:text-foreground" />
+        <Link href="/" aria-label="ARCO, ir al inicio" className="inline-block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          <ArcoLockup aria-hidden className="h-14 w-auto text-brand dark:text-foreground" />
+        </Link>
       </div>
 
       <motion.div

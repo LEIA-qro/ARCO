@@ -6,6 +6,7 @@ Diseño acordado: `doc/design/pitch/DISENO.md`; opciones de escena: `doc/design/
 ## Qué edita cada equipo (y qué no)
 
 - **Solo** `escenas/<tu-momento>/`: un archivo por escena (`consulta-c.tsx`) y el `index.ts` de esa carpeta.
+  `escenas/panel-real/` no es un momento: es el arnés compartido para montar páginas completas del producto.
 - **No toques** `registro.ts`, `tipos.ts`, `motor/`, `lienzo.tsx`, `piezas/`, `catalogo.*`, el laboratorio.
   Si una pieza compartida necesita algo, pídelo al dueño (Felipe) o haz una pieza local en tu carpeta.
 - No cambies `components/mapa/` ni los componentes del panel para que "salgan bien" en el pitch: se usan como están.
@@ -89,7 +90,10 @@ Ejemplos completos (la vara de calidad): `escenas/gancho/gancho-a.tsx` (datos), 
 1920×1080 lógicos, escalado con barras negras. Todo se posiciona en px del lienzo.
 - Margen seguro: **96 px** (`ZONA.margen`, `SEGURA`). `?zonas=1` lo dibuja.
 - Texto mínimo **28 px** (a 1366×768 queda en ~20 px reales). Titulares 72–120 px; cifras gigantes 200+ px.
-  Única excepción: el crédito del mapa (INEGI), 20 px.
+  Única excepción: las **referencias** (`Fuente`: fuentes de cifras y crédito del mapa), notas al pie de 18 px y
+  contraste bajo, pegadas a una esquina de abajo en la franja del margen (96 px de los lados, 56 px de abajo: la
+  línea del `Rotulo`). Ninguna escena les pone tamaño,
+  color ni posición propios.
 - Color: tokens de `globals.css`. `--ok` = respuesta firmada, `--blocked` = SOLO bloqueo, `--signal` = acento.
   Sin ámbar, sin hex. Geist; Poppins solo en las siglas del mapa.
 - Tema oscuro por omisión (`#0A0A0B`); `?tema=claro` para un proyector que lava los negros.
@@ -101,18 +105,19 @@ Ejemplos completos (la vara de calidad): `escenas/gancho/gancho-a.tsx` (datos), 
 | `Contador` | `tasa` (por s), `desde(c)` (s transcurridos; por omisión `c.pitch`), `inicial`, `tope` |
 | `ContadorEsquina` | lo mismo + `etiqueta`; arriba a la derecha dentro del margen |
 | `Cifra` | `valor` (respeta decimales: 12.6, 2.76), `progreso(c)` 0..1, `decimales?`, `prefijo`, `sufijo` |
-| `Fuente` | `children`; abajo a la izquierda, 28 px (`abajo={false}` para colocarla tú) |
+| `Fuente` | `children` o `lineas` (varias en la misma esquina; un renglón puede llevar su `opacidad`), `esquina` (`abajo-izquierda` por omisión, `abajo-derecha` si hay `Rotulo`), `sobre="marino"` en el sello del cierre |
 | `CursorFantasma` | `ruta: Parada[]` (`{x,y,t,clic?}` o `{ancla:"#selector",dx,dy,t,clic?}`), `tiempo(c)` en s, `visible?(c)` |
 | `Tecleo` | `texto`, `tiempo(c)`, `cps` (16), `caret`; para inputs reales usa `escrito()` + `useDiscreto` |
 | `Camara` | `region(c) → {x,y,w,h}`; `entreRegiones(a, b, s)` para interpolar encuadres |
 | `PuertoUI` | `x, y, ancho, alto, escala (≥1.75), nombre, className, claseContenido` |
-| `MapaPitch` | `instante(c)` (segundo del guion del mapa), `zona(w,h)`, `x,y,ancho,alto`, `fondo`, `atribucion` |
+| `MapaPitch` | `instante(c)` (segundo del guion del mapa), `zona(w,h)`, `x,y,ancho,alto`, `escala` (1.6 por omisión, `ESCALA_MAPA`), `fondo`, `atribucion` (esquina del crédito INEGI en el lienzo, `abajo-derecha` por omisión; `false` si la escena lo junta con su `Fuente` vía `CREDITO_MAPA`) |
 | `Rotulo` | `texto` (por omisión "Simulación · datos de prueba") |
 | `controladorVerificar` | estado fijo → `VerifyController` sin red (`siFirmado`, `DATOS_PRUEBA`, `PROGRAMA_SEJUVE`) |
 
 ### PuertoUI: el patrón y sus límites reales
 
-1. Monta componentes de **presentación** que reciben estado por props o controlador, nunca la página entera.
+1. Monta componentes de **presentación** que reciben estado por props o controlador, nunca la página entera
+   (para la pantalla completa con su shell, usa `PaginaReal`: sección siguiente).
    Sí: `VerifyForm`, `VerifyResult`, `PurposeHeader` (controlador), `TxList` (`txs`), `KpiStrip` (`events`),
    `ChainRibbon` (`result`). No: `VerifyPage`, `BitacoraView`, `AtaquesView`, `PanelShell` (shell, sesión, red).
 2. Calcula el estado con `useDiscreto(c => clave)` y arma el controlador con `useMemo` (ver consulta-a).
@@ -131,12 +136,92 @@ Ejemplos completos (la vara de calidad): `escenas/gancho/gancho-a.tsx` (datos), 
      el tiempo real, no con el reloj del pitch: al ir atrás no se revierten igual y en `?t=` aparecen ya asentadas.
    - **Horas**: usa `cuadro.ahora` (fija al congelar), no `Date.now()`.
 
+### Página real completa (`escenas/panel-real/`)
+
+`PuertoUI` monta piezas sueltas. Para ver LA PANTALLA del producto entera (shell del panel, sesión, encabezado y la
+vista) está el arnés `PaginaReal`. No es un momento: lo importan las escenas de cualquier carpeta desde
+`../panel-real`. Ejemplo completo: `escenas/consulta/consulta-g.tsx`, la demo del pitch en una sola escena: el login
+real (`LoginReal`, breve), que se disuelve en `/panel/verificar/`, y al final `/mis-datos/`.
+
+```tsx
+<Camara region={encuadre}>
+  <PaginaReal nombre="verificar" ruta="/panel/verificar" sesion={SESION_FUNCIONARIA} barra={e.barra}
+    quieto={congelado || reducido} className={e.foco ? ANILLO[e.foco] : undefined}
+    flotante={(contenedor) => <Comprobante custodio="registro_civil" abierto={e.comprobante} contenedor={contenedor} />}>
+    <CuerpoVerificar c={c} codigos={SESION_FUNCIONARIA.purpose_codes} />
+  </PaginaReal>
+  <CursorFantasma ruta={paradas} tiempo={tCursor} />   {/* dentro de la cámara, con puntos de usePuntos */}
+</Camara>
+```
+
+Qué inyecta (nada global de la pestaña cambia):
+
+| Lo que el producto lee | Qué recibe en el arnés |
+|---|---|
+| `useSesion()` / `useSesionCargada()` | `sesion` (contexto `SesionInyectada` de `lib/sesion`); `null` = sin sesión. `SESION_FUNCIONARIA` = operadora de SEJUVE como sale del login real: el menú y la guarda salen de la matriz de permisos |
+| `usePathname()` | `ruta` (título del encabezado, activo del menú, guarda) |
+| `useRouter()` / `Link` / `useSearchParams()` | un router que no navega y una búsqueda vacía |
+| barra lateral | `barra` (el guion la expande o colapsa; `PanelShell barra` no toca `localStorage`) |
+| `svh` / `dvh` (alto de ventana) | el alto de la caja (clases sobre `data-slot`; para otro layout, ver `ALTO_MIS_DATOS`) |
+| almacén de eventos del panel | se apaga su tráfico de fondo mientras el arnés está montado |
+| `Sheet` / diálogos | `flotante(contenedor)`: se pintan dentro de la página escalada (`ReceiptSheet contenedor`) |
+
+- **Tamaño**: `escala` 1.5 = la app en una ventana de 1280×720. A plano completo los títulos de fila quedan en 27 px y el
+  cuerpo en 22–24 px: acerca la `Camara` a la zona donde pasa algo y corta los encuadres en bordes de la app (bajo el
+  encabezado, junto a la barra), no a media palabra. La barra colapsada da 208 px más de ancho a la vista.
+- **Cursor**: `usePuntos(nombre, selectores, deps)` da el centro y el tamaño de cada control real en px del lienzo sin
+  cámara. Pon el `CursorFantasma` DENTRO de la misma `Camara` y usa paradas `{x, y}`; las anclas `{ancla}` se resuelven
+  con la cámara puesta y quedan viejas al moverse.
+- **Estado de la vista**: como en `PuertoUI`, con `useDiscreto` → props o controlador. La página (`VerifyPage`) no se
+  monta: se monta su vista (`VerifyWorkbench`) dentro del shell real, con el controlador del guion
+  (`controladorGuion`). El titular lo calcula el `summarize` del producto.
+
+Límites que siguen ahí:
+
+- **Cortes responsivos** (`md:`, `lg:`, `xl:`) y `useIsMobile` miran la VENTANA real, no la caja: con menos de 1280 px de
+  ancho real el layout cambia (menos de 1024, una columna; menos de 768, la barra se vuelve cajón). Proyecta a 1280 o más.
+- **Fuente hub** (`?fuente=hub` recordado en la pestaña o `NEXT_PUBLIC_ARCO_HUB=1`): el shell abre el SSE real y pinta
+  los puntos «Nodo / Hub», y Verificar cambia el texto de la cuota. El pitch se ensaya y se proyecta en simulación.
+- **`usePanelState`**: la cuota («Consultas esta hora») sale del estado de la pestaña; si alguien verificó en el panel en
+  esa misma pestaña, el número no es 0.
+- **Animaciones propias** del producto (entrada de filas, la hoja, el colapso de la barra) corren con el reloj real.
+- **`Link`** dentro de la página sigue precargando rutas del mismo origen (como en el producto). Es `inert`: no se clica.
+
+**Montar otra página** (p. ej. `/panel/evidencia/`):
+
+1. Sesión: `sesionDemo("dpo", "sejuve")` (o la del rol que la ve en `lib/permisos/vistas.ts`), con `origen: "backend"`
+   si no debe salir la insignia «Demo». `ruta="/panel/evidencia"`.
+2. Cuerpo: el componente de la vista, no el `page.tsx`. Si la vista lee el almacén de eventos (`usePanelEvents`,
+   `useEvidence`, `useLedgerVersion`) o `usePanelState`, hay que darle los datos del guion por props: el almacén es un
+   singleton con horas reales. Si no acepta props, se le agrega una opcional con el comportamiento de hoy por omisión
+   (commit aparte), como se hizo con `PanelShell barra`, `ReceiptSheet contenedor` y `SesionInyectada`.
+3. Lo que abra en portal (`Sheet`, `Dialog`, `Select`) va por `flotante`, con `container` al contenedor y sin modal.
+4. Lo que descargue o use `blob:` no se dispara desde el guion (CSP).
+5. Selectores de lo que toca el cursor → `usePuntos`; estado → `useDiscreto`; encuadres → `Camara`.
+
 ### MapaPitch
 
-Usa el `Diorama` de `@/components/mapa` (no se copia el mapa). Guion del mapa en `components/mapa/guion.ts`: zoom del
-estado a la zona 1.4→3.8 s; Registro Civil sale 5.4 s y su sello vuelve ~8.0 s; CEA sale 10.6 s, vuelve ~13.2 s;
-Finanzas sale 15.8 s, llega ~16.8 s, cae con la cerca ~17.8 s (`MOMENTOS.bloqueo`); resumen ~21.6 s. El mapa muestra
-una consulta a la vez (el sistema real pregunta en paralelo).
+Usa el `Diorama` de `@/components/mapa` (no se copia el mapa). Desde el 28-nov se pinta con la maqueta neon de
+`/acceso/` (edificios en WebGL, pines de color, rótulos en Poppins, arcos), gobernada por el mismo guion de siempre
+(`components/mapa/guion.ts`), así que los segundos de las escenas siguen valiendo: zoom del estado a la zona 1.4→3.8 s;
+Registro Civil sale 5.40 s, el sí sale a 7.02 y llega a SEJUVE a 8.01 (verde, el color verde bajo el rótulo); CEA sale
+10.61 s y vuelve ~13.2 s; Finanzas sale 15.82 s, la consulta llega a 16.81 y ahí se pone roja (el color rojo); el arco se
+sostiene hasta 19.1 s; resumen 21.63 s (`MOMENTOS.resumen`, `T_QUIETO`); vuelta al estado ~24.8 s.
+
+- **`escala`**: los rótulos de la maqueta miden 12–20 px, pensados para pantalla. `MapaPitch` pinta el mapa en una caja
+  `escala` veces más chica y la agranda con `transform` (por omisión 1.6: rótulos de ~19–32 px del lienzo). La `zona` se
+  sigue dando en px del lienzo; `fondo` va dentro de la caja agrandada (usa medidas en %); `children` van encima, en
+  px del lienzo, sin agrandar. `escala={1}` = tamaño de pantalla (gancho-c usa 1.75, la del formulario de al lado).
+- **El mapa tiene fondo propio** (casi negro con un halo azul, igual en los dos temas). Un `fondo` con
+  `from-background` funciona en oscuro; en `?tema=claro` el mapa sigue oscuro.
+- **Dónde quedan las sedes en pantalla**: el mapa es canvas y no lo expone. Las escenas que ponen cosas sobre una sede
+  (gancho-b, problema-c, valor-c, cierre-c, consulta-b, consulta-d) usan puntos medidos en captura con su `zona` y la
+  `escala` por omisión: si cambia la cámara del motor, la escala o la zona, hay que medir otra vez.
+- **Una consulta a la vez**: el guion es secuencial. `MapasParalelos` (consulta-a/b/d) monta dos mapas, uno por
+  custodio; en el de CEA, Registro Civil ya aparece el color verde desde que sale la consulta (el guion ya lo resolvió).
+  Pendiente del motor: una opción para que un mapa muestre solo una consulta.
+- **WebGL**: hasta 6 mapas con edificios en WebGL por página; del 7.º en adelante, ciudad en 2D (más cara por cuadro).
+  Ninguna escena monta más de dos a la vez.
 
 ## Ver, congelar y capturar
 
@@ -163,6 +248,12 @@ bash <scratchpad>/pitch/lote.sh 3361 29110 1920 1080 fotos gancho-a:3 gancho-a:8
 
 `foto-escena.mjs` imprime errores de consola, excepciones y violaciones de CSP y sale con 2 si hubo alguno.
 `<scratchpad>` = `/private/tmp/claude-502/-Volumes-Nuevo-vol-Trabajo-Proyectos-hackaton-cripto-2026/e3b2f566-f31f-4fab-9cf1-76a3354da615/scratchpad`.
+
+## Qué está vigente (`archivo.ts`)
+
+`ELEGIDAS` y `ARCHIVADAS` guardan las decisiones de Felipe. Archivar no borra: la escena sigue en el registro y se abre
+con `?escena=<id>` o desde «Archivo» en la galería. Un momento con todas sus opciones archivadas no se pinta en la
+galería (hoy `solucion` y `bloqueo`: el login y el bloqueo de Finanzas van dentro de `consulta-g`, momento «Demo»).
 
 ## Catálogo
 

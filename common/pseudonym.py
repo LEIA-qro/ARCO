@@ -4,12 +4,13 @@ import hmac
 import os
 
 from . import config
+from .util import write_private
 
 
 def node_key(node_id: str) -> bytes:
     path = config.node_dir(node_id) / "hmac.key"  # *.key is gitignored
     if not path.exists():
-        path.write_bytes(os.urandom(32))
+        write_private(path, os.urandom(32))
     return path.read_bytes()
 
 

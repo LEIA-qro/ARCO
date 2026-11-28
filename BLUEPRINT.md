@@ -3,7 +3,7 @@
 **Project:** **ARCO** (Arquitectura de Resguardo y Consulta Oficial): minimal-disclosure verification, a federated connector between Querétaro state agencies.
 **Tagline:** *Verificar sin copiar.*
 **On the name:** "ARCO" is also the standard acronym for the *derechos ARCO* (Acceso, Rectificación, Cancelación, Oposición; LPDPPSO Qro Arts. 37–51). In this document, **ARCO** is the project and the rights are always written **derechos ARCO**. The pitch uses the overlap on purpose (§5).
-**Status:** v3.2. Includes Neon's review (C1–C7), Perea's red-team after verification (C8–C19), four design fixes from the plan audit (C20–C23), the follow-ups from verifying them (C24–C26) and the STI mentor session of 2026-11-27 15:00 (C27–C34; transcript in `doc/mentoria_2026-11-27_150057.md`). Verification notes: [red-team-perea-verdict.md](red-team-perea-verdict.md).
+**Status:** v3.2. Includes Neon's review (C1–C7), Perea's red-team after verification (C8–C19), four design fixes from the plan audit (C20–C23), the follow-ups from verifying them (C24–C26) and the STI mentor session of 2026-11-27 15:00 (C27–C34; transcript in `doc/mentoria_2026-11-27_150057.md`). Verification notes: [doc/qa/red-team-perea-verdict.md](doc/qa/red-team-perea-verdict.md).
 
 ---
 
@@ -36,13 +36,13 @@
 | C23 | "The requester never stores the CURP" was not credible: SEJUVE holds the CURP of its own applicants | Claim corrected everywhere: the CURP stays in the trámite file where it already is; **the connector adds no new copy** and never writes it to its logs (#3, §4) |
 | C24 | CEA doesn't serve San Juan del Río: the state water law gives that municipality its own operator (JAPAM). No CEA predicate covers the state's second-largest city | Stated as a coverage limit next to Registro Civil's (#11). San Juan del Río residents fall back to document review; a JAPAM node is the production path (§1) |
 | C25 | The witness (C21) only protects what a checkpoint has already covered; entries after the last witnessed head can still be rewritten unnoticed | Stated as an explicit window in §2.Q5. Checkpoints after every deny and before every verify/export (C18) keep it short |
-| C26 | The prepared Q&A answer on CEA in the Perea verdict still mentioned the typed address | Answer updated to C22's predicate in `red-team-perea-verdict.md`, marked as superseded |
+| C26 | The prepared Q&A answer on CEA in the Perea verdict still mentioned the typed address | Answer updated to C22's predicate in `doc/qa/red-team-perea-verdict.md`, marked as superseded |
 | C27 | Mentor: the real blocker in government is that agencies won't share because "if it leaks, they blame whoever shared". The pitch argued savings and leaks, not that fear | New Q&A row #18 and pitch lines: the custodian never hands over the data, co-signs the policy, and gets **signed proof** of exactly what it answered, to whom and under which article. That proof is its legal backing after an incident (§1, §5) |
 | C28 | Mentor: "si dices que ya lo probaste, ¿dónde están las evidencias?" The attack scripts left no evidence | The attack runner writes `pentest_report.html` + `.json` into `evidencia.zip`: attack, time, expected result, observed result, log entry that recorded it (§3, §4, Must) |
 | C29 | Mentor: brute force, dictionary and enumeration/IDOR are the most common attacks, and CURPs are structured enough to enumerate | Officer login: 5 failed attempts → 5-minute lockout, logged. Query API: per-officer rate limit moves to Must. **No existence oracle**: the custodian answers the same `false` for "no such person" and "predicate false". **No sequential IDs**: folios, `tx_id` and evidence IDs are random, and every local-API object read checks the officer's authorization (§1 row 19) |
 | C30 | Mentor: sanitize inputs, no special characters | Pydantic models with `extra="forbid"` and strict patterns for CURP, `cuenta_cea` and folio, enforced before any crypto or DB call; SQL stays parameterized (§1 row 19, Must) |
 | C31 | Mentor: security headers on by default | Middleware on the hub and local APIs: `Content-Security-Policy: default-src 'self'`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on API responses; `Strict-Transport-Security` on TLS listeners (Must, ~10 lines) |
-| C32 | Mentor recommends CAPTCHA | Not on the internal officer login: MFA + lockout is the stronger control there, and the offline demo can't load a third-party CAPTCHA. In production it goes on the **public citizen tracker**, self-hosted so no citizen data reaches a third party (§1 row 19) |
+| C32 | Mentor recommends CAPTCHA | **MFA + lockout stay the main control** on the officer login; a CAPTCHA only adds friction against cheap automation. reCAPTCHA, hCaptcha and Turnstile were ruled out: they need internet (the demo runs offline), send the visitor's IP, cookies and behaviour to Google or Cloudflare on the very screen where the CURP is typed, and would reopen the strict CSP to outside domains. #91 uses **ALTCHA** (open source, MIT), a proof-of-work CAPTCHA run entirely by the node: `altcha==2.3.0` issues and verifies, the official `<altcha-widget>` (`altcha@3.5.0`, bundled, no CDN) solves it in a same-origin Web Worker, on the officer login (`/acceso`) and the citizen identification (`/mis-datos`). The person ticks "No soy un robot"; the browser finds a PBKDF2/SHA-256 proof (20,000 iterations per attempt, ~0.5 s on a laptop); the node checks its HMAC signature (key in process memory only), the proof and the expiry. No pictures or question to read, so the same checkbox works with keyboard and screen reader. Challenges expire after 2 minutes, work once and only for their purpose (login or tracker), a solved payload can't be moved to another challenge, and no citizen data goes into a CAPTCHA request. The server checks the CAPTCHA first; a wrong one is rejected before the password and doesn't count as a failed login. Limits are per client (the hub vouches for the browser's address; forwarded headers count only from a proxy in `ARCO_TRUSTED_PROXIES`), at most 10 pending challenges per client, and a flood evicts the flooder's own challenges. What it doesn't do: stop a script that pays the proof of work, or stop someone who solves 5 from locking another officer's account for 5 minutes (the lockout is per account). The project's own automation (`attacks/`, tests) uses an explicit exemption, off by default, turned on only by `ARCO_CAPTCHA_AUTOMATION=1` for `run_all.py`. The tracker backend doesn't exist yet (#26): its one-time pass is built and tested, nothing consumes it today (§1 row 19, `doc/qa/captcha-modelo-amenaza.md`) |
 | C33 | Mentor: "aterricen qué dato van a pedir y a quién", don't try to cover every trámite (SAT example) | Explicit **predicate catalog** in §2.Q3: three predicates, one custodian each, nothing else. The citizen tracker is pitched as the readable alternative to a privacy notice nobody reads (the mentor's "términos y condiciones" point) |
 | C34 | In the mentor session the team said "CFE", described "a node that distributes the requests" and "changing the whole database". All three contradict the design | Words to avoid on stage (§5): state agencies only; no central node in the data path (the registry is a directory, queries go node to node); ARCO sits on top of the existing databases |
 | C35 | The team wants the most important parts in Rust | Only the **crypto core** moves to Rust (`arco_core`, PyO3): envelope, JWS, `subject_commit`, `envelope_hash`, optionally chain verification. Nodes, hub, UI and storage stay in Python/JS. The Python implementation is built first and stays as the fallback, with interop tests between both. Gates at 18:00 (toolchain + PyO3 import on Windows) and 01:00 (interop passes), otherwise the demo runs on Python and the pitch doesn't mention Rust (WORKPLAN.md, #29) |
@@ -61,7 +61,7 @@ Train every answer to fit in 20 seconds, using the pattern *"Correcto, en la dem
 | 4 | **"A corrupt SEJUVE officer looks up their ex."** (insider fishing) | "Purpose" is just a string | Layers: (a) purpose authorized in the signed policy for the requester→custodian→predicate tuple; (b) mandatory folio bound to one citizen (`expedientes_activos`, C15); (c) per-officer rate limit; (d) statistical anomaly flags; (e) officer identity logged on both sides; (f) citizen tracker *"¿Quién consultó mis datos?"* (Estonia does this). Deterrence through attribution. |
 | 5 | **"The Trust Registry is the new crown jewel."** | Compromise it and you can inject rogue keys or policies | Signed, versioned global config (X-Road model) covering node keys **and** policies. Any change needs **2-of-3 signatures** (STI + requester DPO + custodian DPO). Nodes verify and cache it, so they keep working while the registry is down, until the config expires. |
 | 6 | **"A hash chain is useless if root rewrites it."** | Correct, an unanchored chain is theater | (a) **Two-sided reconciliation**: requester and custodian log the same `tx_id` + `req_hash`, so a deletion on one side shows up. (b) Signed checkpoints to the registry, the peers and an **external witness that STI does not administer** (the agency's Órgano Interno de Control or the Contraloría). Reconciliation alone only helps when the two logs have different administrators; with STI running every node, the witness is what stops a single root from rewriting both sides (C21). The design is close to Certificate Transparency, without consensus or tokens. |
-| 7 | **"Where are your private keys?"** | In the demo, PEM files on disk | Demo: password-encrypted PEM + synthetic data. Production: USB HSM / PKCS#11 (SoftHSM2 / Nitrokey-class) or OpenBao, with rotation and revocation through the registry. Say it before they ask. |
+| 7 | **"Where are your private keys?"** | In the demo, local key files on disk | Demo: unencrypted local key files (gitignored). On POSIX every private file (node keys, `hmac.key`, `audit_ed25519.key`, `auth.db`, demo credentials and enrollment URIs, `hub/internal.key`, CA/TLS keys in `pki/out/`, `registry/demo.py` signer keys) is created `0o600` from the first byte (`common/util.write_private`, no chmod-after-write window) inside `0o700` directories (`data/<node>/`, `pki/out/`), whatever the umask (#113, KEY-01). On Windows chmod protects nothing: the files rely on the user profile's ACL, so a demo laptop must not be shared between users. 100% synthetic data. Production: USB HSM / PKCS#11 (SoftHSM2 / Nitrokey-class) or OpenBao, with rotation and revocation through the registry. Say it before they ask. |
 | 8 | **"Post-quantum is buzzword padding."** | Pure-Python ML-KEM is not constant-time; Harvest Now, Decrypt Later only threatens confidentiality | *"The request carries a CURP plus a purpose; who applied for which social program is sensitive for decades. That's what the hybrid KEM protects. Signatures only need to be unforgeable today: Ed25519 with an `alg` field for agility toward ML-DSA. The pure-Python version is a demo; production uses liboqs / OpenSSL 3.5."* |
 | 9 | **"What's the legal basis? Do you need consent?"** | Both directions are transfers between responsables: SEJUVE sends the CURP, the custodian sends back a verdict | **Art. 64 fr. II** LPDPPSO Qro (same exception in Art. 16 fr. II): no consent needed when the data is used for powers "propias, compatibles o análogas" with the original purpose. **Art. 60**: formalize with a convenio (not needed when exercising expressly conferred powers). **Art. 63**: the transferring party communicates its aviso de privacidad to the receiver. **Art. 61**: the receiver may use the data only for the transferred purpose (the legal anti-hoarding duty). **Arts. 68–70**: any system with transfers is "tratamiento intensivo" (Art. 69 fr. III), so an EIPD goes to the Comisión **30 days** before go-live. The guarantor named in the law is the Comisión de Transparencia y Acceso a la Información Pública (Infoqro). Its post-2025 status is unconfirmed, so don't name a successor. |
 | 10 | **"CEA water contracts are in the parents' name."** | A young person living with their parents isn't the account holder | The applicant gives the **CEA account number** printed on the bill. CEA answers `cuenta_activa_en_municipio: true` when the account is active and its service address is in one of the municipalities fixed in the policy. Knowing the account number is roughly what holding the bill proves today, without uploading it. No address is typed or transferred: the program needs "lives in Querétaro", not the exact address (C22). `false` → manual review, never rejection. CEA's aviso de privacidad must list this transfer (Art. 63). |
@@ -73,7 +73,7 @@ Train every answer to fit in 20 seconds, using the pattern *"Correcto, en la dem
 | 16 | **"Custodian offline means the trámite stops."** | P2P availability | Fallback to the current manual process, idempotent requests (by `jti`), SLA monitoring. Never worse than today. |
 | 17 | **"A 3-person IT team can't run a VM, mTLS and an HSM per agency."** | Real operational load | STI deploys and operates standardized nodes in the State Data Center. The agency exposes one read-only SQL view, and its DPO holds a policy-signing key. Honest limit: STI admins with root on a node VM are a trusted party, as they are today; 2-of-3 signing stops them from changing policies alone, and the external witness of log checkpoints (C21) stops them from rewriting history unnoticed. Confirm with the STI mentors where agency systems run today. |
 | 18 | **"¿Por qué la CEA le compartiría datos a SEJUVE? Si hay una fuga, la culpan a ella."** | The blocker the STI mentor named (C27): agencies are closed because whoever shares gets the blame | The CEA **doesn't share data**: it answers sí/no and keeps custody. It co-signs the policy that allows the question, so nothing is asked without its consent, and every answer is signed evidence of what it handed over, to whom and under which article (64 fr. II). If SEJUVE leaks, the CEA can prove it only ever sent a boolean. ARCO turns sharing from a liability into a documented, defensible act. |
-| 19 | **"¿Qué pasa con fuerza bruta o enumeración de CURPs?"** | Mentor's top attacks; CURPs are structured | Officer login: MFA + 5 failed attempts → 5-minute lockout. Queries: per-officer rate limit, one folio = one citizen, deterministic alerts. The custodian returns the same `false` whether the person doesn't exist or the predicate is false, so there's no existence oracle. No sequential IDs anywhere; each object read checks authorization (IDOR). Strict input validation, security headers. CAPTCHA goes on the public citizen tracker in production, not on an internal MFA login (C29–C32). *"¿Quieren verlo?"* → run `enumerate.py`. |
+| 19 | **"¿Qué pasa con fuerza bruta o enumeración de CURPs?"** | Mentor's top attacks; CURPs are structured | Officer login: MFA + 5 failed attempts → 5-minute lockout. Queries: per-officer rate limit, one folio = one citizen, deterministic alerts. The custodian returns the same `false` whether the person doesn't exist or the predicate is false, so there's no existence oracle. No sequential IDs anywhere; each object read checks authorization (IDOR). Strict input validation, security headers. An ALTCHA CAPTCHA (open-source proof of work, run by our node, no third party) on the officer login and on the citizen identification makes every automated attempt cost CPU; it is an extra layer, not the main control. It receives no citizen data, and each challenge expires and works once. A script can still pay the proof of work, and solving 5 is enough to lock someone else's account for 5 minutes (C29–C32). *"¿Quieren verlo?"* → run `enumerate.py`. |
 | 20 | **"Dicen que lo probaron. ¿Dónde está la evidencia?"** | The mentor's exact question | Open `pentest_report.html` from `evidencia.zip`: every attack with its time, expected and observed result, and the log entry that recorded it (C28). |
 | 21 | **"¿Por qué Rust? ¿Y por qué no todo en Rust?"** | Only if `arco_core` ships (C35) | The code that touches keys and plaintext is in Rust: memory safety and constant-time RustCrypto implementations, which matters most there. Everything that only moves metadata stays in Python, where the team is fastest and the code is easiest for a 3-person IT team to maintain. The two implementations share one wire format and are tested against each other. Honest limit: the RustCrypto crates have no formal certification (FIPS 140-3); production would use a validated module or an HSM. |
 
@@ -87,9 +87,9 @@ Train every answer to fit in 20 seconds, using the pattern *"Correcto, en la dem
 |---|---|---|
 | Network | Interop VLAN for the peer API; officer API on the internal LAN; egress only to peers + registry | Peer API on `:900x` (mTLS); local API on `127.0.0.1:800x` (**A.8.22 segregation of networks**) |
 | Transport | mTLS with a state internal CA; TLS 1.3 | ✅ mTLS with a local CA (`pki/make_ca.py`) |
-| Runtime | Rootless container, read-only filesystem, non-root user, seccomp | `docker-compose.yml` as the deployment artifact. Live demo runs as processes unless the images are already cached. |
+| Runtime | Rootless container, read-only filesystem, non-root user, seccomp | Local Python processes orchestrated by `run_all.py` (no Docker required offline). |
 | Data | Read-only DB user on a view | ✅ Each node has its own SQLite "legacy DB" + a separate audit DB |
-| Keys | HSM / PKCS#11 / OpenBao | Password-encrypted PEM files |
+| Keys | HSM / PKCS#11 / OpenBao | Unencrypted local demo key files (`data/<node>/*.key`, `pki/out/*.key`, gitignored; on POSIX all private files are born `0o600` in `0o700` directories, #113; on Windows only the profile ACL protects them) + synthetic data |
 | Abuse | Rate limiting per officer and per peer; anomaly alerts | ✅ Token bucket in memory |
 | Time | NTP from the State DC (A.8.17); optionally RFC 3161 TSA | Local clock; mention NTP |
 
@@ -314,7 +314,7 @@ Codes: `POLICY_NO_PURPOSE`, `PREDICATE_NOT_ALLOWED`, `SUBJECT_FIELDS_NOT_ALLOWED
 
 ### Q7. Officer authentication and UI
 
-**Demo:** password (argon2/bcrypt) + **TOTP with `pyotp`** on the real login path. On stage, Demo Mode uses pre-authenticated sessions with a role switcher clearly labeled "Modo demo". Nobody enrolls a QR code live (C18). **Production:** state IdP via OIDC (Keycloak) + MFA, ideally WebAuthn/FIDO2.
+**Demo:** password (argon2/bcrypt) + **TOTP with `pyotp`** on the real login path, plus the ALTCHA CAPTCHA on the credentials step (C32, sent once with the login, not asked again for the code). On stage, Demo Mode uses pre-authenticated sessions with a role switcher clearly labeled "Modo demo". Nobody enrolls a QR code live (C18). **Production:** state IdP via OIDC (Keycloak) + MFA, ideally WebAuthn/FIDO2.
 
 | Role | Can do | Can't do |
 |---|---|---|
@@ -365,21 +365,22 @@ Registry  :8000  (signed config; the signature gives integrity, so TLS is option
 
 ### Repo layout
 ```
-conector/
-  common/   crypto.py  jws.py  audit.py  schemas.py  pseudonym.py  ratelimit.py  events.py
-  registry/ app.py (:8000)  sign_config.py  global_config.yaml
-  node/     peer_app.py  local_app.py  main.py (dual listener)  policy.py
-            predicates/{registro_civil,cea,finanzas}.py
-  hub/      app.py (:8787: UI static + SSE + /internal/event + officer proxy + attack triggers)
-  ui/       index.html  app.js  vendor/
-  pki/      make_ca.py → ca + 1 cert per node
-  data/     seed.py (synthetic, Faker es_MX)
-  attacks/  unauthorized_purpose.py  tamper_log.py  replay.py  rogue_node.py  enumerate.py
-  evidence/ export.py → evidencia_<fecha>.zip
+hackaton-cripto-2026/
+  arco_core/ Rust + PyO3 crypto core (X25519+ML-KEM-768, Ed25519, subject_commit)
+  common/    crypto.py  jws.py  audit.py  schemas.py  pseudonym.py  headers.py  events.py  config.py  keys.py  internal.py  native.py  util.py
+  config/    global_config.yaml  nodes.json  trust_roots.json
+  registry/  app.py (:8000)  sign_config.py  trust.py  demo.py
+  node/      app.py  main.py (dual listener)  auth.py  client.py  peers.py  policy.py  predicates.py  ratelimit.py  alerts.py  expedientes.py
+  hub/       app.py (:8787: UI static + SSE + /internal/event + officer proxy)
+  web/       Next.js 16 static export (web/out/) — /, /acceso, /panel/*, /mis-datos, /auditoria, /pitch
+  pki/       make_ca.py → ca + 1 cert per node
+  data/      seed.py (synthetic, Censo 2020)  curp.py  cuentas.py  keys.py
+  attacks/   run.py  report.py  unauthorized_purpose.py  tamper_log.py  replay.py  rogue_node.py  enumerate.py
+  evidence/  export.py → evidencia_<fecha>.zip
   verify.py
-  run_all.ps1     docker-compose.yml (deployment story)
+  run_all.py
 ```
-One generic node codebase configured by env vars (`NODE_ID`, `PEER_PORT`, `LOCAL_PORT`, `DB`).
+One generic node codebase launched via `python -m node.main <node_id>`, reading ports from `config/nodes.json` and data path from `ARCO_DATA_DIR`.
 
 ### Request flow
 1. Officer logs in through the hub (proxied to SEJUVE's local API), enters folio + CURP + CEA account number.
@@ -428,13 +429,13 @@ One generic node codebase configured by env vars (`NODE_ID`, `PEER_PORT`, `LOCAL
 | Records exposed | N full files | N verdicts + pseudonyms |
 | Fields per person | Official ID scan, CURP, address, photo, signature… (~20) | 1 boolean + 1 pseudonym that can't be linked |
 | Usable for identity theft | Yes | No |
-| Who must be notified | Unknown | Exact list from the audit log |
+| Who must be notified | Unknown | Exact list by recomputing `HMAC(k_node, CURP)` over the custodian's DB (or, at SEJUVE, matching `subject_pseudonym` in `expedientes.db` to the `folio` pointing to the trámite case file) |
 
 Label it: *"datos sintéticos, supuestos explícitos"*.
 
 ---
 
-## 4. ISO/IEC 27001:2022 + LGPDPPSO Qro mapping
+## 4. ISO/IEC 27001:2022 + LPDPPSO Qro mapping
 
 ### Annex A controls with live evidence
 
@@ -461,7 +462,7 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 | **A.8.29** Security testing in development and acceptance | Scripted attacks run against the demo, results recorded | `pentest_report.html` / `.json` |
 | **A.5.28** Collection of evidence | Signed evidence pack | The zip |
 
-### LGPDPPSO principles → code
+### LPDPPSO principles → code
 
 | Principle / duty | LPDPPSO Qro | In code |
 |---|---|---|
@@ -475,7 +476,7 @@ Label it: *"datos sintéticos, supuestos explícitos"*.
 | Responsabilidad; by design and by default | Arts. 23–24 (fr. VII–VIII) | Signed logs, evidence pack, access reviews; minimization is the default |
 | Security measures in a **sistema de gestión** | Arts. 25–28 | mTLS, E2EE, MFA, keys. Art. 28 requires the measures to be documented in a management system: the legal hook for an ISO 27001 ISMS |
 | Documento de seguridad | Arts. 29–30 | The evidence pack feeds its inventory, risk-analysis and monitoring sections |
-| Vulneraciones (breaches) | Arts. 31–35 (33 bitácora, 34 notice) | `incidentes.json` is the Art. 33 bitácora; the audit log gives the exact list of people to notify under Art. 34 |
+| Vulneraciones (breaches) | Arts. 31–35 (33 bitácora, 34 notice) | `incidentes.json` is the Art. 33 bitácora; recomputing `HMAC(k_node, CURP)` over the custodian's DB — or, at SEJUVE, matching `subject_pseudonym` in `expedientes.db` (which exists only on SEJUVE and stores pseudonyms, not CURPs) to the `folio` pointing to the trámite case file — identifies who to notify under Art. 34 (HMAC is not invertible) |
 | Derechos ARCO | Arts. 37–51 | Access → citizen tracker; Rectification → at the custodian |
 | Transferencias | Arts. 59–64 (60 convenio, 61 receiver duty, 63 notice, 64 fr. II) | Each query logged as a transfer with its legal basis |
 | EIPD | Arts. 68–72 (69 fr. III; 70: file 30 days before go-live) | The architecture and audit design are the EIPD input; the pilot plan includes the 30 days |

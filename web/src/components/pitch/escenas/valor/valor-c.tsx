@@ -18,7 +18,7 @@ import { MOMENTOS } from "@/components/mapa";
 import { useEscena, useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
 import { ZONA } from "../../lienzo";
-import { Cifra, Fuente, MapaPitch, Rotulo } from "../../piezas";
+import { CREDITO_MAPA, Cifra, Fuente, MapaPitch, Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
 import { FUENTE_IBM, FUNDAMENTO, nombreZip } from "./paquete";
 
@@ -46,10 +46,14 @@ function instanteMapa(c: Cuadro): number {
 const COL = { x: ZONA.margen, w: 640 } as const;
 const zonaMapa = (w: number, h: number) => ({ x0: COL.x + COL.w + 60, x1: w - ZONA.margen, y0: ZONA.margen, y1: h - ZONA.margen - 40 });
 
-/** posición (lienzo) de cada sello: el punto medio de la ruta SEJUVE→custodio en el encuadre de la zona */
+/**
+ * Posición (lienzo) de cada sello en el encuadre del resumen con esta caja (medida en captura de la
+ * maqueta neon): el de Registro Civil a media ruta desde SEJUVE; el de CEA encima de su sede (su ruta
+ * pasa junto a Registro Civil y los dos sellos se encimarían). Ninguno tapa un rótulo de las cuatro sedes.
+ */
 const SELLOS = [
-  { id: "registro_civil", x: 1240, y: 225, giro: -4 },
-  { id: "cea", x: 1520, y: 760, giro: 4 },
+  { id: "registro_civil", x: 1190, y: 500, giro: -4 },
+  { id: "cea", x: 1520, y: 150, giro: 4 },
 ] as const;
 
 /** dónde queda el zip */
@@ -87,6 +91,7 @@ function ValorC() {
         instante={instanteMapa}
         zona={zonaMapa}
         fondo={<div className="pointer-events-none absolute inset-y-0 left-0 w-[45%] bg-gradient-to-r from-background via-background/80 to-transparent" />}
+        atribucion={false}
       />
 
       <motion.div className="absolute" style={{ left: COL.x, top: 380, width: COL.w, opacity: titulo }}>
@@ -108,9 +113,8 @@ function ValorC() {
         </p>
         <p className="mt-8 text-[44px] leading-tight text-muted-foreground">por brecha de datos<br />en Latinoamérica</p>
       </motion.div>
-      <motion.div style={{ opacity: cifra }}>
-        <Fuente style={{ maxWidth: 960 }}>{FUENTE_IBM}</Fuente>
-      </motion.div>
+      {/* el rótulo va a la izquierda: la cifra y el mapa, juntos a la derecha */}
+      <Fuente esquina="abajo-derecha" lineas={[{ texto: FUENTE_IBM, opacidad: cifra }, CREDITO_MAPA]} />
       <motion.div style={{ opacity: rotulo }}>
         <Rotulo />
       </motion.div>
@@ -129,6 +133,6 @@ export const valorC: Escena = {
     "ARCO destraba la coordinación entre dependencias porque nadie cede su base ni su padrón.",
     "Cada consulta aplica por diseño la ley estatal: solo viaja por una ruta con fundamento firmado.",
     "Y genera evidencia para controles de ISO 27001, exportable con un clic.",
-    "Cero licencias, cero nube, y mitigación de riesgo frente a brechas que en Latinoamérica cuestan casi 3 millones de dólares.",
+    "Y mitigación de riesgo frente a brechas que en Latinoamérica cuestan casi 3 millones de dólares.",
   ],
 };

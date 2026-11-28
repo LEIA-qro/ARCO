@@ -8,6 +8,7 @@ vi.mock("../lib/source", () => ({ getPanelStore: () => ({ source: "mock", inject
 
 const { verifyApplicant, VerifyFailed, liberarLimiteVencido } = await import("../lib/api");
 const { getPanelState, setPanelState } = await import("../lib/panel-state");
+const { duracion } = await import("./duracion");
 
 const REQ = { folio: "SEJ-2026-3f9a1c7e5b2d", purpose_code: "SEJUVE-JUVENTUDES-2026", curp: "XXAA050312HQTXXXA1", cuenta_cea: "100200300" };
 const run = () => verifyApplicant(REQ, () => {});
@@ -35,5 +36,24 @@ describe("límite por hora (simulación)", () => {
     await run();
     expect(getPanelState().limitUntil).toBeNull();
     expect(getPanelState().quotaUsed).toBe(1);
+  });
+});
+
+describe("la espera se dice como duración", () => {
+  it("minutos y segundos, o solo segundos", () => {
+    expect(duracion((11 * 60 + 56) * 1000 + 400)).toBe("11 min 56 s");
+    expect(duracion(56_000)).toBe("56 s");
+    expect(duracion(0)).toBe("0 s");
+  });
+});
+
+describe("el Escenario no gasta la cuota", () => {
+  beforeEach(() => setPanelState({ quotaUsed: 0, limitUntil: null }));
+
+  it("con cuota: false no cuenta ni lo frena el tope", async () => {
+    setPanelState({ quotaUsed: 30 });
+    await verifyApplicant(REQ, () => {}, { cuota: false });
+    expect(getPanelState().quotaUsed).toBe(30);
+    expect(getPanelState().limitUntil).toBeNull();
   });
 });

@@ -1,44 +1,52 @@
 # Pitch de 3 minutos — ARCO (*Verificar sin copiar*)
 
 **Proyecto:** ARCO (*Arquitectura de Resguardo y Consulta Oficial*) — Equipo Overfitters, Hackathon Querétaro Digital 2026.  
+**Presentadores:** **Perea** (`0:00–1:10`: Hook, Problema, Solución) · **Pasaye** (`1:10–3:00`: Demo, Valor, Viabilidad y Cierre).  
 **Versión:** v4.0 (Final Escenario — Hook Opción A con contador en vivo + técnicas few-shot de *pitch-spetialist*: pausa Rosling, Regla de Tres de Jobs, pausa táctica en Tamper y Call-Back Circular al contador).  
 **Duración objetivo:** 2:50 – 3:00 min (~395 palabras + pausas tácticas y clics de la demo).  
 **Fuente de cifras:** [`doc/pitch-analytics.md`](pitch-analytics.md) (v3.0, 100% verificadas contra fuentes primarias).
+
+> **RECORDATORIO PRE-ENSAYO (Auditoría Documental 2026-11-27):** Este guion es el **esqueleto base** (~476 palabras habladas actualmente, ~20% por encima del presupuesto de 3:00 min). Antes de los ensayos cronometrados, **consolidar y recortar a ≤395 palabras junto con Felipe** para alinearlo beat por beat con la presentación `/pitch` (`doc/design/pitch/DISENO.md`), y afinar la mención de Arts. 12/19 vs Art. 33 + Anexo A ISO 27001.
 
 ---
 
 ## 1. Guion Completo (3:00 min — Voz + Visual en `/pitch`)
 
-### `[0:00–0:25]` Hook (Opción A — Contador en Vivo + Pausa Rosling)
+### `[0:00–0:25]` Hook — 🎙️ **Perea**
 *Visual `/pitch`: pantalla oscura, contador gigante corriendo en vivo desde `0` (`~10,274 intentos/seg`, Fortinet 2024) → corte a 1 PDF que se clona en 4 carpetas.*
-> *[2 segundos de silencio mirando el contador en pantalla]*
-> "En los cinco segundos que llevo aquí parado, en México ocurrieron **más de 50 mil intentos de ciberataque**. Y aun así, para inscribirnos a este hackathon, los cinco subimos identificación oficial, CURP y comprobante de domicilio en un PDF. Una pregunta: ¿cuántas copias de sus documentos tiene hoy el gobierno del estado? Nadie lo sabe. Y cada copia es una fuga esperando ocurrir."
+> "En el instante que llevo aquí, en México ocurrieron **más de 50 mil intentos de ciberataque**. Y aun así, para inscribirnos a este hackathon, **todos subimos documentos oficiales en un PDF**. Una pregunta: ¿cuántas copias de sus documentos **están esparcidas por ahí**? Nadie lo sabe. Y cada copia es una fuga esperando ocurrir."
 
-### `[0:25–0:50]` Problema (Regla de Tres + Giro de Unificación)
+### `[0:25–0:50]` Problema (Regla de Tres + Giro de Unificación) — 🎙️ **Perea**
 *Visual `/pitch`: `<CountUp>` **`12.6`** trámites/persona al año — Querétaro 1.er lugar nacional (INEGI ENCIG 2025) → contraste 2 columnas: **Hoy** (PDFs duplicados) vs. **ARCO** (0 copias).*
-> "Querétaro es **primer lugar nacional con ~13 trámites por persona al año**, reflejo de nuestra actividad económica. Pero hoy cada trámite pide los mismos documentos: viajan por correo y se quedan en carpetas de cuatro dependencias, operadas por equipos de TI de tres personas. Copias vulnerables, trámites lentos y miedo legal a compartir datos. **No son tres problemas: es un solo fallo de arquitectura — copiar para verificar.**"
+> "Hoy cada trámite pide los mismos documentos: viajan por correo y se quedan en carpetas de cuatro dependencias, operadas por equipos de pocas personas. Las copias vulnerables, trámites lentos y miedo legal a compartir datos. No son tres problemas: es un solo fallo de arquitectura — copiar para verificar."
 
-### `[0:50–1:10]` Solución + Analogía Instantánea
-*Visual `/pitch`: animación minimalista "Tarjeta → Terminal → Check verde `APROBADO`" (cero datos guardados).*
-> "Les presentamos **ARCO**: Arquitectura de Resguardo y Consulta Oficial. Funciona como una terminal bancaria: el comercio nunca se queda con tu cuenta, solo recibe un *'aprobado'* del banco. Con ARCO, cuando SEJUVE necesita validar que un joven tiene entre 18 y 29 años y vive en Querétaro, no pide documentos: consulta a la dependencia dueña del dato, con un fundamento legal registrado, y recibe solo un **'sí'** firmado criptográficamente. El dato nunca sale de su dueño."
+### `[0:50–1:10]` Solución (Directo al Grano — Sin Analogía Bancaria) — 🎙️ **Perea**
+*Visual `/pitch`: flujo literal limpio: `SEJUVE` → `¿18–29 años?` → `Registro Civil` → **`✓ SÍ`** · `SEJUVE` → `¿Vive en Querétaro?` → `CEA` → **`✓ SÍ`** · Pie: `Documentos copiados: 0`.*
+> "Les presentamos **ARCO**. ¿Pero qué es? ARCO es un puente que permite a las instituciones confirmar requisitos entre sí con preguntas simples de sí o no. Por ejemplo: SEJUVE confirma edad y domicilio directo con Registro Civil y CEA, sin pedir papeles, sin copias y con validez oficial."
 
-### `[1:10–2:10]` Demo en vivo (embebida en `/pitch`, clics pre-cargados)
-*Visual `/pitch`: transición al grafo vivo de 4 dependencias (cables/paquetes azul → verde → rojo) + barra superior `Documentos copiados: 0`.*
-> "Estas son cuatro dependencias corriendo en nuestras laptops, sin internet. La funcionaria de SEJUVE captura el folio… *[clic]* la consulta viaja cifrada a Registro Civil y a la CEA… *[verde]* cumple en segundos. Documentos copiados: **cero**.
+### `[1:10–2:10]` Demo en vivo (`consulta-g`: «Demo · Entrar y verificar», `54.8 s` en `/pitch`) — 🎙️ **Pasaye**
+*Visual `/pitch`: pantalla real del producto de corrido — Login con código 2FA (`7.5 s`) → `/panel/verificar/` (captura + dos `✓ Sí` de Registro Civil y CEA) → intento a Secretaría de Finanzas **Bloqueado** → corte a `/mis-datos/` (portal ciudadano con las 3 consultas).*
+> "Cada usuario entra con un perfil específico para que solo vea y consulte lo que le corresponde.
 >
-> Ahora, un funcionario curioso intenta preguntarle a Finanzas si esta persona debe el refrendo vehicular… *[clic → rojo]* **Bloqueado**: SEJUVE no tiene fundamento legal para esa consulta, ningún dato salió de Finanzas y el intento quedó registrado en ambas bitácoras.
+> En segundos se valida el trámite sin guardar documentos: no hay nada que robar porque el dato nunca se quedó aquí.
 >
-> ¿Y si alguien intenta borrar ese registro? *[clic]* La cadena se rompe, la bitácora de la otra dependencia no coincide y lo detectamos al instante." *[pausa táctica de 1.5 s para que el jurado lea la alerta roja]*
+> ¿Y si una cuenta comprometida o un error intenta consultar algo fuera de sus facultades? ARCO lo frena antes de que salga un solo dato y deja evidencia en ambas instituciones.
+>
+> Finalmente, cualquier ciudadano puede entrar a ver quién consultó su información y denunciar cualquier abuso al instante."
 
-### `[2:10–2:35]` Valor Legal, Operativo y Económico
+### `[2:10–2:35]` Valor Legal, Operativo y Económico — 🎙️ **Pasaye**
 *Visual `/pitch`: tarjetas cinéticas **`USD $2.76M`** brecha LATAM · **`258 días`** (IBM 2024) · **`60%`** factor humano (DBIR 2025) → clic en botón `evidencia.zip`.*
-> "ARCO destraba la coordinación entre dependencias porque nadie cede su base ni su padrón. Cada consulta aplica por diseño los artículos 19 y 33 de la ley estatal y genera evidencia para ISO 27001 exportable con un clic, reduciendo semanas de auditoría a segundos. Y en presupuesto, es contención pura de gasto: cero licencias, cero nube, menos almacenamiento duplicado y mitigación de riesgo frente a brechas que en Latinoamérica promedian **~3 millones de dólares**."
+> "ARCO destraba la coordinación entre dependencias porque nadie cede su base. Cumple la ley estatal por diseño y exporta evidencia ISO 27001 en un clic. Y en presupuesto, es contención pura de gasto: menos almacenamiento duplicado y mitigación de riesgo frente a brechas que en Latinoamérica cuestan en promedio **casi 3 millones de dólares por cada incidente de filtración**."
 
-### `[2:35–3:00]` Viabilidad + Call-Back Circular al Contador
-*Visual `/pitch`: **`1 de cada 5 queretanos`** (~504 mil jóvenes 18–29, Censo 2020) + badge **X-Road** (`>1,345` años laborales/año) → regreso al **contador vivo** (`~1.85M intentos`) → logo **ARCO: Verificar sin copiar**.*
-> "Corre como software libre en un conector ligero de solo lectura dentro del Centro de Datos que el estado ya paga, encima de sus sistemas actuales y sin reescribir nada. Proponemos un piloto de 90 días entre SEJUVE, Registro Civil y CEA en un solo programa —con alcance potencial a **~1 de cada 5 queretanos**— para medir ahorro real en horas-hombre y cero copias.
+### `[2:35–3:00]` Viabilidad + Call-Back Circular al Contador — 🎙️ **Pasaye**
+*Visual `/pitch`: 3 puntos clave de viabilidad en pantalla:*
+- **Modelo probado:** Ya opera a escala nacional en países como Estonia (`X-Road`, `>1,345` años laborales ahorrados/año).
+- **Cero disrupción:** No reemplaza los sistemas actuales del estado; se conecta encima de ellos.
+- **Totalmente modular:** Cada institución se suma trámite por trámite sin detener su operación.
+*→ Regreso al **contador vivo** (`~1.85M intentos`) → logo **ARCO: Verificar sin copiar**.*
+> "Y es viable: ya opera en Estonia, corre sobre los sistemas actuales y es modular.
 >
-> En los tres minutos de este pitch ocurrieron **casi 2 millones de intentos de ciberataque** en México. Con ARCO, si intentan robar las copias de los queretanos… **no van a encontrar nada.** **ARCO: verificar sin copiar.** Somos Overfitters."
+> En los tres minutos de este pitch ocurrieron **casi 2 millones de intentos de ciberataque** en México. Con ARCO, si intentan robar las copias de los queretanos… **no van a encontrar nada.** **ARCO: verificar sin copiar.**"
 
 ---
 

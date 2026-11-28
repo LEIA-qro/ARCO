@@ -9,12 +9,13 @@ from data import cuentas
 from node.app import create_local_app
 
 
-def test_accounts_log_in_with_their_role(arco):
+def test_accounts_log_in_with_their_role(arco, captcha_exempt):
     target, skipped = cuentas.provision("sejuve")
     saved = json.loads(target.read_text(encoding="utf-8"))
     assert skipped == [] and set(saved) == set(cuentas.ACCOUNTS)
     assert all(set(v) == {"username", "password", "totp_secret"} for v in saved.values())
-    client = TestClient(create_local_app("sejuve", arco["nodes"]["sejuve"]))
+    app = create_local_app("sejuve", arco["nodes"]["sejuve"])
+    client = TestClient(app, headers=captcha_exempt(app))  # login by program, like attacks/ (#91)
     for key, creds in saved.items():
         body = {"username": creds["username"], "password": creds["password"],
                 "totp": pyotp.TOTP(creds["totp_secret"]).now()}

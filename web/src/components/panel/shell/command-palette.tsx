@@ -2,7 +2,7 @@
 /**
  * ⌘K: las vistas del rol (las de su menú y, en demo, las del grupo Demo), saltar a una transacción
  * o a un folio si el rol tiene dónde verlos, y las escenas de simulación solo en el escenario y en
- * Ataques.
+ * Ataques. En Ataques no salen las de la operadora (CEA no responde, límite…): solo "Restablecer".
  */
 import { defaultFilter } from "cmdk";
 import { usePathname, useRouter } from "next/navigation";
@@ -44,7 +44,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   const isFolio = /^[A-Z]{3}-\d{4}-/.test(folio);
   // dónde se ve una transacción: la bitácora (DPO, Ciberseguridad) o los eventos (Admin)
   const txHref = tiene("/panel/bitacora") ? `/panel/bitacora?q=${hex}` : tiene("/panel/eventos") ? `/panel/eventos?tx=${hex}` : null;
-  const escenas = CON_ESCENAS.has(pathname) && getPanelStore().source === "mock";
+  const escenas = CON_ESCENAS.has(pathname) && getPanelStore().source === "mock" ? SCENES.filter((sc) => pathname !== "/panel/ataques" || !sc.operador) : [];
   const busca = ["Vistas", txHref && "transacciones", tiene("/panel/tramites") && "folios"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1");
 
   return (
@@ -86,9 +86,9 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               ))}
             </CommandGroup>
           )}
-          {escenas && (
+          {escenas.length > 0 && (
             <CommandGroup heading="Escenas">
-              {SCENES.map((sc) => (
+              {escenas.map((sc) => (
                 <CommandItem
                   key={sc.id}
                   value={`Escena ${sc.label}`}

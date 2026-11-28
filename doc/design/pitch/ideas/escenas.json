@@ -8,9 +8,9 @@
       "opciones": [
         {
           "id": "gancho-a",
-          "nombre": "Contador y PDF clonado",
+          "nombre": "Contador",
           "tipo": "datos",
-          "se_ve": "Negro con un número gigante que corre desde 0 y su fuente debajo; después un PDF con tres pestañas que se copia en cuatro carpetas y deja un «¿?».",
+          "se_ve": "Negro con un número gigante que corre desde 0 a 10,274 por segundo y su fuente; a los 5 s se fija debajo «51,370 cada 5 segundos», en azul, y el número sigue.",
           "pasa": [
             "Con el primer clic arranca el contador; el presentador calla 2 s mirándolo",
             "A los 5 s se fija una marca chica «5 s · 51,2xx» y el número sigue",
@@ -21,8 +21,17 @@
           "pieza_real": "nueva (contador de reloj propio; count-up de web/src/components/motion como base)",
           "costo": "bajo",
           "riesgo": "Hay que usar el reloj del primer clic, no el de la página; sin marca de 5 s la frase no cuadra.",
-          "equipos": [1, 2, 3, 5],
-          "elegida_por": [1, 3, 5],
+          "equipos": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "elegida_por": [
+            1,
+            3,
+            5
+          ],
           "recomendada": true
         },
         {
@@ -39,8 +48,14 @@
           "pieza_real": "Diorama de web/src/components/acceso/mapa/mapa.tsx (hoy sin exportar)",
           "costo": "alto",
           "riesgo": "El zoom de estado a zona (27×) hoy se traba; a escala de estado las sedes son un solo punto.",
-          "equipos": [2, 4],
-          "elegida_por": [2, 4],
+          "equipos": [
+            2,
+            4
+          ],
+          "elegida_por": [
+            2,
+            4
+          ],
           "recomendada": false
         },
         {
@@ -55,7 +70,9 @@
           "pieza_real": "login /acceso/ con su mapa (web/src/components/acceso/)",
           "costo": "bajo",
           "riesgo": "Enseña la marca antes de que la voz diga ARCO y el formulario no dice nada.",
-          "equipos": [2],
+          "equipos": [
+            2
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -71,7 +88,10 @@
           "pieza_real": "nueva",
           "costo": "bajo",
           "riesgo": "No deja un total que regrese en el cierre; el bucle no aguanta un silencio largo.",
-          "equipos": [3, 5],
+          "equipos": [
+            3,
+            5
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -87,7 +107,9 @@
           "pieza_real": "nueva",
           "costo": "bajo",
           "riesgo": "El mono se lee peor desde el fondo que la cifra gigante.",
-          "equipos": [5],
+          "equipos": [
+            5
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -103,7 +125,11 @@
           "pieza_real": "flickering-grid de web/src/components/magic",
           "costo": "bajo",
           "riesgo": "Deja de leerse a los ~40 s y sobre un mapa geolocaliza intentos que no son de Querétaro.",
-          "equipos": [1, 3, 4],
+          "equipos": [
+            1,
+            3,
+            4
+          ],
           "elegida_por": [],
           "recomendada": false
         }
@@ -136,8 +162,16 @@
           "pieza_real": "nueva sobre count-up y kinetic-text de web/src/components/motion",
           "costo": "bajo",
           "riesgo": "CountUp hoy redondea a entero y pintaría «13»; necesita decimales.",
-          "equipos": [1, 2, 5],
-          "elegida_por": [1, 2, 5],
+          "equipos": [
+            1,
+            2,
+            5
+          ],
+          "elegida_por": [
+            1,
+            2,
+            5
+          ],
           "recomendada": true
         },
         {
@@ -154,8 +188,12 @@
           "pieza_real": "nueva",
           "costo": "medio",
           "riesgo": "El 9.5 nacional no está verificado; sin él no hay comparación.",
-          "equipos": [3],
-          "elegida_por": [3],
+          "equipos": [
+            3
+          ],
+          "elegida_por": [
+            3
+          ],
           "recomendada": false
         },
         {
@@ -172,8 +210,12 @@
           "pieza_real": "Diorama de web/src/components/acceso/mapa/mapa.tsx",
           "costo": "alto",
           "riesgo": "Depende del zoom de 27× que hoy se traba.",
-          "equipos": [4],
-          "elegida_por": [4],
+          "equipos": [
+            4
+          ],
+          "elegida_por": [
+            4
+          ],
           "recomendada": false
         },
         {
@@ -188,7 +230,11 @@
           "pieza_real": "contraste.tsx de la rama cs/landing-5 (web/src/components/inicio/)",
           "costo": "medio",
           "riesgo": "Gasta aquí la pieza que el cierre puede necesitar y adelanta ARCO antes de nombrarlo.",
-          "equipos": [1, 2, 3],
+          "equipos": [
+            1,
+            2,
+            3
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -204,7 +250,12 @@
           "pieza_real": "nueva",
           "costo": "medio",
           "riesgo": "No hay 32 valores verificados y cinco números no se leen a 10 m.",
-          "equipos": [1, 2, 4, 5],
+          "equipos": [
+            1,
+            2,
+            4,
+            5
+          ],
           "elegida_por": [],
           "recomendada": false
         }
@@ -218,27 +269,131 @@
       ]
     },
     {
+      "id": "que-es",
+      "titulo": "Qué es ARCO",
+      "ventana_guion": "0:50–1:10",
+      "voz": "Les presentamos ARCO: Arquitectura de Resguardo y Consulta Oficial. Funciona como una terminal bancaria: el comercio nunca se queda con tu cuenta, solo recibe un 'aprobado' del banco.",
+      "opciones": [
+        {
+          "id": "que-es-a",
+          "nombre": "Copiar o verificar",
+          "tipo": "hibrida",
+          "se_ve": "Dos dependencias y un expediente. Hoy: el expediente se copia y las copias se juntan en SEJUVE. Con ARCO: las copias se van, el expediente no se mueve, sale una pregunta y vuelve un sí firmado. Arriba, «Copiar» se tacha y queda «Verificar».",
+          "pasa": [
+            "SEJUVE, Registro Civil y un expediente",
+            "Cinco copias viajan y se apilan en SEJUVE",
+            "Las copias se van; «Copiar» tachado, «Verificar»",
+            "Sale la pregunta de edad hacia el expediente",
+            "Vuelve el sí firmado; el expediente sigue en su lugar"
+          ],
+          "pieza_real": "nueva (idea del contraste de cs/landing-5, inicio/contraste.tsx)",
+          "costo": "bajo",
+          "riesgo": "Repite la imagen de las copias del momento «problema»; si el problema ya las mostró, aquí sobra la primera mitad.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "que-es-b",
+          "nombre": "Anatomía de una consulta",
+          "tipo": "datos",
+          "se_ve": "Una sola consulta despiezada sobre un hilo vertical: la pregunta de sí o no con su finalidad, la política firmada que la autoriza, el sí firmado y el registro en las dos bitácoras. Solo tipografía.",
+          "pasa": [
+            "La pregunta y su finalidad",
+            "La política firmada y su fundamento",
+            "El sí, firmado con Ed25519",
+            "La misma transacción en las bitácoras de SEJUVE y de Registro Civil"
+          ],
+          "pieza_real": "nueva (datos de config/global_config.yaml)",
+          "costo": "bajo",
+          "riesgo": "Es la que más texto lleva; cuatro clics en 20 s obligan a ir rápido.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "que-es-c",
+          "nombre": "El conector",
+          "tipo": "hibrida",
+          "se_ve": "Un plano: Registro Civil es un recinto con su sistema y sus expedientes dentro; el conector de ARCO se monta sobre la frontera y lee el sistema (solo lectura). Entra una pregunta de SEJUVE, sale un sí firmado; los expedientes no cruzan. Dos vueltas: la edad con Registro Civil y la residencia con CEA.",
+          "pasa": [
+            "El recinto de Registro Civil con sus expedientes",
+            "El conector cae sobre la frontera y se conecta al sistema: solo lectura",
+            "SEJUVE pregunta; el conector lee un renglón",
+            "Sale el sí firmado",
+            "Lo mismo con CEA: «¿Vive en Querétaro?» y su sí. Pie: «Documentos copiados 0»"
+          ],
+          "pieza_real": "nueva",
+          "costo": "medio",
+          "riesgo": "Es la más técnica: explica dónde vive ARCO, no por qué importa.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "que-es-d",
+          "nombre": "Como una terminal bancaria",
+          "tipo": "datos",
+          "se_ve": "La analogía en dos renglones tipográficos con la misma geometría: arriba, en gris, Comercio y Banco (vuelve «aprobado», tu cuenta se queda); abajo, SEJUVE y Registro Civil (vuelve un sí firmado, tu acta se queda). Sin tarjetas ni terminales dibujadas.",
+          "pasa": [
+            "Comercio pregunta al Banco y recibe «aprobado»; la cuenta se queda",
+            "Debajo entran SEJUVE y Registro Civil",
+            "La pregunta va, el sí firmado vuelve; el acta se queda"
+          ],
+          "pieza_real": "nueva",
+          "costo": "bajo",
+          "riesgo": "Sigue siendo una analogía: dice a qué se parece ARCO más que qué es.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "que-es-e",
+          "nombre": "Del expediente sale un sí",
+          "tipo": "hibrida",
+          "se_ve": "Acercamiento al dato: a la izquierda un acta de prueba completa en Registro Civil; llega la pregunta de SEJUVE, se ilumina un solo renglón (la fecha de nacimiento), el resto se apaga y lo único que cruza es un «Sí» enorme, firmado.",
+          "pasa": [
+            "El expediente entero, en su dueño",
+            "Llega la pregunta; se lee un renglón y lo demás se apaga",
+            "Cruza una sola palabra: sí, firmado"
+          ],
+          "pieza_real": "nueva (CURP de DATOS_PRUEBA)",
+          "costo": "bajo",
+          "riesgo": "Muestra un acta de prueba en pantalla: lleva el rótulo de simulación y datos que empiezan con XX.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        }
+      ],
+      "porque": "Felipe pidió una explicación de qué es ARCO en sí, antes del login y de la demo, separada de la solución en uso.",
+      "choques": []
+    },
+    {
       "id": "solucion",
-      "titulo": "Solución",
+      "titulo": "Solución: entrar a ARCO",
       "ventana_guion": "0:50–1:10",
       "voz": "Funciona como una terminal bancaria: el comercio nunca se queda con tu cuenta, solo recibe un 'aprobado' del banco.",
       "opciones": [
         {
           "id": "solucion-a",
-          "nombre": "Terminal que da el Sí",
-          "tipo": "hibrida",
-          "se_ve": "Lockup ARCO; una tarjeta sin marca entra a una terminal que muestra «aprobado»; la pantalla de la terminal se vuelve el comprobante real con un «Sí» verde gigante.",
+          "nombre": "El login real que entra solo",
+          "tipo": "ui",
+          "se_ve": "La pantalla de acceso real de ARCO de principio a fin, con la proporción del producto (mapa 2/3, panel 1/3, sin CAPTCHA): el cursor escribe una cuenta de prueba de SEJUVE, da clic en «Continuar», entra el código y queda «Verificando…» mientras el mapa muestra a SEJUVE preguntar a Registro Civil y a CEA y recibir los dos sí en verde.",
           "pasa": [
-            "Entra el lockup ARCO sin redibujar",
-            "La tarjeta entra a la terminal y sale «aprobado» en marino",
-            "La pantalla de la terminal se convierte en el comprobante «Sí» con su sello",
-            "El «Sí» se encoge y pasa a la siguiente escena"
+            "Plano completo: el login vacío y el mapa que baja del estado a la capital",
+            "La cámara se acerca al formulario; el cursor escribe usuario y contraseña y se queda sobre «Continuar»",
+            "Clic en «Continuar»: paso del código, seis dígitos y «Verificando…»; plano completo y el mapa corre las dos consultas firmadas"
           ],
-          "pieza_real": "comprobante.tsx de cs/landing-3 (arco-wt/l3/web/src/components/inicio/comprobante.tsx), cherry-pick del archivo",
+          "pieza_real": "FormularioAcceso (web/src/components/acceso/formulario.tsx) y el Diorama vía MapaPitch, en escenas/acceso-real.tsx",
           "costo": "bajo",
-          "riesgo": "Traer el archivo, no la rama: las ramas de landing borran 87 archivos de main.",
-          "equipos": [1, 5],
-          "elegida_por": [1],
+          "riesgo": "El layout de la página se replica (no se monta PantallaAcceso): si cambia acceso/pantalla.tsx hay que volver a comparar.",
+          "equipos": [
+            1,
+            5
+          ],
+          "elegida_por": [
+            1
+          ],
           "recomendada": true
         },
         {
@@ -255,8 +410,15 @@
           "pieza_real": "nueva (diagrama SVG)",
           "costo": "medio",
           "riesgo": "",
-          "equipos": [2, 3, 5],
-          "elegida_por": [3, 5],
+          "equipos": [
+            2,
+            3,
+            5
+          ],
+          "elegida_por": [
+            3,
+            5
+          ],
           "recomendada": false
         },
         {
@@ -273,8 +435,14 @@
           "pieza_real": "FiguraConsulta de cs/landing-1 (arco-wt/l1/web/src/components/inicio/figura/index.tsx, tiempo.ts)",
           "costo": "bajo",
           "riesgo": "Usa otra CURP de prueba que el seed; hay que unificarla y pasar t como prop.",
-          "equipos": [1, 2, 3],
-          "elegida_por": [1],
+          "equipos": [
+            1,
+            2,
+            3
+          ],
+          "elegida_por": [
+            1
+          ],
           "recomendada": false
         },
         {
@@ -291,8 +459,14 @@
           "pieza_real": "Diorama de web/src/components/acceso/mapa/mapa.tsx",
           "costo": "medio",
           "riesgo": "El sello real mide unos 11 px; necesita rótulo encima. La analogía queda solo en voz.",
-          "equipos": [2, 4],
-          "elegida_por": [2, 4],
+          "equipos": [
+            2,
+            4
+          ],
+          "elegida_por": [
+            2,
+            4
+          ],
           "recomendada": false
         },
         {
@@ -307,7 +481,10 @@
           "pieza_real": "nueva",
           "costo": "medio",
           "riesgo": "Dos ideas en una pantalla; se lee más lento.",
-          "equipos": [1, 5],
+          "equipos": [
+            1,
+            5
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -323,7 +500,9 @@
           "pieza_real": "doc/brand/final/arco-lockup.svg",
           "costo": "bajo",
           "riesgo": "Pierde la metáfora que entiende Finanzas; solo sirve como recorte de emergencia (−8 a −10 s).",
-          "equipos": [3],
+          "equipos": [
+            3
+          ],
           "elegida_por": [],
           "recomendada": false
         }
@@ -338,8 +517,8 @@
     },
     {
       "id": "consulta",
-      "titulo": "Demo 1: consulta legítima",
-      "ventana_guion": "1:10–1:32",
+      "titulo": "Demo",
+      "ventana_guion": "1:10–2:10",
       "voz": "La funcionaria de SEJUVE captura el folio… la consulta viaja cifrada a Registro Civil y a la CEA… cumple en segundos. Documentos copiados: cero.",
       "opciones": [
         {
@@ -357,8 +536,18 @@
           "pieza_real": "VerifyForm/VerifyResult de web/src/components/panel/verificar/verify-view.tsx con controlador guionado; Diorama de acceso/mapa/mapa.tsx; KpiStrip de panel/red/kpi-strip.tsx; motor de panel/demo/demo-stage.tsx",
           "costo": "medio",
           "riesgo": "Hay que neutralizar usePanelState y la fuente hub; el Sheet del comprobante sale fuera del lienzo.",
-          "equipos": [1, 2, 3, 5],
-          "elegida_por": [1, 2, 3, 5],
+          "equipos": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "elegida_por": [
+            1,
+            2,
+            3,
+            5
+          ],
           "recomendada": true
         },
         {
@@ -376,8 +565,12 @@
           "pieza_real": "VerifyForm/VerifyResult de panel/verificar/verify-view.tsx sobre Diorama de acceso/mapa/mapa.tsx; cursor nuevo",
           "costo": "alto",
           "riesgo": "Interpolar la matriz de la placa es caro; plan B: un letrero que crece desde el poste.",
-          "equipos": [4],
-          "elegida_por": [4],
+          "equipos": [
+            4
+          ],
+          "elegida_por": [
+            4
+          ],
           "recomendada": false
         },
         {
@@ -393,7 +586,11 @@
           "pieza_real": "web/src/components/panel/verificar/verify-view.tsx",
           "costo": "bajo",
           "riesgo": "No se ve que la pregunta viaja; hay que narrarlo.",
-          "equipos": [2, 3, 5],
+          "equipos": [
+            2,
+            3,
+            5
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -409,7 +606,9 @@
           "pieza_real": "Diorama de acceso/mapa/mapa.tsx + piezas de verify-view.tsx",
           "costo": "medio",
           "riesgo": "El formulario chico no se lee desde el fondo.",
-          "equipos": [1],
+          "equipos": [
+            1
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -425,7 +624,9 @@
           "pieza_real": "web/src/components/panel/verificar/verify-view.tsx",
           "costo": "bajo",
           "riesgo": "Mucho texto para la sala; mejor como frase del Q&A.",
-          "equipos": [2],
+          "equipos": [
+            2
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -441,7 +642,30 @@
           "pieza_real": "web/src/components/panel/partitura/partitura.tsx",
           "costo": "alto",
           "riesgo": "Corre con Date.now() y no retrocede; se lee como gráfica técnica.",
-          "equipos": [1, 3, 5],
+          "equipos": [
+            1,
+            3,
+            5
+          ],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "consulta-g",
+          "nombre": "Demo · Entrar y verificar",
+          "tipo": "ui",
+          "se_ve": "Una sola escena con las pantallas reales: el login (breve), /panel/verificar/ a pantalla completa con su shell y la sesión de la operadora de SEJUVE, y al final /mis-datos/. La cámara se acerca a donde pasa algo.",
+          "pasa": [
+            "Login real, rápido: usuario, contraseña, código, y se disuelve en el panel",
+            "Ya dentro: colapsa la barra lateral y captura folio, CURP y cuenta",
+            "Clic en «Verificar»: llegan los dos sí firmados (Registro Civil y CEA)",
+            "Consulta a la Secretaría de Finanzas fuera del trámite: bloqueada por política",
+            "Corte a /mis-datos/: la persona ve las tres consultas, dos atendidas y una bloqueada"
+          ],
+          "pieza_real": "LoginReal de pitch/escenas/acceso-real.tsx (FormularioAcceso y el mapa del acceso); PanelShell de panel/shell/panel-shell.tsx y VerifyWorkbench de panel/verificar/verify-view.tsx; marco de /mis-datos y TusConsultas de mis-datos/tus-consultas.tsx, montados con el arnés de pitch/escenas/panel-real/",
+          "costo": "medio",
+          "riesgo": "La página real no pregunta a Finanzas: el intento es una tercera fila del resultado real, puesta por el guion. Necesita una ventana de 1280 px o más de ancho.",
+          "equipos": [],
           "elegida_por": [],
           "recomendada": false
         }
@@ -474,8 +698,18 @@
           "pieza_real": "AttackPane de web/src/components/panel/demo/demo-stage.tsx (exportarlo) + Cerca de acceso/mapa/marcas.tsx en el Diorama",
           "costo": "bajo",
           "riesgo": "El AttackPane dice «predial» y «Finanzas no la contestó»; hay que cambiar ambos textos.",
-          "equipos": [1, 2, 3, 5],
-          "elegida_por": [1, 2, 3, 5],
+          "equipos": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "elegida_por": [
+            1,
+            2,
+            3,
+            5
+          ],
           "recomendada": true
         },
         {
@@ -492,8 +726,13 @@
           "pieza_real": "Cerca de web/src/components/acceso/mapa/marcas.tsx en el Diorama; opcional una fila de TxList",
           "costo": "bajo",
           "riesgo": "Sin panel, «quedó en ambas bitácoras» no se ve en pantalla.",
-          "equipos": [2, 4],
-          "elegida_por": [4],
+          "equipos": [
+            2,
+            4
+          ],
+          "elegida_por": [
+            4
+          ],
           "recomendada": false
         },
         {
@@ -508,7 +747,9 @@
           "pieza_real": "Bloqueo de la rama cs/landing-5",
           "costo": "medio",
           "riesgo": "Nombra el quórum 2 de 3 y abre la pregunta del custodio, que no co-firma.",
-          "equipos": [2],
+          "equipos": [
+            2
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -524,7 +765,10 @@
           "pieza_real": "TusConsultas de web/src/components/mis-datos/tus-consultas.tsx",
           "costo": "bajo",
           "riesgo": "Cuesta unos 6 s y trae el rótulo «el servicio real aún no está conectado»; mejor para el Q&A.",
-          "equipos": [2, 5],
+          "equipos": [
+            2,
+            5
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -540,7 +784,11 @@
           "pieza_real": "/panel/verificar?estado=politica (verify-view.tsx)",
           "costo": "bajo",
           "riesgo": "Falso para esta escena: bloquea a CEA y dice «bloqueado en SEJUVE, no salió ninguna pregunta».",
-          "equipos": [1, 2, 4],
+          "equipos": [
+            1,
+            2,
+            4
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -556,7 +804,9 @@
           "pieza_real": "nueva sobre el Diorama",
           "costo": "medio",
           "riesgo": "El candado ya significa «cifrado»; se confunde.",
-          "equipos": [4],
+          "equipos": [
+            4
+          ],
           "elegida_por": [],
           "recomendada": false
         }
@@ -567,107 +817,6 @@
         "La consulta sí llega a Finanzas con la CURP cifrada y Finanzas la rechaza: la cerca va en su frontera; voz «Finanzas la rechazó».",
         "Desde el panel normal la consulta ni sale; llega solo con cliente alterado: «aunque alguien manipule el sistema de SEJUVE…».",
         "La bitácora no guarda el valor del sí/no: ninguna fila visible lleva «sí»."
-      ]
-    },
-    {
-      "id": "tamper",
-      "titulo": "Demo 3: borrado detectado",
-      "ventana_guion": "1:46–2:10",
-      "voz": "¿Y si alguien intenta borrar ese registro? La cadena se rompe, la bitácora de la otra dependencia no coincide y lo detectamos al instante.",
-      "opciones": [
-        {
-          "id": "tamper-a",
-          "nombre": "Cinta de integridad real",
-          "tipo": "ui",
-          "se_ve": "La cinta de eslabones de la bitácora de SEJUVE; se borra el del rechazo, aparece «Ruptura en seq N» y debajo la conciliación «Finanzas sí la tiene».",
-          "pasa": [
-            "Clic: se borra la entrada del rechazo; la fila se colapsa",
-            "El cursor oprime «Verificar cadena» y corre el barrido",
-            "Un eslabón se parte y sale «Ruptura en seq N» grande",
-            "Paneo a la conciliación: «Finanzas · ya no la tiene SEJUVE»",
-            "Pausa de 1.5 s sin movimiento"
-          ],
-          "pieza_real": "IntegrityPanel y ChainRibbon de web/src/components/panel/integridad/integrity.tsx; tamperDelete y verifyChain de panel/lib/ledger.ts; StageIntegrity de demo-stage.tsx",
-          "costo": "bajo",
-          "riesgo": "Si se borra la última entrada lo detecta el testigo, no la cadena; inyectar una consulta después.",
-          "equipos": [1, 2, 3, 5],
-          "elegida_por": [1, 2, 3, 5],
-          "recomendada": true
-        },
-        {
-          "id": "tamper-b",
-          "nombre": "Dos cadenas con hilos",
-          "tipo": "ui",
-          "se_ve": "Dos cintas paralelas, SEJUVE y Finanzas, unidas por hilos finos de tx_id; al borrar un eslabón su hilo queda colgando.",
-          "pasa": [
-            "Aparecen las dos cintas unidas por hilos",
-            "Se borra el eslabón del intento bloqueado",
-            "El barrido parte la cadena de SEJUVE",
-            "Del lado de Finanzas queda «1 entrada sin pareja»"
-          ],
-          "pieza_real": "dos ChainRibbon de panel/integridad/integrity.tsx más hilos nuevos (en plano continuo, como «subsuelo» bajo el mapa)",
-          "costo": "medio",
-          "riesgo": "Componente nuevo; es la mejor lectura de «la otra no coincide» pero deja de ser port puro.",
-          "equipos": [1, 2, 4, 5],
-          "elegida_por": [4],
-          "recomendada": false
-        },
-        {
-          "id": "tamper-c",
-          "nombre": "Terminal con el borrado",
-          "tipo": "ui",
-          "se_ve": "Una terminal que teclea «DELETE FROM audit WHERE seq = 23;» y después la verificación en verde que cambia a BREAK con su razón.",
-          "pasa": [
-            "La terminal teclea el borrado",
-            "Corre la verificación",
-            "Sale BREAK con el número de seq"
-          ],
-          "pieza_real": "components/magic/terminal; verify.py del backend",
-          "costo": "bajo",
-          "riesgo": "Texto mono chico; se lee mal desde el fondo. Mejor para la pregunta de Suárez.",
-          "equipos": [1, 2],
-          "elegida_por": [],
-          "recomendada": false
-        },
-        {
-          "id": "tamper-d",
-          "nombre": "Alterar en vez de borrar",
-          "tipo": "ui",
-          "se_ve": "La pieza Cadena de landing-5: «Alterar seq 5: deny → allow» y luego «ROTA en seq 5».",
-          "pasa": [
-            "Se cambia el bloqueo por permitido",
-            "La cadena marca la ruptura"
-          ],
-          "pieza_real": "Cadena de la rama cs/landing-5",
-          "costo": "medio",
-          "riesgo": "No tiene conciliación y su firma es relleno sintético; no muestra «la otra no coincide».",
-          "equipos": [2],
-          "elegida_por": [],
-          "recomendada": false
-        },
-        {
-          "id": "tamper-e",
-          "nombre": "Mapa de canto",
-          "tipo": "mundo",
-          "se_ve": "El mapa se inclina de canto y sus capas se ven como estratos de la bitácora.",
-          "pasa": [
-            "La placa gira hasta quedar de canto",
-            "Un estrato se rompe"
-          ],
-          "pieza_real": "Diorama de acceso/mapa/mapa.tsx (placa.tsx)",
-          "costo": "alto",
-          "riesgo": "Frágil y caro; difícil de leer.",
-          "equipos": [4],
-          "elegida_por": [],
-          "recomendada": false
-        }
-      ],
-      "porque": "Ya existe, calcula SHA-256 de verdad y sus textos coinciden frase por frase con la voz; solo falta la consulta de fondo.",
-      "choques": [
-        "La demo borra la cabeza de la cadena: inyectar una consulta normal después del ataque para que la cadena se rompa de verdad.",
-        "«Lo detectamos al instante» → «en cuanto se verifica, lo detectamos»; no hay verificación periódica.",
-        "La conciliación solo existe en mock (reconcile() devuelve [] con el hub): es otra razón para guionar.",
-        "Reservar el rojo para el bloqueo: la ruptura como grieta blanca o marino (propuesta del equipo 4)."
       ]
     },
     {
@@ -690,25 +839,39 @@
           "pieza_real": "EvidencePanel de web/src/components/panel/evidencia/evidence.tsx (FILES, useEvidence().press, panel/lib/zip.ts)",
           "costo": "bajo",
           "riesgo": "No llamar a download(); el paquete trae 8 de 9 archivos y se dice así.",
-          "equipos": [1, 2, 3, 5],
-          "elegida_por": [2, 3, 5],
+          "equipos": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "elegida_por": [
+            2,
+            3,
+            5
+          ],
           "recomendada": true
         },
         {
           "id": "valor-b",
-          "nombre": "Tres tarjetas del guion",
+          "nombre": "La cifra sola",
           "tipo": "datos",
           "se_ve": "USD 2.76 M dominante y, tenues debajo, «258 días · global» y «60 % factor humano · global».",
           "pasa": [
-            "Chip «0 licencias · 0 nube»",
             "Count-up a USD 2.76 M con su fuente",
             "Entran tenues las dos tarjetas globales"
           ],
           "pieza_real": "nueva sobre count-up de web/src/components/motion",
           "costo": "bajo",
           "riesgo": "258 días y 60 % no se dicen y son globales; junto al dato de Latinoamérica confunden.",
-          "equipos": [1, 3, 5],
-          "elegida_por": [1],
+          "equipos": [
+            1,
+            3,
+            5
+          ],
+          "elegida_por": [
+            1
+          ],
           "recomendada": false
         },
         {
@@ -725,8 +888,12 @@
           "pieza_real": "EvidencePanel recortado (evidence.tsx) sobre el Diorama",
           "costo": "medio",
           "riesgo": "No muestra el clic real; depende del plano continuo.",
-          "equipos": [4],
-          "elegida_por": [4],
+          "equipos": [
+            4
+          ],
+          "elegida_por": [
+            4
+          ],
           "recomendada": false
         },
         {
@@ -742,7 +909,10 @@
           "pieza_real": "FILES de panel/evidencia/evidence.tsx + animación nueva",
           "costo": "medio",
           "riesgo": "Nueve fichas son mucho texto para 25 s.",
-          "equipos": [2, 3],
+          "equipos": [
+            2,
+            3
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -758,15 +928,18 @@
           "pieza_real": "nueva",
           "costo": "medio",
           "riesgo": "Es ilustración: no prueba que el panel exista.",
-          "equipos": [1, 4],
+          "equipos": [
+            1,
+            4
+          ],
           "elegida_por": [],
           "recomendada": false
         },
         {
           "id": "valor-f",
-          "nombre": "2.76 M frente a 0 licencias",
+          "nombre": "2.76 M frente a 0 copias",
           "tipo": "datos",
-          "se_ve": "Una balanza o dos columnas: «USD 2.76 M» de un lado y «0 licencias» del otro.",
+          "se_ve": "Una balanza o dos columnas: «USD 2.76 M» de un lado y «0 copias» del otro.",
           "pasa": [
             "Entran las dos cifras",
             "La balanza se inclina"
@@ -774,7 +947,61 @@
           "pieza_real": "nueva",
           "costo": "bajo",
           "riesgo": "Se lee «ahorramos 2.76 M», que la regla de higiene prohíbe.",
-          "equipos": [1, 5],
+          "equipos": [
+            1,
+            5
+          ],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "valor-g",
+          "nombre": "La superficie se encoge",
+          "tipo": "datos",
+          "se_ve": "Una franja de tinta cubre las cuatro dependencias que guardan el expediente; se retira una a una hasta quedar sobre la dueña, y entra «USD 2.76 M» por brecha.",
+          "pasa": [
+            "Hoy: la franja cubre las cuatro",
+            "Con ARCO se retira hasta la dueña",
+            "Entra la cifra con su fuente"
+          ],
+          "pieza_real": "nueva",
+          "costo": "bajo",
+          "riesgo": "La cifra llega al final: si el presentador se adelanta, la franja queda sin número.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "valor-h",
+          "nombre": "La cifra y lo que cuelga",
+          "tipo": "datos",
+          "se_ve": "«USD 2.76 M» fija y enorme; de ella cuelgan cuatro copias del expediente; con ARCO se sueltan tres y el contador baja de 4 a 1.",
+          "pasa": [
+            "Cuenta hasta USD 2.76 M",
+            "Hoy cuelgan cuatro copias",
+            "Con ARCO se sueltan tres; queda una"
+          ],
+          "pieza_real": "nueva",
+          "costo": "bajo",
+          "riesgo": "Sin nombres de dependencias: la explicación la lleva la voz.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "valor-i",
+          "nombre": "Hoy y con ARCO",
+          "tipo": "datos",
+          "se_ve": "Las mismas cuatro dependencias al centro: a la izquierda las cuatro guardan el expediente (4); a la derecha solo la dueña y las demás tienen la respuesta firmada (1). Arriba, «USD 2.76 M» por brecha.",
+          "pasa": [
+            "Entra la cifra",
+            "Hoy: el expediente se copia a las cuatro",
+            "Con ARCO: una lo guarda, tres reciben la respuesta firmada"
+          ],
+          "pieza_real": "nueva",
+          "costo": "bajo",
+          "riesgo": "Es la que más texto lleva; los nombres quedan en 38 px.",
+          "equipos": [],
           "elegida_por": [],
           "recomendada": false
         }
@@ -807,8 +1034,16 @@
           "pieza_real": "nueva",
           "costo": "bajo",
           "riesgo": "Cinco siluetas dicen 20 % y el dato es 21.3 %: decir «más de 1 de cada 5».",
-          "equipos": [1, 3, 5],
-          "elegida_por": [1, 3, 5],
+          "equipos": [
+            1,
+            3,
+            5
+          ],
+          "elegida_por": [
+            1,
+            3,
+            5
+          ],
           "recomendada": true
         },
         {
@@ -824,8 +1059,14 @@
           "pieza_real": "Diorama de web/src/components/acceso/mapa/mapa.tsx",
           "costo": "bajo",
           "riesgo": "«1 de cada 5» queda solo en voz.",
-          "equipos": [2, 4, 5],
-          "elegida_por": [2],
+          "equipos": [
+            2,
+            4,
+            5
+          ],
+          "elegida_por": [
+            2
+          ],
           "recomendada": false
         },
         {
@@ -841,8 +1082,13 @@
           "pieza_real": "Diorama de acceso/mapa/mapa.tsx + rejilla nueva",
           "costo": "medio",
           "riesgo": "Exige el segundo zoom de 27×; aunque sea regular puede leerse como geografía.",
-          "equipos": [3, 4],
-          "elegida_por": [4],
+          "equipos": [
+            3,
+            4
+          ],
+          "elegida_por": [
+            4
+          ],
           "recomendada": false
         },
         {
@@ -857,7 +1103,9 @@
           "pieza_real": "kinetic-text de web/src/components/motion",
           "costo": "bajo",
           "riesgo": "Menos inmediato que las siluetas.",
-          "equipos": [1],
+          "equipos": [
+            1
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -873,7 +1121,9 @@
           "pieza_real": "/panel/politicas (politicas-view.tsx)",
           "costo": "bajo",
           "riesgo": "Muestra «DPO Registro Civil · falta»: el custodio no co-firma.",
-          "equipos": [2],
+          "equipos": [
+            2
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -889,7 +1139,75 @@
           "pieza_real": "mapa de landing-4 o Diorama",
           "costo": "medio",
           "riesgo": "Miente sobre cómo se reparte la población.",
-          "equipos": [1, 3],
+          "equipos": [
+            1,
+            3
+          ],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "piloto-g",
+          "nombre": "Años y calle",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes. La cifra de X-Road con 1,345 marcas, una por año laboral; luego una calle a la que las dependencias se enganchan una por una, cada conector encima de su sistema.",
+          "pasa": [
+            "Cuenta la cifra y se encienden las marcas",
+            "Bajan los conectores uno por uno; las que ya están siguen preguntando"
+          ],
+          "pieza_real": "conector de que-es-c",
+          "costo": "medio",
+          "riesgo": "Seis recintos en fila: los nombres largos van en dos renglones.",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "piloto-h",
+          "nombre": "El mismo plano",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes sobre un solo plano. De lejos, un país entero conectado y la cifra de X-Road; la cámara baja a un edificio, el conector se monta encima, y se aleja a la cuadra donde se suman una por una.",
+          "pasa": [
+            "El país conectado y la cifra",
+            "La cámara baja a Registro Civil y se monta el conector",
+            "Se aleja: SEJUVE, CEA y Finanzas se suman"
+          ],
+          "pieza_real": "conector de que-es-c, en planta",
+          "costo": "alto",
+          "riesgo": "El plano de lejos es de Estonia y el de cerca de Querétaro: se dice con el rótulo «Esquema».",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "piloto-i",
+          "nombre": "Cifra y cuenta",
+          "tipo": "datos",
+          "se_ve": "Dos partes, solo tipografía. La cifra de X-Road enorme; se encoge a la esquina y entra otra cuenta: dependencias conectadas, que sube mientras el conector cae sobre el renglón de cada una.",
+          "pasa": [
+            "Sube la cifra, signo por signo",
+            "La cifra a la esquina; la lista se conecta una por una y la cuenta sube"
+          ],
+          "pieza_real": "ninguna",
+          "costo": "bajo",
+          "riesgo": "La cuenta de cuatro es la de la demo: lleva rótulo «Ejemplo».",
+          "equipos": [],
+          "elegida_por": [],
+          "recomendada": false
+        },
+        {
+          "id": "piloto-j",
+          "nombre": "La retícula",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes sobre una retícula. Un país con todas las casillas encendidas y la cifra de X-Road; se apaga, se acerca a doce casillas con nombre y se encienden una por una, el conector encima de cada sistema.",
+          "pasa": [
+            "La cifra y la retícula encendida",
+            "Se apaga, se acerca y se encienden cuatro"
+          ],
+          "pieza_real": "ninguna",
+          "costo": "medio",
+          "riesgo": "Sin frase en la parte 2: el «encima» depende de que se lea el conector sobre el borde.",
+          "equipos": [],
           "elegida_por": [],
           "recomendada": false
         }
@@ -922,8 +1240,16 @@
           "pieza_real": "el mismo contador del gancho; doc/brand/final/arco-lockup.svg",
           "costo": "bajo",
           "riesgo": "«Casi 2 millones» no cuadra con el contador real; hay que cambiar la frase o mostrar la meta.",
-          "equipos": [1, 3, 5],
-          "elegida_por": [1, 3, 5],
+          "equipos": [
+            1,
+            3,
+            5
+          ],
+          "elegida_por": [
+            1,
+            3,
+            5
+          ],
           "recomendada": true
         },
         {
@@ -940,8 +1266,13 @@
           "pieza_real": "contraste.tsx de la rama cs/landing-5 con n y fuga como props",
           "costo": "medio",
           "riesgo": "Hay que quitarle useInView y traerlo por cherry-pick; añade una pantalla más al cierre.",
-          "equipos": [2, 3],
-          "elegida_por": [2],
+          "equipos": [
+            2,
+            3
+          ],
+          "elegida_por": [
+            2
+          ],
           "recomendada": false
         },
         {
@@ -958,8 +1289,12 @@
           "pieza_real": "Diorama de acceso/mapa/mapa.tsx",
           "costo": "alto",
           "riesgo": "Depende de todo el plano continuo y del zoom que hoy se traba.",
-          "equipos": [4],
-          "elegida_por": [4],
+          "equipos": [
+            4
+          ],
+          "elegida_por": [
+            4
+          ],
           "recomendada": false
         },
         {
@@ -974,7 +1309,11 @@
           "pieza_real": "nueva",
           "costo": "bajo",
           "riesgo": "Muestra un número que todavía no ocurre y pierde lo vivo.",
-          "equipos": [1, 3, 5],
+          "equipos": [
+            1,
+            3,
+            5
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -991,7 +1330,9 @@
           "pieza_real": "TusConsultas de web/src/components/mis-datos/tus-consultas.tsx",
           "costo": "bajo",
           "riesgo": "Cuesta unos 6 s que el cierre no tiene; mejor para el Q&A de Samperio.",
-          "equipos": [2],
+          "equipos": [
+            2
+          ],
           "elegida_por": [],
           "recomendada": false
         },
@@ -1007,7 +1348,10 @@
           "pieza_real": "nueva",
           "costo": "medio",
           "riesgo": "Falso: ARCO no detiene intentos, quita lo que se puede robar.",
-          "equipos": [1, 4],
+          "equipos": [
+            1,
+            4
+          ],
           "elegida_por": [],
           "recomendada": false
         }
@@ -1025,35 +1369,57 @@
       "id": "contador",
       "nombre": "Contador de intentos",
       "que_es": "El contador del gancho sigue corriendo con su propio reloj desde el primer clic, chico en una esquina u oculto en la demo, y vuelve grande en el cierre.",
-      "equipos": [1, 2, 3, 4, 5],
+      "equipos": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
       "recomendado": true
     },
     {
       "id": "documentos-cero",
       "nombre": "Documentos copiados: 0",
       "que_es": "Un 0 fijo que nace en el problema o la demo, se queda en pantalla y en el cierre queda frente al contador. Siempre «documentos», nunca «datos».",
-      "equipos": [1, 3, 4, 5],
+      "equipos": [
+        1,
+        3,
+        4,
+        5
+      ],
       "recomendado": true
     },
     {
       "id": "kpi-strip",
       "nombre": "Indicadores del panel",
       "que_es": "La franja real del panel: documentos 0, sí/no firmados 2, bloqueadas 1, alteraciones 1; cada número se enciende en su escena de la demo.",
-      "equipos": [2, 3],
+      "equipos": [
+        2,
+        3
+      ],
       "recomendado": false
     },
     {
       "id": "mapa",
       "nombre": "El mapa como mundo",
       "que_es": "El mapa de Querétaro del login es el escenario de todo el pitch; solo cambia lo que hay sobre cada sede: copia, sí, cerca, nada.",
-      "equipos": [2, 4],
+      "equipos": [
+        2,
+        4
+      ],
       "recomendado": false
     },
     {
       "id": "rotulo-simulacion",
       "nombre": "Rótulo de simulación",
       "que_es": "Una etiqueta fija abajo, «Simulación · componentes reales · datos de prueba», desde la demo hasta el cierre, porque la demo es actuada por guion.",
-      "equipos": [2, 3, 4, 5],
+      "equipos": [
+        2,
+        3,
+        4,
+        5
+      ],
       "recomendado": true
     }
   ]

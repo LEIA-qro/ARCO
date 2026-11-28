@@ -12,7 +12,9 @@ export function TxScore({ tx }: { tx: Transaction }) {
   const lanes = tx.local ? [tx.requester ?? "sejuve"] : [tx.requester ?? "sejuve", tx.custodian ?? "?"];
   const steps = tx.events.filter((e) => !(e.kind === "incident"));
   const colW = 92;
-  const W = 120 + Math.max(1, steps.length) * colW;
+  /** margen del rótulo: cabe "Secretaría de Finanzas" sin tocar el primer paso */
+  const G = 176;
+  const W = G + Math.max(1, steps.length) * colW;
   const laneH = 64;
   const H = lanes.length * laneH + 34;
   const y = (n: string) => (lanes.indexOf(n) < 0 ? laneH / 2 : lanes.indexOf(n) * laneH + laneH / 2);
@@ -29,7 +31,7 @@ export function TxScore({ tx }: { tx: Transaction }) {
           </g>
         ))}
         {steps.map((e, i) => (
-          <Step key={i} e={e} x={120 + i * colW + colW / 2} yS={y(lanes[0])} yC={lanes[1] ? y(lanes[1]) : y(lanes[0])} H={H} firma={firma} requester={lanes[0]} />
+          <Step key={i} e={e} x={G + i * colW + colW / 2} yS={y(lanes[0])} yC={lanes[1] ? y(lanes[1]) : y(lanes[0])} H={H} firma={firma} requester={lanes[0]} />
         ))}
       </svg>
     </div>

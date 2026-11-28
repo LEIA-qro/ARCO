@@ -106,7 +106,7 @@ function ValorA() {
         <p className="mt-10 text-[48px] text-muted-foreground">por brecha de datos en Latinoamérica</p>
       </motion.div>
       <motion.div style={{ opacity: cifra }}>
-        <Fuente>{FUENTE_IBM}</Fuente>
+        <Fuente esquina="abajo-derecha">{FUENTE_IBM}</Fuente>
       </motion.div>
 
       <CursorFantasma ruta={RUTA} tiempo={(c) => c.en(1)} />
@@ -128,6 +128,6 @@ export const valorA: Escena = {
     "ARCO destraba la coordinación entre dependencias porque nadie cede su base ni su padrón.",
     "(clic) La evidencia se exporta con un clic, y trae adentro la ruptura que acabamos de ver.",
     "Cada consulta aplica por diseño la ley estatal y deja evidencia para controles de ISO 27001.",
-    "Cero licencias, cero nube, y mitigación de riesgo frente a brechas que en Latinoamérica cuestan casi 3 millones de dólares.",
+    "Y mitigación de riesgo frente a brechas que en Latinoamérica cuestan casi 3 millones de dólares.",
   ],
 };

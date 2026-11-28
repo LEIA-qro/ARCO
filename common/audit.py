@@ -4,7 +4,6 @@ Never log result values or CURPs.
 """
 import hashlib
 import json
-import os
 import sqlite3
 import threading
 from pathlib import Path
@@ -16,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 )
 
 from . import config
-from .util import canon, now
+from .util import canon, now, write_private
 
 GENESIS = "0" * 64
 
@@ -33,15 +32,14 @@ def load_or_create_signing_key(node_id: str) -> Ed25519PrivateKey:
         sk = Ed25519PrivateKey.from_private_bytes(sk_path.read_bytes())
     else:
         sk = Ed25519PrivateKey.generate()
-        sk_path.write_bytes(
+        write_private(
+            sk_path,
             sk.private_bytes(
                 encoding=serialization.Encoding.Raw,
                 format=serialization.PrivateFormat.Raw,
                 encryption_algorithm=serialization.NoEncryption(),
-            )
+            ),
         )
-        if os.name == "posix":
-            os.chmod(sk_path, 0o600)
     if not pk_path.exists():
         pk_path.write_bytes(
             sk.public_key().public_bytes(

@@ -112,8 +112,10 @@ def test_signed_evidence_is_archived_and_not_sent_to_ui_logs_or_events(arco, mon
                           "WHERE folio = ?", (FOLIO,)).fetchall()
     assert len(rows) == len({r[3] for r in rows}) == 4  # both custodians, both attempts, fresh salts
     assert curp not in str(rows)
-    visible = str(first.json()) + str(repeated.json()) + str(emitted)
-    visible += str(arco["nodes"]["sejuve"].audit.entries())
+    # UNS-02 (#113): the signed assertion goes back to the officer UI as the receipt; the salt
+    # never does, and neither reaches the events (hub /events) nor the audit log.
+    http = str(first.json()) + str(repeated.json())
+    logs = str(emitted) + str(arco["nodes"]["sejuve"].audit.entries())
     for tx_id, custodian, token, salt in rows:
         vk = ub64(arco["nodes"][custodian].keys.public()["ed25519_vk"])
         claims = jws.verify(token, vk)
@@ -121,8 +123,10 @@ def test_signed_evidence_is_archived_and_not_sent_to_ui_logs_or_events(arco, mon
         assert claims["in_reply_to"] == tx_id
         assert claims["subject_commit"] == jws.subject_commit(salt, subject)
         assert claims["result"] == results[custodian]["result"]
-        assert token not in visible and salt not in visible
-    assert all(set(result) == {"status", "result", "tx_id"} for result in results.values())
+        assert token in http and salt not in http
+        assert token not in logs and salt not in logs
+    assert all(set(result) == {"status", "result", "tx_id", "assertion", "iss", "iat", "exp"}
+               for result in results.values())
 
 
 def test_denied_query_does_not_create_an_assertion(arco):

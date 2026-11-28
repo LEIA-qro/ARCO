@@ -7,9 +7,9 @@
       "opciones": [
         {
           "id": "gancho-a",
-          "nombre": "Contador y PDF clonado",
+          "nombre": "Contador",
           "tipo": "datos",
-          "se_ve": "Negro con un número gigante que corre desde 0 y su fuente debajo; después un PDF con tres pestañas que se copia en cuatro carpetas y deja un «¿?».",
+          "se_ve": "Negro con un número gigante que corre desde 0 a 10,274 por segundo y su fuente; a los 5 s se fija debajo «51,370 cada 5 segundos», en azul, y el número sigue.",
           "recomendada": true
         },
         {
@@ -92,15 +92,57 @@
       ]
     },
     {
+      "id": "que-es",
+      "titulo": "Qué es ARCO",
+      "ventana": "0:50–1:10",
+      "opciones": [
+        {
+          "id": "que-es-a",
+          "nombre": "Copiar o verificar",
+          "tipo": "hibrida",
+          "se_ve": "Dos dependencias y un expediente. Hoy: el expediente se copia y las copias se juntan en SEJUVE. Con ARCO: las copias se van, el expediente no se mueve, sale una pregunta y vuelve un sí firmado. Arriba, «Copiar» se tacha y queda «Verificar».",
+          "recomendada": false
+        },
+        {
+          "id": "que-es-b",
+          "nombre": "Anatomía de una consulta",
+          "tipo": "datos",
+          "se_ve": "Una sola consulta despiezada sobre un hilo vertical: la pregunta de sí o no con su finalidad, la política firmada que la autoriza, el sí firmado y el registro en las dos bitácoras. Solo tipografía.",
+          "recomendada": false
+        },
+        {
+          "id": "que-es-c",
+          "nombre": "El conector",
+          "tipo": "hibrida",
+          "se_ve": "Un plano: Registro Civil es un recinto con su sistema y sus expedientes dentro; el conector de ARCO se monta sobre la frontera y lee el sistema (solo lectura). Entra una pregunta de SEJUVE, sale un sí firmado; los expedientes no cruzan. Dos vueltas: la edad con Registro Civil y la residencia con CEA.",
+          "recomendada": false
+        },
+        {
+          "id": "que-es-d",
+          "nombre": "Como una terminal bancaria",
+          "tipo": "datos",
+          "se_ve": "La analogía en dos renglones tipográficos con la misma geometría: arriba, en gris, Comercio y Banco (vuelve «aprobado», tu cuenta se queda); abajo, SEJUVE y Registro Civil (vuelve un sí firmado, tu acta se queda). Sin tarjetas ni terminales dibujadas.",
+          "recomendada": false
+        },
+        {
+          "id": "que-es-e",
+          "nombre": "Del expediente sale un sí",
+          "tipo": "hibrida",
+          "se_ve": "Acercamiento al dato: a la izquierda un acta de prueba completa en Registro Civil; llega la pregunta de SEJUVE, se ilumina un solo renglón (la fecha de nacimiento), el resto se apaga y lo único que cruza es un «Sí» enorme, firmado.",
+          "recomendada": false
+        }
+      ]
+    },
+    {
       "id": "solucion",
-      "titulo": "Solución",
+      "titulo": "Solución: entrar a ARCO",
       "ventana": "0:50–1:10",
       "opciones": [
         {
           "id": "solucion-a",
-          "nombre": "Terminal que da el Sí",
-          "tipo": "hibrida",
-          "se_ve": "Lockup ARCO; una tarjeta sin marca entra a una terminal que muestra «aprobado»; la pantalla de la terminal se vuelve el comprobante real con un «Sí» verde gigante.",
+          "nombre": "El login real que entra solo",
+          "tipo": "ui",
+          "se_ve": "La pantalla de acceso real de ARCO de principio a fin, con la proporción del producto (mapa 2/3, panel 1/3, sin CAPTCHA): el cursor escribe una cuenta de prueba de SEJUVE, da clic en «Continuar», entra el código y queda «Verificando…» mientras el mapa muestra a SEJUVE preguntar a Registro Civil y a CEA y recibir los dos sí en verde.",
           "recomendada": true
         },
         {
@@ -142,8 +184,8 @@
     },
     {
       "id": "consulta",
-      "titulo": "Demo 1: consulta legítima",
-      "ventana": "1:10–1:32",
+      "titulo": "Demo",
+      "ventana": "1:10–2:10",
       "opciones": [
         {
           "id": "consulta-a",
@@ -185,6 +227,13 @@
           "nombre": "Partitura de carriles",
           "tipo": "ui",
           "se_ve": "La partitura de /panel/red a lo ancho, con un carril por dependencia y los eventos de la consulta.",
+          "recomendada": false
+        },
+        {
+          "id": "consulta-g",
+          "nombre": "Demo · Entrar y verificar",
+          "tipo": "ui",
+          "se_ve": "Una sola escena con las pantallas reales: el login (breve), /panel/verificar/ a pantalla completa con su shell y la sesión de la operadora de SEJUVE, y al final /mis-datos/. La cámara se acerca a donde pasa algo.",
           "recomendada": false
         }
       ]
@@ -239,48 +288,6 @@
       ]
     },
     {
-      "id": "tamper",
-      "titulo": "Demo 3: borrado detectado",
-      "ventana": "1:46–2:10",
-      "opciones": [
-        {
-          "id": "tamper-a",
-          "nombre": "Cinta de integridad real",
-          "tipo": "ui",
-          "se_ve": "La cinta de eslabones de la bitácora de SEJUVE; se borra el del rechazo, aparece «Ruptura en seq N» y debajo la conciliación «Finanzas sí la tiene».",
-          "recomendada": true
-        },
-        {
-          "id": "tamper-b",
-          "nombre": "Dos cadenas con hilos",
-          "tipo": "ui",
-          "se_ve": "Dos cintas paralelas, SEJUVE y Finanzas, unidas por hilos finos de tx_id; al borrar un eslabón su hilo queda colgando.",
-          "recomendada": false
-        },
-        {
-          "id": "tamper-c",
-          "nombre": "Terminal con el borrado",
-          "tipo": "ui",
-          "se_ve": "Una terminal que teclea «DELETE FROM audit WHERE seq = 23;» y después la verificación en verde que cambia a BREAK con su razón.",
-          "recomendada": false
-        },
-        {
-          "id": "tamper-d",
-          "nombre": "Alterar en vez de borrar",
-          "tipo": "ui",
-          "se_ve": "La pieza Cadena de landing-5: «Alterar seq 5: deny → allow» y luego «ROTA en seq 5».",
-          "recomendada": false
-        },
-        {
-          "id": "tamper-e",
-          "nombre": "Mapa de canto",
-          "tipo": "mundo",
-          "se_ve": "El mapa se inclina de canto y sus capas se ven como estratos de la bitácora.",
-          "recomendada": false
-        }
-      ]
-    },
-    {
       "id": "valor",
       "titulo": "Valor",
       "ventana": "2:10–2:35",
@@ -294,7 +301,7 @@
         },
         {
           "id": "valor-b",
-          "nombre": "Tres tarjetas del guion",
+          "nombre": "La cifra sola",
           "tipo": "datos",
           "se_ve": "USD 2.76 M dominante y, tenues debajo, «258 días · global» y «60 % factor humano · global».",
           "recomendada": false
@@ -322,9 +329,30 @@
         },
         {
           "id": "valor-f",
-          "nombre": "2.76 M frente a 0 licencias",
+          "nombre": "2.76 M frente a 0 copias",
           "tipo": "datos",
-          "se_ve": "Una balanza o dos columnas: «USD 2.76 M» de un lado y «0 licencias» del otro.",
+          "se_ve": "Una balanza o dos columnas: «USD 2.76 M» de un lado y «0 copias» del otro.",
+          "recomendada": false
+        },
+        {
+          "id": "valor-g",
+          "nombre": "La superficie se encoge",
+          "tipo": "datos",
+          "se_ve": "Una franja de tinta cubre las cuatro dependencias que guardan el expediente; se retira una a una hasta quedar sobre la dueña, y entra «USD 2.76 M» por brecha.",
+          "recomendada": false
+        },
+        {
+          "id": "valor-h",
+          "nombre": "La cifra y lo que cuelga",
+          "tipo": "datos",
+          "se_ve": "«USD 2.76 M» fija y enorme; de ella cuelgan cuatro copias del expediente; con ARCO se sueltan tres y el contador baja de 4 a 1.",
+          "recomendada": false
+        },
+        {
+          "id": "valor-i",
+          "nombre": "Hoy y con ARCO",
+          "tipo": "datos",
+          "se_ve": "Las mismas cuatro dependencias al centro: a la izquierda las cuatro guardan el expediente (4); a la derecha solo la dueña y las demás tienen la respuesta firmada (1). Arriba, «USD 2.76 M» por brecha.",
           "recomendada": false
         }
       ]
@@ -374,6 +402,34 @@
           "nombre": "Mapa teñido",
           "tipo": "mundo",
           "se_ve": "El mapa del estado con un municipio de cada cinco iluminado o teñido al 21 %.",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-g",
+          "nombre": "Años y calle",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes. La cifra de X-Road con 1,345 marcas, una por año laboral; luego una calle a la que las dependencias se enganchan una por una, cada conector encima de su sistema.",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-h",
+          "nombre": "El mismo plano",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes sobre un solo plano. De lejos, un país entero conectado y la cifra de X-Road; la cámara baja a un edificio, el conector se monta encima, y se aleja a la cuadra donde se suman una por una.",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-i",
+          "nombre": "Cifra y cuenta",
+          "tipo": "datos",
+          "se_ve": "Dos partes, solo tipografía. La cifra de X-Road enorme; se encoge a la esquina y entra otra cuenta: dependencias conectadas, que sube mientras el conector cae sobre el renglón de cada una.",
+          "recomendada": false
+        },
+        {
+          "id": "piloto-j",
+          "nombre": "La retícula",
+          "tipo": "hibrida",
+          "se_ve": "Dos partes sobre una retícula. Un país con todas las casillas encendidas y la cifra de X-Road; se apaga, se acerca a doce casillas con nombre y se encienden una por una, el conector encima de cada sistema.",
           "recomendada": false
         }
       ]

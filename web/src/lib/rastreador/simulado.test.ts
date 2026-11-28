@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { crearCliente } from "./cliente";
-import { CONTACTOS, CONTACTO_PENDIENTE } from "./contactos";
+import { CONTACTOS } from "./contactos";
 import { EJEMPLOS, PREGUNTAS, PREGUNTA_GENERICA, preguntaDe, proyectar } from "./simulado";
 import { ErrorRastreador } from "./tipos";
 import { T, curpVisible, curpValida, desenlaceTexto, fechaLegible, fraseTexto, ordenarConsultas, referenciaLegible } from "./textos";
@@ -62,7 +62,7 @@ describe("formato para la persona", () => {
     const rc = bloqueo.find((c) => c.custodio === "registro_civil")!;
     expect(fraseTexto(rc)).toBe("SEJUVE preguntó a Registro Civil si cumples la edad del programa, para Juventudes 2026.");
     expect(desenlaceTexto(rc)).toEqual({ titulo: "Respondió sí o no", detalle: "No envió tu acta." });
-    expect(fraseTexto(bloqueo[0])).toBe("SEJUVE intentó preguntar a Finanzas si tienes adeudos, para Juventudes 2026.");
+    expect(fraseTexto(bloqueo[0])).toBe("SEJUVE intentó preguntar a Secretaría de Finanzas si tienes adeudos, para Juventudes 2026.");
     expect(desenlaceTexto(bloqueo[0]).titulo).toBe("Se bloqueó");
   });
 
@@ -110,8 +110,10 @@ describe("formato para la persona", () => {
   });
 
   it("no inventa contactos", () => {
-    for (const c of Object.values(CONTACTOS)) expect(c.contacto).toBeNull();
-    expect(CONTACTO_PENDIENTE).toMatch(/pendiente/);
+    for (const c of Object.values(CONTACTOS)) {
+      expect(c.contacto).toBeNull();
+      expect(c.plazo).toBeNull();
+    }
   });
 });
 

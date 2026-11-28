@@ -11,7 +11,8 @@ const PROHIBIDO = [/createObjectURL/, /["'`]blob:/, /["'`]data:(?!image)/, /\bev
 
 function archivos(): [string, string][] {
   const dir = __dirname;
-  const propios = readdirSync(dir)
+  // el módulo completo, incluido neon/ (el motor del inicio, el pitch y Acceso)
+  const propios = (readdirSync(dir, { recursive: true }) as string[])
     .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts"))
     .map((f) => join(dir, f));
   return [...propios, join(dir, "../../../public/mapa-worker.js")].map((p) => [p, readFileSync(p, "utf8")]);
@@ -20,6 +21,17 @@ function archivos(): [string, string][] {
 describe("mapa del acceso y la CSP del hub", () => {
   it("no crea workers ni scripts desde blob:, data:, eval o new Function", () => {
     for (const [ruta, texto] of archivos()) for (const re of PROHIBIDO) expect(re.test(texto), `${ruta} contiene ${re}`).toBe(false);
+  });
+
+  it("ni el código ni los estilos del mapa piden nada a la red (todo funciona sin internet)", () => {
+    const dir = __dirname;
+    const todos = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /\.(ts|tsx|css)$/.test(f) && !f.endsWith(".test.ts"));
+    for (const f of todos) {
+      const texto = readFileSync(join(dir, f), "utf8");
+      expect(/url\(\s*["']?(?:https?:)?\/\//.test(texto), `${f} carga un recurso remoto en CSS`).toBe(false);
+      expect(/@import\s+(?:url\()?["']?(?:https?:)?\/\//.test(texto), `${f} importa CSS remoto`).toBe(false);
+      expect(/fetch\(\s*["'`]https?:/.test(texto), `${f} pide datos a otro origen`).toBe(false);
+    }
   });
 
   it("el worker se carga por URL del mismo origen", () => {

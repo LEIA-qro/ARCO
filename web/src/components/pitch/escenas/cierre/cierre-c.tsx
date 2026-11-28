@@ -16,9 +16,9 @@ import { motion } from "motion/react";
 import { T_QUIETO } from "@/components/mapa";
 import { useValor } from "../../motor/contexto";
 import { mezcla } from "../../motor/curvas";
-import { Contador, Fuente, MapaPitch, Rotulo } from "../../piezas";
+import { CREDITO_MAPA, Contador, Fuente, MapaPitch, Rotulo } from "../../piezas";
 import type { Cuadro, Escena } from "../../tipos";
-import { FUENTE_FORTINET, FuenteMarino, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
+import { FUENTE_FORTINET, PieContador, SelloFinal, TASA, segundosPitch } from "./comun";
 
 const BEATS = [
   { dur: 2.6, hold: 1 }, //   0 · la cámara abre al estado; el contador vuelve al cielo
@@ -36,8 +36,11 @@ function instanteMapa(c: Cuadro): number {
   return mezcla(T_QUIETO, T_ESTADO, c.rampa(0, 0, 2.6, "lineal"));
 }
 
-/** la capital en el encuadre del estado (px del lienzo; medido en captura con esta zona) */
-const CAPITAL = { x: 706, y: 756 } as const;
+/**
+ * Un punto del estado en su encuadre (px del lienzo; medido en captura de la maqueta neon con esta zona):
+ * dentro del borde poniente, junto a SEJUVE, sin tapar ningún rótulo.
+ */
+const CAPITAL = { x: 776, y: 738 } as const;
 
 function CierreC() {
   // al entrar el sello se apaga todo lo de encima del mapa: bajo el marino solo se adivina el estado
@@ -54,17 +57,13 @@ function CierreC() {
         instante={instanteMapa}
         zona={(w, h) => ({ x0: 300, x1: w - 300, y0: 380, y1: h - 110 })}
         fondo={<div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-gradient-to-b from-background via-background/85 to-transparent" />}
+        atribucion={false}
       />
 
       {/* el contador en el cielo */}
       <motion.div className="absolute inset-x-0 top-[96px] flex flex-col items-center" style={{ opacity: cont, y: contY }}>
         <Contador tasa={TASA} desde={segundosPitch} className="text-[160px] leading-none font-semibold tracking-[-0.04em]" />
         <p className="mt-4 text-[44px] leading-none text-muted-foreground">intentos de ciberataque en México</p>
-        <motion.div style={{ opacity: fuente }}>
-          <Fuente abajo={false} className="mt-5">
-            Fortinet FortiGuard Labs, México 2024
-          </Fuente>
-        </motion.div>
       </motion.div>
 
       {/* +0 sobre la capital */}
@@ -79,8 +78,10 @@ function CierreC() {
       <motion.div style={{ opacity: rotulo }}>
         <Rotulo />
       </motion.div>
+      {/* el rótulo va a la izquierda: la cifra y el mapa, juntos a la derecha; bajo el sello (marino al 95 %) se apagan */}
+      <Fuente esquina="abajo-derecha" lineas={[{ texto: "Fortinet FortiGuard Labs, México 2024", opacidad: fuente }, { texto: CREDITO_MAPA, opacidad: rotulo }]} />
 
-      <SelloFinal beat={2} desde={CAPITAL} opacidad={0.92} pie={<PieContador />} fuente={<FuenteMarino>{FUENTE_FORTINET}</FuenteMarino>} />
+      <SelloFinal beat={2} desde={CAPITAL} opacidad={0.95} pie={<PieContador />} fuente={<Fuente sobre="marino">{FUENTE_FORTINET}</Fuente>} />
     </div>
   );
 }

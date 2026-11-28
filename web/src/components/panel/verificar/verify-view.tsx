@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Clock, Minus, OctagonX, RefreshCw, ScanSearch, Unplug, UserRound } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { liberarLimiteVencido, type CustodianId, type CustodianOutcome, type Ver
 import { fmtHora, useNow } from "../lib/hooks";
 import { usePanelState } from "../lib/panel-state";
 import { getPanelStore } from "../lib/source";
+import { duracion } from "./duracion";
 import { enviado } from "./proposito";
 import type { Field as F, Row, VerifyController } from "./use-verify";
 
@@ -90,12 +91,14 @@ function Quota() {
 
 function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyController; f: F; label: string; hint?: string; placeholder: string; optional?: boolean }) {
   const value = f === "folio" ? c.folio : f === "curp" ? c.curp : c.cuenta;
-  // la CURP se borra al mostrar el resultado: el campo enseña la enmascarada (se puede escribir otra)
-  const masked = f === "curp" && !value && c.curpMasked ? c.curpMasked : null;
+  // al mostrar el resultado la CURP sale del campo y queda en la memoria del trámite: el campo
+  // enseña la enmascarada (se puede escribir otra) hasta "Nuevo trámite" o un cambio de folio
+  const masked = f === "curp" && !value && c.curpRetenida && c.curpMasked ? c.curpMasked : null;
   const err = c.errors[f];
   const id = `v-${f}`;
   return (
-    <Field data-invalid={Boolean(err) || undefined}>
+    // un error de captura no es un bloqueo: acento azul, no el rojo de la consulta bloqueada
+    <Field data-invalid={Boolean(err) || undefined} className="data-[invalid=true]:text-foreground">
       <div className="flex items-baseline justify-between gap-2">
         <FieldLabel htmlFor={id} className="text-[15px]">
           {label} {optional && <span className="font-normal text-muted-foreground">(opcional)</span>}
@@ -103,13 +106,17 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
         </FieldLabel>
         {c.scripted === f && <span className="font-mono text-[11px] text-signal-ink">capturado por el guion</span>}
         {f === "folio" && c.scripted !== f && (
-          <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-brand-3" onClick={c.newFolio}>
+          <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-brand-3" onClick={c.newFolio}>
             Generar folio
           </button>
         )}
         {f === "curp" && c.scripted !== f && getPanelStore().source === "mock" && (
-          <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-brand-3" onClick={() => c.setField("curp", MOCK_APPLICANTS.elegible.curp)}>
-            CURP de ejemplo
+          <button type="button" className="rounded-sm text-sm text-brand-2 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-brand-3" onClick={() => {
+              c.setField("curp", MOCK_APPLICANTS.elegible.curp);
+              c.setField("cuenta", MOCK_APPLICANTS.elegible.cuenta_cea);
+            }}
+          >
+            Datos de ejemplo
           </button>
         )}
       </div>
@@ -123,10 +130,14 @@ function TextField({ c, f, label, hint, placeholder, optional }: { c: VerifyCont
         inputMode={f === "cuenta" ? "numeric" : "text"}
         aria-invalid={Boolean(err) || undefined}
         aria-describedby={[hint && `${id}-d`, err && `${id}-e`].filter(Boolean).join(" ") || undefined}
-        className={`h-11 font-mono text-base tracking-wide md:text-base ${masked ? "placeholder:text-foreground/70" : ""}`}
+        className={`h-11 font-mono text-base tracking-wide md:text-base aria-invalid:border-signal-ink aria-invalid:ring-signal/30 dark:aria-invalid:border-signal dark:aria-invalid:ring-signal/30 ${masked ? "placeholder:text-foreground/70" : ""}`}
       />
       {hint && <FieldDescription id={`${id}-d`}>{hint}</FieldDescription>}
-      {err && <FieldError id={`${id}-e`}>{err}</FieldError>}
+      {err && (
+        <FieldError id={`${id}-e`} className="font-medium text-signal-ink">
+          {err}
+        </FieldError>
+      )}
     </Field>
   );
 }
@@ -175,7 +186,8 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
   const s = usePanelState();
   // al abrir (o tras recargar) con una espera ya vencida: se libera de una vez
   useEffect(() => liberarLimiteVencido(), []);
-  const locked = !c.purpose || c.failure?.kind === "vencida" || limiteVigente(s.limitUntil);
+  // el límite es de la operadora: el Escenario (registra=false) no lo gasta ni lo respeta
+  const locked = !c.purpose || c.failure?.kind === "vencida" || (c.registra && limiteVigente(s.limitUntil));
   const busy = c.phase === "consultando";
   return (
     <form
@@ -200,7 +212,7 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
             type="submit"
             size="lg"
             disabled={locked || busy}
-            className={`h-12 w-full text-base font-semibold dark:bg-signal dark:text-signal-foreground dark:hover:brightness-110 ${c.pressing ? "translate-y-px ring-3 ring-ring/50" : ""}`}
+            className={`h-12 w-full text-base font-semibold dark:bg-signal dark:text-signal-foreground dark:hover:brightness-110 ${c.pressing ? "translate-y-px ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`}
           >
             {busy ? (
               <>
@@ -220,12 +232,18 @@ export function VerifyForm({ c, compact = false }: { c: VerifyController; compac
 
 // ---------------------------------------------------------------- resultado
 
-function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract<CustodianOutcome, { status: "allow" }>; open: boolean; onOpenChange: (v: boolean) => void }) {
-  const until = new Date(o.signedAt + 10 * 60_000);
-  const mock = getPanelStore().source === "mock";
+/**
+ * El comprobante de una respuesta. `contenedor`: lo pinta dentro de ese elemento en vez de `body`, sin
+ * atrapar el foco ni cerrarse con un clic afuera (para mostrarlo dentro del lienzo del pitch, donde lo
+ * abre y lo cierra el guion). Sin `contenedor` es el diálogo modal de siempre.
+ */
+export function ReceiptSheet({ c, o, open, onOpenChange, contenedor }: { c: CustodianId; o: Extract<CustodianOutcome, { status: "allow" }>; open: boolean; onOpenChange: (v: boolean) => void; contenedor?: HTMLElement | null }) {
+  // Firmado y vencimiento salen de iat/exp de la aserción del custodio, no del reloj del navegador (UNS-02, #113)
+  const mock = o.simulated || getPanelStore().source === "mock";
+  const incrustado = contenedor !== undefined;
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+    <Sheet open={open} onOpenChange={onOpenChange} modal={!incrustado} disablePointerDismissal={incrustado}>
+      <SheetContent container={contenedor ?? undefined} className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader className="border-b">
           <SheetTitle className="text-xl">{nodeLabel(c)}</SheetTitle>
           <SheetDescription>Comprobante de este trámite</SheetDescription>
@@ -243,8 +261,12 @@ function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract
           <dd className="font-mono text-xs break-all">{o.tx_id}</dd>
           <dt className="text-muted-foreground">Firmado</dt>
           <dd className="font-mono text-xs">{fmtHora(o.signedAt)}</dd>
-          <dt className="text-muted-foreground">Válido hasta</dt>
-          <dd className="font-mono text-xs">{fmtHora(until.getTime())}</dd>
+          {o.expiresAt !== undefined && (
+            <>
+              <dt className="text-muted-foreground">Válido hasta</dt>
+              <dd className="font-mono text-xs">{fmtHora(o.expiresAt)}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">Firma</dt>
           {mock ? (
             <dd className="text-muted-foreground">simulada: sin firma real</dd>
@@ -254,7 +276,7 @@ function ReceiptSheet({ c, o, open, onOpenChange }: { c: CustodianId; o: Extract
             </dd>
           )}
           <dt className="text-muted-foreground">Texto firmado</dt>
-          <dd className="font-mono text-[11px] break-all text-muted-foreground">{o.assertion.slice(0, 160)}…</dd>
+          <dd className="font-mono text-[11px] break-all text-muted-foreground">{o.assertion || "—"}</dd>
         </dl>
       </SheetContent>
     </Sheet>
@@ -293,7 +315,8 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
     title = `Confirmado por ${name}`;
     body = (
       <p className="font-mono text-xs text-muted-foreground">
-        Firmado {fmtHora(o.signedAt)} · vence {fmtHora(o.signedAt + 10 * 60_000)}
+        Firmado {fmtHora(o.signedAt)}
+        {o.expiresAt !== undefined && ` · vence ${fmtHora(o.expiresAt)}`}
       </p>
     );
   } else if (o?.status === "allow") {
@@ -334,7 +357,7 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
       </StatusIcon>
     );
     title = `No se consultó a ${name}: falta la cuenta.`;
-    body = <p className="text-[15px] text-muted-foreground">Agrégala, escribe la CURP otra vez y verifica, o revisa el comprobante.</p>;
+    body = <p className="text-[15px] text-muted-foreground">Agrégala y verifica de nuevo, o revisa el comprobante.</p>;
   }
   return (
     <motion.li
@@ -356,11 +379,6 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
                 Ver comprobante
               </Button>
             )}
-            {o?.status === "allow" && !o.value && (
-              <Button size="sm" variant={c.reviewMarked ? "outline" : "default"} disabled={c.reviewMarked} onClick={c.markForReview} className={c.reviewMarked ? "" : "bg-signal text-signal-foreground hover:brightness-110"}>
-                {c.reviewMarked ? "Marcado para revisión documental" : "Marcar para revisión documental"}
-              </Button>
-            )}
             {o?.status === "unavailable" && (
               <Button variant="outline" size="sm" onClick={onRetry}>
                 <RefreshCw /> Reintentar (usa otra consulta)
@@ -374,23 +392,59 @@ export function ResultRow({ r, c, onRetry }: { r: Row; c: VerifyController; onRe
   );
 }
 
+/** No es un bloqueo de consulta: tarjeta neutra como las del resultado, sin rojo. */
 function LimitScreen({ until, limit }: { until: number; limit: number }) {
   const now = useNow(1000);
   const left = Math.max(0, until - now);
-  const mm = Math.floor(left / 60000);
-  const ss = Math.floor((left % 60000) / 1000);
-  // en 0:00 se libera el formulario (y en la simulación la cuota vuelve a 0)
+  // al llegar a 0 se libera el formulario (y en la simulación la cuota vuelve a 0)
   useEffect(() => {
     if (left === 0) liberarLimiteVencido();
   }, [left]);
   return (
-    <div role="alert" className="border-l-4 border-blocked py-2 pl-6">
-      <h3 className="text-3xl font-semibold tracking-tight">Llegaste al límite de {limit} consultas por hora.</h3>
-      <p className="mt-3 text-lg">
-        Podrás volver a consultar en <span className="font-mono font-semibold tabular">{mm}:{String(ss).padStart(2, "0")}</span>.
-      </p>
-      <p className="mt-2 text-muted-foreground">Lo capturado no se pierde.</p>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 rounded-xl border bg-card p-4">
+      <div className="pt-0.5">
+        <StatusIcon tone="gray">
+          <Clock className="size-5" />
+        </StatusIcon>
+      </div>
+      <div className="min-w-0 space-y-1.5">
+        {/* solo el titular se anuncia: la cuenta regresiva cambia cada segundo */}
+        <p role="status" className="text-lg leading-snug font-semibold">
+          Llegaste al límite de {limit} consultas por hora.
+        </p>
+        <p className="text-[15px]">
+          Podrás volver a consultar en <span className="font-mono font-semibold tabular">{duracion(left)}</span>.
+        </p>
+        <p className="text-sm text-muted-foreground">Lo capturado no se pierde.</p>
+      </div>
     </div>
+  );
+}
+
+/** Un solo control por trámite: la revisión documental es del trámite, no de cada requisito. */
+function MarcarRevision({ c }: { c: VerifyController }) {
+  const hecho = useRef<HTMLParagraphElement>(null);
+  const [recienMarcado, setRecienMarcado] = useState(false);
+  // al marcar, el botón desaparece: el foco pasa al texto "Marcado" en vez de caer al <body>
+  useEffect(() => {
+    if (recienMarcado && c.reviewMarked) hecho.current?.focus();
+  }, [recienMarcado, c.reviewMarked]);
+  if (c.reviewMarked)
+    return (
+      <p ref={hecho} tabIndex={-1} className="flex items-center gap-2 font-medium text-signal-ink outline-none">
+        <Check className="size-4" strokeWidth={3} /> Marcado para revisión documental
+      </p>
+    );
+  return (
+    <Button
+      className="bg-signal text-signal-foreground hover:brightness-110"
+      onClick={() => {
+        setRecienMarcado(true);
+        c.markForReview();
+      }}
+    >
+      Marcar para revisión documental
+    </Button>
   );
 }
 
@@ -401,11 +455,18 @@ function limiteVigente(limitUntil: number | null): limitUntil is number {
 
 /** El límite de la hora está corriendo: por el último intento o porque ya venía de antes (recarga). */
 function limiteActivo(c: VerifyController, limitUntil: number | null): limitUntil is number {
-  return limiteVigente(limitUntil) && (c.failure?.kind === "limite" || c.rows.length === 0);
+  return c.registra && limiteVigente(limitUntil) && (c.failure?.kind === "limite" || c.rows.length === 0);
 }
 
 export function VerifyResult({ c, compact = false }: { c: VerifyController; compact?: boolean }) {
   const s = usePanelState();
+  const resumen = useRef<HTMLDivElement>(null);
+  const listo = c.phase === "listo" && c.summary !== null;
+  // al terminar de verificar, el foco va al resumen (el fieldset deshabilitado lo había sacado);
+  // en el Escenario no: el presentador maneja con el teclado
+  useEffect(() => {
+    if (listo && !compact) resumen.current?.focus();
+  }, [listo, compact, c.tramiteId]);
   if (limiteActivo(c, s.limitUntil)) {
     return <LimitScreen limit={s.quotaLimit} until={s.limitUntil} />;
   }
@@ -416,10 +477,12 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
       <AnimatePresence>
         {sm && (
           <motion.div
+            ref={resumen}
+            tabIndex={-1}
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: ease.out }}
-            className={`rounded-lg ${compact ? "px-4 py-3" : "px-5 py-4"} ${sm.tone === "ok" ? "bg-ok/10" : sm.tone === "revision" ? "bg-signal/15" : sm.tone === "bloqueado" ? "bg-blocked/10" : "bg-muted"}`}
+            className={`rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${compact ? "px-4 py-3" : "px-5 py-4"} ${sm.tone === "ok" ? "bg-ok/10" : sm.tone === "revision" ? "bg-signal/15" : sm.tone === "bloqueado" ? "bg-blocked/10" : "bg-muted"}`}
           >
             <p className="font-mono text-xs text-muted-foreground">
               Trámite {c.folioConsultado ?? "—"} · {c.curpMasked}
@@ -434,9 +497,17 @@ export function VerifyResult({ c, compact = false }: { c: VerifyController; comp
           <ResultRow key={r.custodian} r={r} c={c} onRetry={() => void c.submit()} />
         ))}
       </ul>
+      {c.phase === "listo" && sm?.tone === "revision" && <MarcarRevision c={c} />}
       {c.phase === "listo" && !compact && (
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Button variant="outline" onClick={() => c.reset()}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              c.reset();
+              // el formulario vuelve vacío: el foco va al folio, no al <body>
+              requestAnimationFrame(() => document.getElementById("v-folio")?.focus());
+            }}
+          >
             Nuevo trámite
           </Button>
         </div>

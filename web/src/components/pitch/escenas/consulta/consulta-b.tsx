@@ -34,12 +34,14 @@ const SALIDA = 1.5;
 const T_FOLIO = 0.6;
 const T_CURP = 2.2;
 
-/** el encuadre deja las sedes en una franja baja: arriba hay sitio para la losa */
-const ZONA_B = (w: number, h: number) => ({ x0: 620, x1: w - ZONA.margen, y0: 820, y1: h - 70 });
-/** cabeza de SEJUVE con ese encuadre (medida en captura; el mapa deriva unos px en vivo) */
-const SEJUVE = { x: 1089, y: 813 } as const;
+/** el encuadre deja las sedes abajo a la derecha: a la izquierda de SEJUVE hay sitio para la losa */
+const ZONA_B = (w: number, h: number) => ({ x0: 880, x1: w - ZONA.margen, y0: 380, y1: h - 60 });
+/** pin de SEJUVE con ese encuadre (medido en captura de la maqueta neon; el mapa no lo expone) */
+const SEJUVE = { x: 1080, y: 783 } as const;
 const LOSA = { ancho: 784, alto: 724 } as const;
-const LOSA_X = SEJUVE.x - LOSA.ancho / 2;
+/** la losa se apoya en SEJUVE por su orilla derecha: el resto de las sedes queda a la vista */
+const LOSA_X = SEJUVE.x - LOSA.ancho + 90;
+const PIE = `${((SEJUVE.x - LOSA_X) / LOSA.ancho) * 100}% 100%`;
 const LOSA_Y = SEJUVE.y - 12 - LOSA.alto;
 
 const salida = (c: Cuadro) => (c.p(3) > 0 ? c.en(3) - SALIDA : -9);
@@ -90,7 +92,7 @@ function Losa() {
   return (
     <motion.div
       className="absolute"
-      style={{ left: LOSA_X, top: LOSA_Y, width: LOSA.ancho, height: LOSA.alto, rotateX: giro, scale: s, opacity: o, transformPerspective: 1600, transformOrigin: "50% 100%" }}
+      style={{ left: LOSA_X, top: LOSA_Y, width: LOSA.ancho, height: LOSA.alto, rotateX: giro, scale: s, opacity: o, transformPerspective: 1600, transformOrigin: PIE }}
     >
       <PuertoUI nombre="losa" x={0} y={0} ancho={LOSA.ancho} alto={LOSA.alto} escala={1.75} className="rounded-[28px] border-2 border-border bg-card shadow-2xl" claseContenido="px-6 py-4 space-y-4">
         <PurposeHeader c={c} codigos={PROGRAMA_SEJUVE ? [PROGRAMA_SEJUVE] : []} />

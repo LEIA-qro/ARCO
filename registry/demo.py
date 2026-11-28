@@ -8,6 +8,7 @@ import yaml
 from cryptography.hazmat.primitives import serialization
 
 from common import keys as node_keys_mod
+from common.util import private_dir, write_private
 
 from .sign_config import demo_bundle
 from .trust import parse_document
@@ -32,12 +33,11 @@ def main():
              for name, ports in template["nodes"].items()}
     doc, roots, signers, node_keys = demo_bundle(nodes, template["policies"], version=args.version,
                                                ttl=args.ttl_hours * 3600)
-    args.out.mkdir(parents=True, exist_ok=True)
+    private_dir(args.out)
     for name, key in signers.items():
-        target = args.out / f"{name}.key"
-        target.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-                                            serialization.BestAvailableEncryption(password)))
-        target.chmod(0o600)
+        write_private(args.out / f"{name}.key",
+                      key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                        serialization.BestAvailableEncryption(password)))
     for node, keys in node_keys.items():
         node_keys_mod.save(args.out / node, keys)  # raw node keys, the layout of data/<node>/
     (args.out / "global_config.yaml").write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")

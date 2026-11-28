@@ -32,6 +32,8 @@ Abre http://127.0.0.1:8787. La interfaz (`web/out/`) la compila el CI en cada me
 
 **Antes de cada demo y de cada ensayo:** `.venv\Scripts\python run_all.py --reset --cuentas`. Borra lo generado (llaves, bitácoras, testigo, registro firmado, CA, datos sintéticos, cuentas) y arranca limpio. Las bitácoras de versiones anteriores no verifican (`MISSING_SIGNATURE`) y el verificador mostraría BREAK frente a los jueces. `--cuentas` crea una cuenta de prueba por rol (`operador`, `supervisor`, `dpo`, `admin`, más `pentest` para los ataques) en cada nodo, con contraseña y TOTP aleatorios en `data/<nodo>/credenciales-demo.json`. Las de SEJUVE son las del hub. Para el TOTP, agrega `totp_secret` a una app de autenticación o calcúlalo con `pyotp`. Un mismo código no entra dos veces en su ventana de 30 s. Los solicitantes de la demo, uno por resultado, están en [doc/demo-personas.md](doc/demo-personas.md).
 
+**CAPTCHA (#91):** el login de `/acceso` y la identificación de `/mis-datos` piden un CAPTCHA **ALTCHA** (código abierto, prueba de trabajo), emitido y verificado por el propio nodo, sin internet ni terceros. Si cambiaste de versión, vuelve a correr `.venv\Scripts\python -m pip install -r requirements.txt` (agrega `altcha`). Los scripts que inician sesión solos (`python -m attacks.run --user …`) no lo resuelven: para correrlos, arranca la demo con la exención local solo para ese comando: `cmd /c "set ARCO_CAPTCHA_AUTOMATION=1&& .venv\Scripts\python run_all.py"` (en macOS/Linux, `ARCO_CAPTCHA_AUTOMATION=1 python run_all.py`). **No la dejes puesta en la terminal**: con `$env:ARCO_CAPTCHA_AUTOMATION=1` se queda hasta cerrarla y el siguiente `run_all.py` arranca exento (si te pasó: `Remove-Item Env:ARCO_CAPTCHA_AUTOMATION`). `run_all.py` avisa cuando está prendida. La web sigue pidiendo CAPTCHA aunque la exención esté prendida. El CAPTCHA es fricción contra bots baratos: un script puede pagar la prueba de trabajo y cinco CAPTCHA resueltos bastan para bloquear 5 min la cuenta de otra persona. En el servidor, el contenedor necesita `ARCO_TRUSTED_PROXIES=127.0.0.1` para contar a cada visitante por su IP (ver `doc/qa/captcha-modelo-amenaza.md`).
+
 Tests:
 ```powershell
 .venv\Scripts\python -m pytest -q
@@ -73,20 +75,34 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 | Límite por funcionario + alertas | `node/ratelimit.py`, `node/alerts.py` | ✅ 30/h en demo; identidad obtenida de la sesión; alertas deterministas (#14, #16) | Alondra |
 | Expedientes y aserciones | `node/expedientes.py`, `node/client.py` | ✅ folio ligado a ciudadano y cuenta CEA; archivo de aserción + salt; validación de vigencia y propósito (#15, #64, #70) | Alondra |
 | Login MFA y permisos | `node/auth.py`, `node/app.py` | ✅ contraseña + TOTP, roles y bloqueo de 5 min tras 5 fallos; incidentes de login exportables (#16, #68) | Alondra |
+| CAPTCHA (ALTCHA) | `node/captcha.py`, `web/src/components/captcha/` | ✅ en `/acceso` y en `/mis-datos`: ALTCHA (MIT, `altcha==2.3.0` y `altcha@3.5.0`), prueba de trabajo PBKDF2/SHA-256 firmada con HMAC por el nodo, worker del mismo origen, sin servicios externos; desafíos de 2 min y de un solo uso, ligados a su propósito; límites y pendientes por cliente. Es fricción, no un control fuerte: el control principal sigue siendo MFA + bloqueo. El pase del rastreador no lo consume nadie hasta #26 (#91) | Felipe |
 | Predicados sobre BD de solo lectura | `node/predicates.py` | ✅ real, sin oráculo de existencia | Alondra |
 | Rechazos, anti-replay | `node/app.py` | ✅ real | Alondra |
 | Bitácora encadenada + verificador + evidencia | `common/audit.py`, `verify.py`, `evidence/export.py` | ✅ cadena + firma Ed25519 + conciliación + `evidencia.zip` (#17, #18) | Perea |
 | Transporte entre nodos | `pki/`, `node/peers.py`, `node/main.py` | ✅ mTLS con CA local (#20) | Diego Pasaye |
 | Cabeceras de seguridad | `common/headers.py` | ✅ middleware activo (#21) | Diego Pasaye |
 | Hub (SSE + proxy) | `hub/app.py` | ✅ real | Felipe |
-| UI | `web/` (ver `web/STACK.md`; compilar con `npm run build`) | 🔴 stack listo, sin pantallas | Felipe |
+| UI | `web/` (ver `web/STACK.md`; compilar con `npm run build`) | ✅ pantallas integradas (`/`, `/acceso`, `/panel/*`, `/mis-datos`, `/auditoria`); `/pitch` en preparación | Felipe |
 | Datos sintéticos | `data/seed.py` | ✅ real (CURPs `XX…`) | todos |
 
 ## Tareas
 
+### Antes del freeze (08:00 del sábado)
+Estado revisado el 28 nov a las 00:50 contra `main` @ c8de4de. Cada issue abierto tiene un comentario con lo que le falta.
+- [ ] [#113](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/113) KEY-01 (llaves 0600) y UNS-02 (comprobante con la aserción firmada y sus horas reales) ya están en `main` ([#123](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/123)). Falta:
+  - El PR de la suite de Pasaye (`rob/crypto-bypass-113`). Antes hay que invertir sus dos pruebas que dan KEY-01 y UNS-02 por vulnerables.
+  - Abrir "Ver comprobante" en la web y mirarlo en pantalla.
+  - En `/pitch`, el "· vence" del comprobante (`expiresAt` en `siFirmado`).
+- [ ] [#102](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/102) Recortar `doc/pitch.md` a ≤395 palabras (hoy ~540) y elegir la versión final de `/pitch`
+- [ ] [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo después del último merge de la web, laptop de repuesto probada y USB con wheelhouse y web compilada
+- [ ] Pulidos menores que quedan: [#93](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/93) (filas por folio en Mis trámites, folio parcial en ⌘K), [#94](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/94) (menú de la portada a 375 px) y [#95](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/95) (`__` en el fundamento de las políticas firmadas)
+- [ ] Último paso, antes de entregar: `python doc/team/combinar.py` para regenerar `doc/COMPILADO.md`
+- [ ] Antes de cada ensayo: `.venv\Scripts\python run_all.py --reset --cuentas`
+
 ### Santiago, DS1 (crypto)
 - [x] `rustup` 1.29.3, `rustc` 1.100.1 (stable MSVC) y `maturin` 1.16 instalados en el escritorio
-- [ ] **Ya:** clonar el repo en **tu laptop** e instalar `requirements.txt` ahí, mientras hay Wi-Fi (ver "Parsec" abajo)
+- [x] Repo clonado en la laptop (`D:\Github`) con `.venv` y `requirements.txt`
+- [x] Datos sintéticos con la forma del Censo 2020, CURP con las reglas de SEGOB y cuentas de prueba por rol ([#92](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/92), [#105](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/105))
 - [x] **17:00 go/no-go ML-KEM: go (17:03).** [#11](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/11) Cifrado real del sobre en Python
 - [x] [#12](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/12) Firmas EdDSA reales en Python
 - [x] **Compuerta Rust de las 18:00: pasada.**
@@ -107,14 +123,24 @@ El esqueleto ya corre el flujo completo: SEJUVE → Registro Civil / CEA / Finan
 ### Diego Pasaye, robótica / sistemas
 - [x] [#20](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/20) PKI + mTLS
 - [x] [#21](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/21) Cabeceras de seguridad
-- [ ] [#22](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/22) Scripts de ataque + `pentest_report`
+- [x] [#22](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/22) Scripts de ataque + `pentest_report` (`attacks/`, integrado en `evidencia.zip` vía PR #61)
+- [x] [#97](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/97) Pentest del despliegue: `/events` con sesión y CSP sin `'unsafe-inline'` ([#110](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/110)); suite pública y autenticada local ([#120](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/120))
+- [ ] [#113](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/113) Pentest de llaves, canales sin firma y bypass de cifrado: los 2 hallazgos están arreglados ([#123](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/123)); falta el PR de la suite
 - [ ] *Should:* [#23](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/23) Video de respaldo + laptop de repuesto
 
 ### Felipe, UI
-- [ ] Página de inicio y **presentación del pitch dentro de la web** (motor, escenas y animación). Las cifras y el análisis con que abre el pitch los entrega Diego Perea; ver `web/STACK.md`
-- [ ] [#24](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/24) Visualizador de red
-- [ ] [#25](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/25) Pantalla del funcionario + Modo demo
-- [ ] *Should:* [#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26) Rastreador ciudadano
+- [ ] Página de inicio (✅ integrada en `/`) y **presentación del pitch dentro de la web** (`/pitch` abre el laboratorio de escenas, [#115](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/115); falta la versión final, [#102](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/102)). Las cifras y el análisis con que abre el pitch los entrega Diego Perea; ver `web/STACK.md`
+- [x] [#24](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/24) Visualizador de red (`/panel/red` y portada)
+- [x] [#25](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/25) Pantalla del funcionario + Modo demo (`/panel/verificar`, `/panel/ataques`, `/panel/demo`)
+- [x] [#91](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/91) CAPTCHA autoalojado en `/acceso` y `/mis-datos` ([#114](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/114), [#125](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/125))
+
+### Después de la entrega (etiqueta `post-entrega`)
+Quedan documentados; en el pitch se dicen como "en producción".
+- [#26](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/26) Backend del rastreador ciudadano. La UI `/mis-datos` ya existe en simulación
+- [#76](https://github.com/LEIA-qro/hackaton-cripto-2026/issues/76) Qué ve cada rol de "qué datos se consultaron". La parte del titular quedó en [#86](https://github.com/LEIA-qro/hackaton-cripto-2026/pull/86)
+- Firma del manifiesto de `evidencia.zip` con un ancla externa (#113, EVD-02 / EVD-03)
+- Límite de consultas también en el custodio (`/v1/query`; discrepancia D14 de `doc/qa/politica-legal-seudonimos.md`)
+- Nodo de la JAPAM para San Juan del Río (C24), IdP estatal en lugar de las cuentas locales, HSM / almacén de llaves del sistema
 
 ## Horario
 

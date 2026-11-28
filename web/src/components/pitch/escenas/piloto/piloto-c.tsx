@@ -89,7 +89,9 @@ function Rejilla() {
           Más de <span className="text-signal-ink">1 de cada 5</span> queretanos
         </p>
         <p className="mt-5 text-[40px] leading-none text-muted-foreground">tiene de 18 a 29 años</p>
-        <Fuente abajo={false} className="mt-10">
+      </motion.div>
+      <motion.div style={{ opacity: frase }}>
+        <Fuente>
           {FUENTE_JOVENES} · {JOVENES} %
         </Fuente>
       </motion.div>
